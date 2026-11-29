@@ -123,7 +123,6 @@ export const TAGS: TagDefinition[] = [
     definition: '一人のデザイナーの歩み方。成長、転職、これからの進み方。',
     apply: '個人の経験や進路の選び方が論点の回。',
     avoid: '職種としての役割の話なら 職能。',
-    reserved: true,
   },
   {
     name: '組織',
@@ -131,7 +130,6 @@ export const TAGS: TagDefinition[] = [
     definition: 'デザイナーが所属するチームや会社の形。体制、レポートライン、文化。',
     apply: 'インハウスのチームづくりや、組織の中での置かれ方が論点の回。',
     avoid: '人を採る話なら 採用。',
-    reserved: true,
   },
   {
     name: '採用',
