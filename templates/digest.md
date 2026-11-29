@@ -7,24 +7,26 @@ lead: "カードと冒頭の要約に出る、1〜2文。問いかけで始め�
 tags:
   - クラフト
 speakers:
-  # name は本文の :::line と一字一句そろえる。handle は @ なし。
-  # icon は X のプロフィール画像 URL（pbs.twimg.com）を直リンクする。
+  # name は X の表示名。本文の :::line と一字一句そろえる。
+  # handle は @ なし。role はホストだけ「ホスト」。
+  # icon は X のプロフィール画像URL（pbs.twimg.com）を直リンクする。
   # ダウンロードしてリポジトリには置かない。空ならイニシャルになる。
-  - name: ホスト
+  - name: かねこつよし
     handle: tsuyoshi_osiire
-    icon: "https://pbs.twimg.com/profile_images/1138996118400880641/PHyAwgak_200x200.png"
-  - name: 鈴木さん
+    role: ホスト
+    icon: "https://pbs.twimg.com/profile_images/1138996118400880641/PHyAwgak_400x400.png"
+  - name: （Xの表示名）
     handle: ""
     icon: ""
 spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 ---
 
 :::narration
-ここに地の文。問いを立てる口調で、やわらかく。話者がメモに無い文は、ここに書く。
+ここに地の文。問いを立てる口調で、やわらかく。話者が付いていない文は、ここに書く。
 :::
 
-:::line ホスト
-メモが「ホスト」の発言だと明記している文だけ。言い回しは軽く整えてよい。言っていないことは書かない。
+:::line かねこつよし
+文字起こしで、この人の発言だと付いている文だけ。言い回しは軽く整えてよい。言っていないことは書かない。
 :::
 
 :::aside

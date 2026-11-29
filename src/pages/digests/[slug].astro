@@ -57,7 +57,7 @@ const speakers = entry.data.speakers ?? [];
           <ul class="speaker-list">
             {speakers.map((speaker) => (
               <li>
-                <SpeakerFace name={speaker.name} handle={speaker.handle} icon={speaker.icon} />
+                <SpeakerFace name={speaker.name} handle={speaker.handle} role={speaker.role} icon={speaker.icon} />
               </li>
             ))}
           </ul>

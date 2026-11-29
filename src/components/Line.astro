@@ -5,15 +5,16 @@ import SpeakerFace from './SpeakerFace.astro';
 interface Props {
   name: string;
   handle?: string;
+  role?: string;
   icon?: string;
   text: string;
 }
 
-const { name, handle, icon, text } = Astro.props;
+const { name, handle, role, icon, text } = Astro.props;
 ---
 
 <div class="turn">
-  <SpeakerFace name={name} handle={handle} icon={icon} />
+  <SpeakerFace name={name} handle={handle} role={role} icon={icon} />
   <div class="speech">
     <RichText text={text} />
   </div>

@@ -315,10 +315,29 @@ h1 {
 .face {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   color: inherit;
   text-decoration: none;
-  font-size: 0.86rem;
+  font-size: 0.92rem;
+}
+
+.face-text {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.4rem;
+}
+
+.face-role,
+.face-handle {
+  font-size: 0.72rem;
+  color: var(--faint);
+}
+
+.face-role {
+  border: 1px solid var(--line);
+  padding: 0 0.28rem;
+  letter-spacing: 0.06em;
 }
 
 .face:hover .face-name {
@@ -327,8 +346,8 @@ h1 {
 }
 
 .avatar {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   overflow: hidden;
   background: #ececec;

@@ -44,6 +44,7 @@ const digests = defineCollection({
         z.object({
           name: z.string().min(1),
           handle: optionalHandle,
+          role: z.string().min(1).optional(),
           icon: optionalHttps,
         }),
       )
