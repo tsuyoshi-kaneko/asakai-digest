@@ -3,11 +3,11 @@
    ------------------------------------------------------------------ */
 :root {
   /* Colour: paper, ink, two greys (both AA on paper), a hairline, one accent. */
-  --paper: #fcfbf8;
+  --paper: #fafbfb;
   --ink: #1d1c1a;
   --muted: #55524d; /* 7.5:1 — secondary text, narration, notes */
   --faint: #6f6c66; /* 5.1:1 — meta: dates, labels, handles, counts */
-  --line: #e4e1db;
+  --line: #e2e3e3;
   --accent: #8d3b32;
   --accent-wash: #f4ebe8;
 
@@ -1063,7 +1063,7 @@ h1 {
 
 .hero-backdrop {
   --hero-pos: 50% 50%;
-  --hero-veil: linear-gradient(rgb(252 251 248 / 0.3), rgb(252 251 248 / 0.3));
+  --hero-veil: linear-gradient(rgb(250 251 251 / 0.3), rgb(250 251 251 / 0.3));
   --hero-fade: linear-gradient(to bottom, #000 0, #000 58%, transparent 100%);
   position: absolute;
   z-index: -1;
@@ -1101,26 +1101,28 @@ h1 {
    out from under the title, so no mullion crosses a glyph; the left, where
    the type sits, is open plaster. Scaled a touch so the photo's dark edge
    falls outside the frame. The veil is one soft pool of paper over the
-   kicker and title, thinning toward the window. */
+   kicker and title, thinning toward the window. Desaturated so the
+   photo's warmth doesn't tint the cool paper. */
 .hero-backdrop[data-hero="morning-wall"] {
   --hero-pos: 50% 40%;
   --hero-veil: radial-gradient(
     ellipse 85% 130% at 22% 0%,
-    rgb(252 251 248 / 0.76) 0,
-    rgb(252 251 248 / 0.5) 45%,
-    rgb(252 251 248 / 0.12) 100%
+    rgb(250 251 251 / 0.76) 0,
+    rgb(250 251 251 / 0.5) 45%,
+    rgb(250 251 251 / 0.12) 100%
   );
 }
 
 .hero-backdrop[data-hero="morning-wall"] img {
   transform: scale(-1.12, 1.12);
+  filter: saturate(0.55);
 }
 
 /* Fog at dawn. The title rests in the empty sky; the far ridge lies under
    the lead and goes into the paper with the fade. */
 .hero-backdrop[data-hero="misty-dawn"] {
   --hero-pos: 50% 66%;
-  --hero-veil: linear-gradient(rgb(252 251 248 / 0.12), rgb(252 251 248 / 0.12));
+  --hero-veil: linear-gradient(rgb(250 251 251 / 0.12), rgb(250 251 251 / 0.12));
   --hero-fade: linear-gradient(to bottom, #000 0, #000 74%, transparent 100%);
 }
 
@@ -1130,9 +1132,9 @@ h1 {
   --hero-pos: 50% 50%;
   --hero-veil: radial-gradient(
     ellipse 90% 130% at 25% 0%,
-    rgb(252 251 248 / 0.72) 0,
-    rgb(252 251 248 / 0.5) 50%,
-    rgb(252 251 248 / 0.26) 100%
+    rgb(250 251 251 / 0.72) 0,
+    rgb(250 251 251 / 0.5) 50%,
+    rgb(250 251 251 / 0.26) 100%
   );
 }
 
@@ -1309,15 +1311,20 @@ h1 {
   }
 
   /* Narrow frame: take the plain wall, so the window lands at the right
-     edge, clear of the title. (The image is mirrored, hence 100%.) */
+     edge, clear of the title. (The image is mirrored, hence 100%.)
+     A lighter veil and a little contrast let the window's shadow read. */
   .hero-backdrop[data-hero="morning-wall"] {
     --hero-pos: 100% 40%;
     --hero-veil: radial-gradient(
       ellipse 120% 110% at 20% 0%,
-      rgb(252 251 248 / 0.8) 0,
-      rgb(252 251 248 / 0.52) 55%,
-      rgb(252 251 248 / 0.2) 100%
+      rgb(250 251 251 / 0.74) 0,
+      rgb(250 251 251 / 0.40) 55%,
+      rgb(250 251 251 / 0.06) 100%
     );
+  }
+
+  .hero-backdrop[data-hero="morning-wall"] img {
+    filter: saturate(0.55) contrast(1.15);
   }
 
   .index {
