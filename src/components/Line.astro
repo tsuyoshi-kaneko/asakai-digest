@@ -1,4 +1,5 @@
 ---
+import Hold from './Hold.astro';
 import RichText from './RichText.astro';
 import SpeakerFace from './SpeakerFace.astro';
 
@@ -8,14 +9,23 @@ interface Props {
   role?: string;
   icon?: string;
   text: string;
+  /** Space URL when the conversation continues only in the audio right after this line. */
+  hold?: string;
 }
 
-const { name, handle, role, icon, text } = Astro.props;
+const { name, handle, role, icon, text, hold } = Astro.props;
 ---
 
 <div class="turn">
   <SpeakerFace name={name} handle={handle} role={role} icon={icon} />
   <div class="speech">
-    <RichText text={text} />
+    {hold ? (
+      <>
+        <div class="held"><RichText text={text} /></div>
+        <div class="hold-next"><Hold href={hold} /></div>
+      </>
+    ) : (
+      <RichText text={text} />
+    )}
   </div>
 </div>

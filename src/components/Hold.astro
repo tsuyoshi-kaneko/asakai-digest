@@ -8,20 +8,12 @@ const { href } = Astro.props;
 const wave = [35, 70, 50, 90, 60, 100, 45, 80, 55, 30, 65, 40];
 ---
 
-<div class="hold">
-  <div class="hold-ghost" aria-hidden="true">
-    <span class="hold-ghost-face"></span>
-    <span class="hold-ghost-lines"><i></i><i></i><i></i></span>
-  </div>
-  <div class="hold-cut">
-    <a class="hold-play" href={href} target="_blank" rel="noopener noreferrer">
-      <span class="hold-icon" aria-hidden="true">
-        <svg viewBox="0 0 16 16" width="16" height="16"><path d="M5 3.2v9.6L13 8z" fill="currentColor" /></svg>
-      </span>
-      <span class="hold-wave" aria-hidden="true">
-        {wave.map((h) => <i style={`height:${h}%`}></i>)}
-      </span>
-      <span class="hold-label">続きは音声で</span>
-    </a>
-  </div>
-</div>
+<a class="hold-play" href={href} target="_blank" rel="noopener noreferrer">
+  <span class="hold-icon" aria-hidden="true">
+    <svg viewBox="0 0 16 16" width="16" height="16"><path d="M5 3.2v9.6L13 8z" fill="currentColor" /></svg>
+  </span>
+  <span class="hold-wave" aria-hidden="true">
+    {wave.map((h) => <i style={`height:${h}%`}></i>)}
+  </span>
+  <span class="hold-label">続きは音声で</span>
+</a>

@@ -612,60 +612,26 @@ h1 {
 }
 
 /* Hold: the conversation goes on, but only in the Space recording.
-   A faded ghost turn trails off, a dashed cut follows, and a play pill
-   on the cut leads to the audio. */
-.hold {
+   The hold lives inside the block it continues: the speaker's own words fade
+   out toward the bottom and the play pill follows directly, with no rule,
+   face or new turn in between. */
+.held {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 5.7em), rgba(0, 0, 0, 0.12) 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 5.7em), rgba(0, 0, 0, 0.12) 100%);
+}
+
+.hold-next {
+  margin: 14px 0 0;
+  line-height: 1;
+}
+
+.narration .hold-next {
+  margin-top: 18px;
+}
+
+.hold-alone {
   margin: 0;
-  padding: 28px 0 32px;
-  border-top: 1px solid var(--line);
-}
-
-.hold-ghost {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 10%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 10%, transparent 100%);
-}
-
-.hold-ghost-face {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--line);
-}
-
-.hold-ghost-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-left: calc(32px + 0.5rem);
-}
-
-.hold-ghost-lines i {
-  display: block;
-  height: 0.62rem;
-  border-radius: 2px;
-  background: var(--line);
-}
-
-.hold-ghost-lines i:nth-child(2) { width: 88%; }
-.hold-ghost-lines i:nth-child(3) { width: 56%; }
-
-.hold-cut {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  margin-top: 6px;
-}
-
-.hold-cut::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  border-top: 1px dashed var(--faint);
+  padding: 8px 0 28px calc(32px + 0.5rem);
 }
 
 .hold-play {
@@ -847,7 +813,7 @@ h1 {
   }
 
   .speech,
-  .hold-ghost-lines {
+  .hold-alone {
     padding-left: 0;
   }
 

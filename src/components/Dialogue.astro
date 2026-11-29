@@ -3,7 +3,7 @@ import Aside from './Aside.astro';
 import Hold from './Hold.astro';
 import Line from './Line.astro';
 import Narration from './Narration.astro';
-import { parseBlocks } from '../lib/blocks';
+import { parseBlocks, type Block } from '../lib/blocks';
 import type { Digest } from '../lib/digests';
 
 interface Props {
@@ -13,14 +13,30 @@ interface Props {
 const { entry } = Astro.props;
 const blocks = parseBlocks(entry.body ?? '');
 const speakers = entry.data.speakers ?? [];
+const spaceUrl = entry.data.spaceUrl;
+
+// A hold is not a turn of its own: it continues the block right before it.
+// Attach it to a preceding line or narration; only a hold with nothing to
+// attach to (first block, after an aside, or a second hold) stands alone.
+type Item = { block: Block; hold: boolean };
+const items: Item[] = [];
+for (const block of blocks) {
+  const prev = items[items.length - 1];
+  if (block.type === 'hold' && prev && !prev.hold && (prev.block.type === 'line' || prev.block.type === 'narration')) {
+    prev.hold = true;
+    continue;
+  }
+  items.push({ block, hold: false });
+}
 ---
 
 <div class="dialogue">
   {
-    blocks.map((block) => {
-      if (block.type === 'narration') return <Narration text={block.text} />;
+    items.map(({ block, hold }) => {
+      const href = hold ? spaceUrl : undefined;
+      if (block.type === 'narration') return <Narration text={block.text} hold={href} />;
       if (block.type === 'aside') return <Aside text={block.text} />;
-      if (block.type === 'hold') return <Hold href={entry.data.spaceUrl} />;
+      if (block.type === 'hold') return <div class="hold-next hold-alone"><Hold href={spaceUrl} /></div>;
       const speaker = speakers.find((item) => item.name === block.speaker);
       return (
         <Line
@@ -29,6 +45,7 @@ const speakers = entry.data.speakers ?? [];
           role={speaker?.role}
           icon={speaker?.icon}
           text={block.text}
+          hold={href}
         />
       );
     })

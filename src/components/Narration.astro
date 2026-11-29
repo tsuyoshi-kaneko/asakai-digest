@@ -1,13 +1,17 @@
 ---
+import Hold from './Hold.astro';
 import RichText from './RichText.astro';
 
 interface Props {
   text: string;
+  /** Space URL when the conversation continues only in the audio after this narration. */
+  hold?: string;
 }
 
-const { text } = Astro.props;
+const { text, hold } = Astro.props;
 ---
 
 <div class="narration">
   <RichText text={text} />
+  {hold && <div class="hold-next"><Hold href={hold} /></div>}
 </div>
