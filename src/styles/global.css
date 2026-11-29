@@ -6,7 +6,8 @@
   --paper: #fff;
   --aside: #f5f5f4;
   --accent: #8d3b32;
-  --serif: "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  /* Noto Serif JP carries palt / halt / chws, so 約物詰め actually applies. */
+  --serif: "Noto Serif JP", "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
   --sans: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
   --column: 40.5rem;
 }
@@ -31,6 +32,10 @@ body {
   line-break: strict;
   word-break: normal;
   text-rendering: optimizeLegibility;
+  font-kerning: normal;
+  text-spacing-trim: trim-start;
+  text-autospace: normal;
+  hanging-punctuation: allow-end;
 }
 
 img {
@@ -243,7 +248,7 @@ h1 {
 .back {
   margin: 0 0 1.75rem;
   font-size: 0.75rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
 }
 
 .back a {
@@ -254,7 +259,7 @@ h1 {
 .disclosure {
   margin: 0 0 1.5rem;
   font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--faint);
 }
 
@@ -269,7 +274,7 @@ h1 {
   gap: 8px 16px;
   margin: 0 0 24px;
   font-size: 0.75rem;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
   color: var(--muted);
 }
 
@@ -277,8 +282,10 @@ h1 {
   font-family: var(--serif);
   font-size: 3rem;
   font-weight: 500;
-  line-height: 0.9;
-  letter-spacing: -0.04em;
+  line-height: 0.95;
+  letter-spacing: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "palt" 0, "lnum" 1, "tnum" 1;
   color: var(--ink);
 }
 
@@ -293,10 +300,16 @@ h1 {
 
 .article-head h1 {
   font-weight: 600;
+  font-feature-settings: "palt" 1;
   font-size: clamp(2.15rem, 4.6vw, 3.15rem);
-  line-height: 1.2;
-  letter-spacing: -0.03em;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   margin: 0 0 24px;
+  line-break: strict;
+  word-break: auto-phrase;
+  text-wrap: balance;
+  text-spacing-trim: trim-start;
+  hanging-punctuation: first;
 }
 
 .article-dek {
@@ -305,7 +318,11 @@ h1 {
   font-family: var(--serif);
   font-size: 1.0625rem;
   line-height: 1.9;
+  letter-spacing: 0.04em;
+  line-break: strict;
   word-break: auto-phrase;
+  text-wrap: pretty;
+  text-spacing-trim: trim-start;
 }
 
 .article-listen {
@@ -458,8 +475,13 @@ h1 {
   font-family: var(--serif);
   font-size: 1.0625rem;
   line-height: 1.9;
+  letter-spacing: 0.04em;
   margin: 0;
+  line-break: strict;
   word-break: auto-phrase;
+  text-wrap: pretty;
+  text-spacing-trim: trim-start;
+  hanging-punctuation: allow-end;
 }
 
 .narration p:last-child,
@@ -507,7 +529,8 @@ h1 {
 .aside-body p {
   margin: 0 0 0.6em;
   font-size: 0.84rem;
-  line-height: 1.75;
+  line-height: 1.85;
+  letter-spacing: 0.04em;
   color: #555;
 }
 
@@ -659,7 +682,7 @@ h1 {
 
 .hero-bar a {
   font-size: 0.75rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
   text-decoration: none;
   color: var(--muted);
 }
@@ -667,7 +690,7 @@ h1 {
 .hero-kicker {
   margin: 0;
   font-size: 0.75rem;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.08em;
   color: var(--muted);
 }
 
@@ -675,11 +698,16 @@ h1 {
   grid-column: 4 / -1;
   font-family: var(--serif);
   font-weight: 600;
+  font-feature-settings: "palt" 1;
   font-size: clamp(3.25rem, 7.2vw, 6rem);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
   margin: 0;
-  word-break: keep-all;
+  line-break: strict;
+  word-break: auto-phrase;
+  text-wrap: balance;
+  text-spacing-trim: trim-start;
+  hanging-punctuation: first;
 }
 
 .hero-note {
@@ -728,16 +756,19 @@ h1 {
 
 .index-day {
   font-family: var(--serif);
-  font-size: clamp(2.4rem, 3vw, 3.25rem);
   font-weight: 500;
-  line-height: 0.9;
-  letter-spacing: -0.045em;
+  font-size: clamp(2.4rem, 3vw, 3.25rem);
+  line-height: 0.95;
+  letter-spacing: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "palt" 0, "lnum" 1, "tnum" 1;
   color: var(--ink);
 }
 
 .index-when {
   font-size: 0.75rem;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--muted);
 }
 
@@ -752,10 +783,15 @@ h1 {
 .index-title {
   font-family: var(--serif);
   font-weight: 500;
+  font-feature-settings: "palt" 1;
   font-size: clamp(1.85rem, 3.2vw, 2.7rem);
-  line-height: 1.22;
-  letter-spacing: -0.03em;
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+  line-break: strict;
   word-break: auto-phrase;
+  text-wrap: balance;
+  text-spacing-trim: trim-start;
+  hanging-punctuation: first;
 }
 
 .index-quote {
@@ -768,14 +804,22 @@ h1 {
 .index-quote p {
   margin: 0;
   font-family: var(--serif);
+  font-weight: 500;
+  font-feature-settings: "palt" 1;
   font-size: 1.2rem;
-  line-height: 1.65;
-  letter-spacing: -0.02em;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  line-break: strict;
+  /* Full-width 「 on the first line, then hang it half an em (JLREQ opening bracket). */
+  text-spacing-trim: space-first;
+  text-indent: -0.5em;
+  padding-left: 0.5em;
 }
 
 .index-quote cite {
   display: block;
   margin-top: 8px;
+  padding-left: 0.5em;
   font-family: var(--sans);
   font-style: normal;
   font-size: 0.75rem;
