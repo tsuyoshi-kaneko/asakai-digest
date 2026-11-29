@@ -486,23 +486,33 @@ h1 {
 
 .dialogue {
   margin-top: 0;
-}
-
-.narration {
-  margin: 32px 0 16px;
-}
-
-.dialogue {
   max-width: 38em;
 }
 
-.narration p,
+/* Spoken lines: hairline-divided turns, speech indented under the name. */
+.turn {
+  margin: 0;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+}
+
+.dialogue > .turn:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.speech {
+  margin-top: 8px;
+  padding-left: calc(32px + 0.5rem);
+}
+
 .speech p {
   font-family: var(--serif);
   font-size: 1.0625rem;
   line-height: 1.9;
   letter-spacing: 0.04em;
   margin: 0;
+  color: var(--ink);
   line-break: strict;
   word-break: auto-phrase;
   text-wrap: pretty;
@@ -510,54 +520,95 @@ h1 {
   hanging-punctuation: allow-end;
 }
 
-.narration p:last-child,
+.speech p + p {
+  margin-top: 0.6em;
+}
+
+/* Narration: a stage direction between turns, never a continuation of speech.
+   Smaller sans, grey, centred under a short rule, set apart by a full-width line. */
+.narration {
+  margin: 0;
+  padding: 36px 0;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.narration::before {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 1px;
+  margin: 0 auto 14px;
+  background: var(--faint);
+}
+
+.narration p {
+  max-width: 30em;
+  margin: 0 auto;
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  line-height: 1.85;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  line-break: strict;
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
+.narration p + p {
+  margin-top: 0.4em;
+}
+
+.dialogue > .narration:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
 .speech p:last-child,
 .aside-body p:last-child {
   margin-bottom: 0;
 }
 
-.turn {
-  margin: 32px 0;
-}
-
-.speech {
-  margin-top: 8px;
-}
-
+/* Aside: the 朝会係's note, a tinted left-ruled box with a label. */
 .aside {
-  margin: 0.85rem 0 1.15rem;
-  padding: 0.1rem 0 0.1rem 0.85rem;
-  border-left: 2px solid var(--line);
+  margin: 4px 0 28px calc(32px + 0.5rem);
+  padding: 12px 16px 14px;
+  border-left: 2px solid var(--accent);
+  background: var(--aside);
 }
 
 .aside-label {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  margin: 0 0 0.25rem;
-  font-size: 0.68rem;
+  gap: 0.4rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--faint);
+  color: var(--accent);
 }
 
 .aside-mark {
-  width: 1rem;
-  height: 1rem;
+  width: 1.1rem;
+  height: 1.1rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
   border: 1px solid var(--accent);
   color: var(--accent);
-  font-size: 0.58rem;
+  font-size: 0.6rem;
+  font-weight: 400;
   line-height: 1;
 }
 
 .aside-body p {
   margin: 0 0 0.6em;
+  font-family: var(--sans);
   font-size: 0.84rem;
   line-height: 1.85;
   letter-spacing: 0.04em;
-  color: #555;
+  color: #4a4a4a;
+  overflow-wrap: anywhere;
 }
 
 .hold {
@@ -677,9 +728,16 @@ h1 {
     text-align: left;
   }
 
-  .narration p,
   .speech p {
     font-size: 1.06rem;
+  }
+
+  .speech {
+    padding-left: 0;
+  }
+
+  .aside {
+    margin-left: 0;
   }
 }
 
