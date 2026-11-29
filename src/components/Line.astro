@@ -19,13 +19,7 @@ const { name, handle, role, icon, text, hold } = Astro.props;
 <div class="turn">
   <SpeakerFace name={name} handle={handle} role={role} icon={icon} />
   <div class="speech">
-    {hold ? (
-      <>
-        <div class="held"><RichText text={text} /></div>
-        <div class="hold-next"><Hold href={hold} /></div>
-      </>
-    ) : (
-      <RichText text={text} />
-    )}
+    <RichText text={text} />
+    {hold && <div class="hold-next"><Hold href={hold} /></div>}
   </div>
 </div>

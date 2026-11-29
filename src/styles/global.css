@@ -612,18 +612,43 @@ h1 {
 }
 
 /* Hold: the conversation goes on, but only in the Space recording.
-   The hold lives inside the block it continues: the speaker's own words fade
-   out toward the bottom and the play pill follows directly, with no rule,
-   face or new turn in between. */
-.held {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 5.7em), rgba(0, 0, 0, 0.12) 100%);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 5.7em), rgba(0, 0, 0, 0.12) 100%);
-}
-
+   The hold lives inside the block it continues: the speaker's words stay
+   fully legible, a few skeleton bars stand in for the part kept to the audio,
+   and the play pill follows directly, with no rule, face or new turn between. */
 .hold-next {
   margin: 14px 0 0;
   line-height: 1;
 }
+
+.hold-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin: 0 0 18px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, rgba(0, 0, 0, 0.35) 100%);
+  mask-image: linear-gradient(to bottom, #000 30%, rgba(0, 0, 0, 0.35) 100%);
+}
+
+.hold-skeleton i {
+  display: block;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.hold-skeleton i:nth-child(2) { width: 92%; }
+.hold-skeleton i:nth-child(3) { width: 58%; }
+
+.narration .hold-skeleton {
+  align-items: center;
+  max-width: 30em;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.narration .hold-skeleton i { width: 100%; }
+.narration .hold-skeleton i:nth-child(2) { width: 86%; }
+.narration .hold-skeleton i:nth-child(3) { width: 52%; }
 
 .narration .hold-next {
   margin-top: 18px;
