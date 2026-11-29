@@ -15,7 +15,8 @@ const { entries, newestFirst } = Astro.props;
     entries.map((entry) => {
       const date = formatDate(entry.data.date);
       const issue = String(issueOf(newestFirst, entry.id)).padStart(2, '0');
-      const people = (entry.data.speakers ?? []).map((speaker) => speaker.name);
+      const speakers = entry.data.speakers ?? [];
+      const punch = entry.data.punchline;
       return (
         <li>
           <a class="index-row" href={path(digestPath(entry.id))}>
@@ -25,8 +26,36 @@ const { entries, newestFirst } = Astro.props;
             </span>
             <span class="index-body">
               <span class="index-title">{entry.data.title}</span>
-              {people.length > 0 && <span class="index-people">{people.join(' · ')}</span>}
+              {punch && (
+                <blockquote class="index-quote">
+                  <p>「{punch.text}」</p>
+                  <cite>{punch.speaker}</cite>
+                </blockquote>
+              )}
             </span>
+            {speakers.length > 0 && (
+              <span class="index-faces">
+                {speakers.map((speaker) => {
+                  const initial = [...speaker.name][0] ?? '・';
+                  return (
+                    <span class="index-face" title={speaker.name}>
+                      {speaker.icon && (
+                        <img
+                          src={speaker.icon}
+                          alt=""
+                          width="28"
+                          height="28"
+                          onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"
+                        />
+                      )}
+                      <span class="index-face-fallback" style={speaker.icon ? 'display:none' : 'display:grid'}>
+                        {initial}
+                      </span>
+                    </span>
+                  );
+                })}
+              </span>
+            )}
           </a>
         </li>
       );

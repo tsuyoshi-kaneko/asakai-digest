@@ -38,6 +38,12 @@ const digests = defineCollection({
     }, z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date は 2026-11-18 の形')),
     title: z.string().min(1),
     lead: z.string().min(1),
+    punchline: z
+      .object({
+        text: z.string().min(1),
+        speaker: z.string().min(1),
+      })
+      .optional(),
     tags: z.array(z.string().min(1)),
     speakers: z
       .array(

@@ -54,6 +54,9 @@ GitHub のプロジェクトページ（`https://user.github.io/repo/`）のと�
 date: "2026-11-25"          # 引用符つき。YYYY-MM-DD
 title: "テーマの名前"
 lead: "カードと要約欄に出る、1〜2文。"
+punchline:                    # トップの引用。本文でその人が実際に言った一文だけ
+  text: "一番楽しかったのは、ハードをやっていたときです。"
+  speaker: Masato Suzuki   # speakers の name と一致。オフレコの話は使わない
 tags:
   - クラフト                 # 例: キャリア, AI, リサーチ, 組織, クラフト
 speakers:

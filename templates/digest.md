@@ -4,6 +4,10 @@
 date: "2026-11-25"
 title: "（テーマ）"
 lead: "カードと冒頭の要約に出る、1〜2文。問いかけで始める。"
+# punchline はトップに出す一言。本文でその人が言った文だけ。speaker は name と一致。
+punchline:
+  text: ""
+  speaker: ""
 tags:
   - クラフト
 speakers:
