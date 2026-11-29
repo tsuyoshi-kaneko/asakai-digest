@@ -108,11 +108,10 @@ a:hover {
 
 /* Numerals in dates and counts: lining, tabular, never proportional-kerned. */
 time,
-.index-when,
 .article-when,
+.index-year,
 .index-session,
-.article-session,
-.entry-session,
+.entry-when,
 .tag-index span,
 .pager {
   font-variant-numeric: lining-nums tabular-nums;
@@ -120,8 +119,7 @@ time,
 
 /* Meta links sit on a 12px line; extend the hit area to ~44px without moving the line. */
 .back a,
-.article-kicker a,
-.entry-tags a,
+.trail-tags a,
 .related-meta a,
 .to-index a,
 .site-footer a {
@@ -246,6 +244,7 @@ h1 {
 
 .year,
 .tag-group-label,
+.trail-label,
 .related-label,
 .neighbors .dir,
 .aside-label,
@@ -358,19 +357,7 @@ h1 {
   color: var(--muted);
 }
 
-.entry-tags {
-  margin: var(--s-3) 0 0;
-  font-size: var(--fs-meta);
-  letter-spacing: var(--ls-meta);
-  color: var(--faint);
-}
-
-.entry-tags a {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.entry-tags a:hover,
+.trail-tags a:hover,
 .related-meta a:hover {
   color: var(--accent);
 }
@@ -434,15 +421,29 @@ h1 {
   margin: 0 0 var(--s-8);
 }
 
-.article-kicker {
+/* Option A: the large day, then one quiet dateline — 第N回 and the full date —
+   grouped by space alone. Nothing else rides on it. */
+.article-dateline {
+  margin: 0 0 var(--s-6);
+}
+
+.article-dateline .article-day {
+  display: block;
+}
+
+.article-when {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--s-2) var(--s-4);
-  margin: 0 0 var(--s-5);
+  gap: var(--s-1) var(--s-4);
+  margin-top: var(--s-3);
   font-size: var(--fs-meta);
   letter-spacing: var(--ls-meta);
   color: var(--faint);
+}
+
+.article-session {
+  color: var(--muted);
 }
 
 .article-day,
@@ -456,11 +457,7 @@ h1 {
   color: var(--ink);
 }
 
-.article-day {
-  margin-right: var(--s-1);
-}
-
-.article-kicker a,
+.trail-tags a,
 .related-meta a {
   margin-block: calc(-1 * var(--s-3));
   color: var(--muted);
@@ -806,8 +803,37 @@ h1 {
   border-top: var(--rule);
 }
 
-.neighbors + .related {
+.neighbors + .related,
+.neighbors + .trail {
   margin-top: var(--s-7);
+}
+
+/* Option A: the article's own tags, the one road out by tag.
+   Set just above 同じタグの回 and joined to it by space, not by a rule. */
+.trail {
+  margin-top: var(--s-8);
+  padding-top: var(--s-5);
+  border-top: var(--rule);
+}
+
+.trail-label {
+  margin: 0 0 var(--s-2);
+}
+
+.trail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s-5);
+  margin: 0;
+  font-size: var(--fs-note);
+  letter-spacing: var(--ls-body);
+}
+
+.trail + .related {
+  margin-top: var(--s-6);
+  padding-top: 0;
+  border-top: 0;
 }
 
 .neighbors {
@@ -1056,7 +1082,7 @@ h1 {
   padding-top: var(--s-1);
 }
 
-.index-when,
+.index-year,
 .index-session {
   font-size: var(--fs-meta);
   letter-spacing: var(--ls-meta);
@@ -1172,10 +1198,6 @@ h1 {
 
   .neighbors .newer {
     text-align: left;
-  }
-
-  .article-day {
-    flex-basis: 100%;
   }
 
   .speech,

@@ -22,8 +22,8 @@ const { entries } = Astro.props;
           <a class="index-row" href={path(digestPath(entry.id))}>
             <span class="index-meta">
               <time class="index-day" datetime={date.iso}>{date.mark}</time>
-              <span class="index-when">{date.year} · {date.weekday}</span>
               {session && <span class="index-session">{session}</span>}
+              <span class="index-year">{date.year}</span>
             </span>
             <span class="index-body">
               <span class="index-title">{entry.data.title}</span>

@@ -41,15 +41,12 @@ const related = relatedDigests(entry, digests);
     <span class="ai-notice-text">この記事はスペースの録音をもとにAIが要約したものです。発言は要約・整理しており、本人の言葉そのままではありません。正確な内容はスペースの音声でご確認ください。</span>
   </p>
   <header class="article-head">
-    <p class="article-kicker">
-      <time class="article-day" datetime={date.iso}>{date.mark}</time>
-      <span class="article-when">{date.year} · {date.weekday}</span>
-      {session && <span class="article-session">{session}</span>}
-      {
-        entry.data.tags.map((tag) => (
-          <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>
-        ))
-      }
+    <p class="article-dateline">
+      <span class="article-day" aria-hidden="true">{date.mark}</span>
+      <span class="article-when">
+        {session && <span class="article-session">{session}</span>}
+        <time datetime={date.iso}>{date.long}</time>
+      </span>
     </p>
     <h1>{entry.data.title}</h1>
     <p class="article-dek">{entry.data.lead}</p>
@@ -91,6 +88,18 @@ const related = relatedDigests(entry, digests);
     </div>
   </nav>
   {
+    entry.data.tags.length > 0 && (
+      <nav class="trail" aria-labelledby="trail-label">
+        <h2 class="trail-label" id="trail-label">この回のタグ</h2>
+        <p class="trail-tags">
+          {entry.data.tags.map((tag) => (
+            <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>
+          ))}
+        </p>
+      </nav>
+    )
+  }
+  {
     related.length > 0 && (
       <nav class="related" aria-labelledby="related-label">
         <h2 class="related-label" id="related-label">同じタグの回</h2>
@@ -101,7 +110,7 @@ const related = relatedDigests(entry, digests);
                 {other.data.title}
               </a>
               <span class="related-meta">
-                <time datetime={other.data.date}>{formatDate(other.data.date).short}</time>
+                <time datetime={other.data.date}>{formatDate(other.data.date).monthDay}</time>
                 {shared.map((tag) => (
                   <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>
                 ))}

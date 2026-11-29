@@ -24,23 +24,13 @@ const groups = showYears ? groupByYear(entries) : [{ year: '', entries }];
             <li class="entry">
               <article>
                 <p class="entry-when">
-                  <time datetime={date.iso}>{date.short}</time>
                   {session && <span class="entry-session">{session}</span>}
+                  <time datetime={date.iso}>{date.monthDay}</time>
                 </p>
                 <h3>
                   <a href={path(digestPath(entry.id))}>{entry.data.title}</a>
                 </h3>
                 <p class="dek">{entry.data.lead}</p>
-                {entry.data.tags.length > 0 && (
-                  <p class="entry-tags">
-                    {entry.data.tags.map((tag, index) => (
-                      <>
-                        {index > 0 && <span aria-hidden="true"> · </span>}
-                        <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>
-                      </>
-                    ))}
-                  </p>
-                )}
               </article>
             </li>
           );

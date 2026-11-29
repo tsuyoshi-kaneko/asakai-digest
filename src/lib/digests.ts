@@ -82,6 +82,10 @@ export function formatDate(iso: string) {
     weekday,
     label: `${year}年${month}月${day}日（${weekday}）`,
     short: `${month}月${day}日（${weekday}）`,
+    /** 曜日なしの月日。毎週水曜なので曜日は出さない。 */
+    monthDay: `${month}月${day}日`,
+    /** 曜日なしの年月日。記事の日時行に使う。 */
+    long: `${year}年${month}月${day}日`,
     numeral: `${year}.${String(month).padStart(2, '0')}.${String(day).padStart(2, '0')}`,
     mark: `${month}.${String(day).padStart(2, '0')}`,
   };
