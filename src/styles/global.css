@@ -1007,6 +1007,97 @@ h1 {
   color: var(--muted);
 }
 
+/* Hero backdrop (preview test). A full-bleed image behind the title block
+   only: it starts at the top of the page, sits under the kicker, title and
+   lead, and dissolves into the paper before the index begins. The type is
+   not touched; the column keeps its measure and gutters. A paper veil sits
+   between image and type, kept as thin as the contrast allows. Which image
+   is used is set in src/data/hero.ts. */
+.home {
+  overflow-x: clip; /* 100vw includes a classic scrollbar; clip, don't scroll */
+}
+
+.hero.has-backdrop {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: var(--s-6);
+}
+
+.hero-backdrop {
+  --hero-pos: 50% 50%;
+  --hero-veil: linear-gradient(rgb(252 251 248 / 0.3), rgb(252 251 248 / 0.3));
+  --hero-fade: linear-gradient(to bottom, #000 0, #000 58%, transparent 100%);
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--s-8));
+  bottom: calc(-1 * var(--s-7));
+  left: calc(50% - 50vw);
+  width: 100vw;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: var(--hero-fade);
+  mask-image: var(--hero-fade);
+}
+
+.hero-backdrop picture,
+.hero-backdrop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.hero-backdrop img {
+  object-fit: cover;
+  object-position: var(--hero-pos);
+}
+
+.hero-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--hero-veil);
+}
+
+/* Morning light on a wall. The window's shadow is mirrored to the right,
+   out from under the title, so no mullion crosses a glyph; the left, where
+   the type sits, is open plaster. Scaled a touch so the photo's dark edge
+   falls outside the frame. The veil is one soft pool of paper over the
+   kicker and title, thinning toward the window. */
+.hero-backdrop[data-hero="morning-wall"] {
+  --hero-pos: 50% 40%;
+  --hero-veil: radial-gradient(
+    ellipse 85% 130% at 22% 0%,
+    rgb(252 251 248 / 0.76) 0,
+    rgb(252 251 248 / 0.5) 45%,
+    rgb(252 251 248 / 0.12) 100%
+  );
+}
+
+.hero-backdrop[data-hero="morning-wall"] img {
+  transform: scale(-1.12, 1.12);
+}
+
+/* Fog at dawn. The title rests in the empty sky; the far ridge lies under
+   the lead and goes into the paper with the fade. */
+.hero-backdrop[data-hero="misty-dawn"] {
+  --hero-pos: 50% 66%;
+  --hero-veil: linear-gradient(rgb(252 251 248 / 0.12), rgb(252 251 248 / 0.12));
+  --hero-fade: linear-gradient(to bottom, #000 0, #000 74%, transparent 100%);
+}
+
+/* Washi: the paper itself. A soft pool of paper over the type keeps the
+   fibres' shadows off the small grey lines. */
+.hero-backdrop[data-hero="washi"] {
+  --hero-pos: 50% 50%;
+  --hero-veil: radial-gradient(
+    ellipse 90% 130% at 25% 0%,
+    rgb(252 251 248 / 0.72) 0,
+    rgb(252 251 248 / 0.5) 50%,
+    rgb(252 251 248 / 0.26) 100%
+  );
+}
+
 .index {
   list-style: none;
   margin: var(--s-8) 0 0;
@@ -1176,6 +1267,22 @@ h1 {
 
   .hero-bar {
     margin-bottom: var(--s-6);
+  }
+
+  .hero-backdrop {
+    top: calc(-1 * var(--s-6));
+  }
+
+  /* Narrow frame: take the plain wall, so the window lands at the right
+     edge, clear of the title. (The image is mirrored, hence 100%.) */
+  .hero-backdrop[data-hero="morning-wall"] {
+    --hero-pos: 100% 40%;
+    --hero-veil: radial-gradient(
+      ellipse 120% 110% at 20% 0%,
+      rgb(252 251 248 / 0.8) 0,
+      rgb(252 251 248 / 0.52) 55%,
+      rgb(252 251 248 / 0.2) 100%
+    );
   }
 
   .index {

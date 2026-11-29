@@ -1,0 +1,36 @@
+---
+import { Picture } from 'astro:assets';
+import type { HeroBackground } from '../data/hero';
+import morningWall from '../assets/hero/morning-wall.jpg';
+import mistyDawn from '../assets/hero/misty-dawn.jpg';
+import washi from '../assets/hero/washi.jpg';
+
+interface Props {
+  name: Exclude<HeroBackground, 'none'>;
+}
+
+// Generated images (masters 2560×1440). Sources here are 1920×1080 JPEG;
+// Astro writes AVIF / WebP / JPEG at each width at build time.
+const images = {
+  'morning-wall': morningWall,
+  'misty-dawn': mistyDawn,
+  washi,
+};
+
+const { name } = Astro.props;
+---
+
+<div class="hero-backdrop" data-hero={name} aria-hidden="true">
+  <Picture
+    src={images[name]}
+    alt=""
+    formats={['avif', 'webp']}
+    fallbackFormat="jpg"
+    widths={[640, 960, 1280, 1920]}
+    sizes="100vw"
+    quality={64}
+    loading="eager"
+    fetchpriority="high"
+    decoding="async"
+  />
+</div>
