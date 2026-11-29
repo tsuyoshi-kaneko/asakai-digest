@@ -9,7 +9,8 @@
   /* Noto Serif JP carries palt / halt / chws, so 約物詰め actually applies. */
   --serif: "Noto Serif JP", "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
   --sans: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
-  --column: 40.5rem;
+  --measure: 800px;
+  --column: 800px;
 }
 
 *,
@@ -74,9 +75,9 @@ a:hover {
 }
 
 .wrap {
-  width: min(var(--column), calc(100% - 2.5rem));
+  width: min(var(--measure), calc(100% - 48px));
   margin: 0 auto;
-  padding: 2.75rem 0 4.5rem;
+  padding: 48px 0 72px;
 }
 
 .site-header {
@@ -658,7 +659,7 @@ h1 {
 }
 
 .wrap.wide {
-  width: min(72rem, calc(100% - 128px));
+  width: min(var(--measure), calc(100% - 48px));
 }
 
 .home .site-header {
@@ -666,18 +667,14 @@ h1 {
 }
 
 .hero {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: 16px;
   padding-top: 8px;
 }
 
 .hero-bar {
-  grid-column: 1 / -1;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 48px;
+  margin-bottom: 40px;
 }
 
 .hero-bar a {
@@ -695,12 +692,11 @@ h1 {
 }
 
 .hero-title {
-  grid-column: 4 / -1;
   font-family: var(--serif);
   font-weight: 600;
   font-feature-settings: "palt" 1;
-  font-size: clamp(3.25rem, 7.2vw, 6rem);
-  line-height: 1.05;
+  font-size: clamp(2.75rem, 5vw, 4.25rem);
+  line-height: 1.08;
   letter-spacing: -0.02em;
   margin: 0;
   line-break: strict;
@@ -711,7 +707,6 @@ h1 {
 }
 
 .hero-note {
-  grid-column: 4 / 10;
   margin: 24px 0 0;
   font-size: 0.95rem;
   letter-spacing: 0.04em;
@@ -720,7 +715,7 @@ h1 {
 
 .index {
   list-style: none;
-  margin: 96px 0 0;
+  margin: 64px 0 0;
   padding: 0;
 }
 
@@ -730,10 +725,10 @@ h1 {
 
 .index-row {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: 16px;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  column-gap: 24px;
   align-items: start;
-  padding: 48px 0;
+  padding: 40px 0;
   color: inherit;
   text-decoration: none;
 }
@@ -747,11 +742,12 @@ h1 {
 }
 
 .index-meta {
-  grid-column: 1 / 4;
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 6px;
+  padding-top: 8px;
 }
 
 .index-day {
@@ -773,11 +769,12 @@ h1 {
 }
 
 .index-body {
-  grid-column: 4 / 11;
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
 .index-title {
@@ -828,11 +825,13 @@ h1 {
 }
 
 .index-faces {
-  grid-column: 11 / -1;
+  grid-column: 2;
+  grid-row: 2;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding-top: 8px;
+  justify-content: flex-start;
+  margin-top: 16px;
+  padding-top: 0;
 }
 
 .index-face {
@@ -874,22 +873,18 @@ h1 {
 }
 
 @media (max-width: 720px) {
+  .wrap,
   .wrap.wide {
-    width: min(72rem, calc(100% - 48px));
-  }
-
-  .hero {
-    display: block;
-    padding-top: 0;
+    width: min(var(--measure), calc(100% - 40px));
   }
 
   .hero-bar {
     margin-bottom: 32px;
   }
 
-  .hero-title,
-  .hero-note {
-    letter-spacing: -0.03em;
+  .hero-title {
+    font-size: 2.5rem;
+    letter-spacing: -0.02em;
   }
 
   .hero-note {
@@ -897,17 +892,22 @@ h1 {
   }
 
   .index {
-    margin-top: 64px;
+    margin-top: 48px;
   }
 
   .index-row {
-    grid-template-columns: 1fr auto;
-    row-gap: 16px;
+    grid-template-columns: 1fr;
+    row-gap: 0;
     padding: 32px 0;
   }
 
-  .index-meta {
+  .index-meta,
+  .index-body,
+  .index-faces {
     grid-column: 1;
+  }
+
+  .index-meta {
     grid-row: 1;
     flex-direction: row;
     align-items: baseline;
@@ -915,21 +915,19 @@ h1 {
     padding-top: 0;
   }
 
-  .index-day {
-    font-size: 2rem;
+  .index-body {
+    grid-row: 2;
+    padding-top: 12px;
   }
 
   .index-faces {
-    grid-column: 2;
-    grid-row: 1;
-    padding-top: 0;
-    justify-content: flex-end;
+    grid-row: 3;
+    margin-top: 16px;
+    justify-content: flex-start;
   }
 
-  .index-body {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    padding-top: 0;
+  .index-day {
+    font-size: 2rem;
   }
 
   .index-title {
