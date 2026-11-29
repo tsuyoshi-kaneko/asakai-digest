@@ -55,8 +55,8 @@ lead: "カードと要約欄に出る、1〜2文。"
 punchline:                    # トップの引用。本文でその人が実際に言った一文だけ
   text: "一番楽しかったのは、ハードをやっていたときです。"
   speaker: Masato Suzuki   # speakers の name と一致。オフレコの話は使わない
-tags:
-  - クラフト                 # 例: キャリア, AI, リサーチ, 組織, クラフト
+tags:                         # 2〜3個（上限4）。src/data/tags.ts の定義にあるものだけ
+  - UIデザイン               # 例: UIデザイン, 顧客理解, リサーチ, 職能, AI
 speakers:
   - name: かねこつよし       # Xの表示名。本文の :::line と完全一致
     handle: tsuyoshi_osiire  # @ は付けない。名前の横に小さく出る
@@ -79,6 +79,10 @@ spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 - 会社名や肩書きは、表示名に含めません。Xの名前そのものが長いときは、人名の部分だけにします。
 
 11月18日の回は、かねこつよし（`@tsuyoshi_osiire`、ホスト）、岩﨑勝利（`@iwsk_designer`）、Masato Suzuki（`@masatosuzuki_`）です。
+
+### タグ
+
+タグは大分類（つくり方 / 相手を知る / 働き方と組織 / テクノロジー / 事業と意思決定）のどれか1つに属します。定義の正本は `src/data/tags.ts`、付け方のルールは `docs/tags.md`。定義に無いタグはビルドで止まります。新しいタグは、既存で足りないことと大分類を決めてから、定義に足します。
 
 ## 書き方
 
@@ -179,3 +183,4 @@ spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 | `src/components/Hold.astro` | 禁則のとき、音声への誘導 |
 | `src/components/Narration.astro` | 地の文 |
 | `src/components/SpeakerFace.astro` | X アイコン（失敗時はイニシャル） |
+| `src/data/tags.ts` | タグの定義の正本（大分類・定義・付ける／付けない基準） |

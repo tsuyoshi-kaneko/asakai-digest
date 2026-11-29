@@ -2,7 +2,7 @@
 import Dialogue from '../../components/Dialogue.astro';
 import SpaceLink from '../../components/SpaceLink.astro';
 import SpeakerFace from '../../components/SpeakerFace.astro';
-import { digestPath, formatDate, getDigests, summarize, type Digest } from '../../lib/digests';
+import { digestPath, formatDate, getDigests, relatedDigests, summarize, type Digest } from '../../lib/digests';
 import { path } from '../../lib/url';
 import Base from '../../layouts/Base.astro';
 
@@ -27,6 +27,7 @@ const date = formatDate(entry.data.date);
 const description = summarize(entry.data.lead);
 const title = `${entry.data.title} — インハウスデザイナー朝会`;
 const speakers = entry.data.speakers ?? [];
+const related = relatedDigests(entry, digests);
 ---
 
 <Base title={title} description={description} ogType="article" publishedTime={date.iso}>
@@ -86,5 +87,27 @@ const speakers = entry.data.speakers ?? [];
       }
     </div>
   </nav>
+  {
+    related.length > 0 && (
+      <nav class="related" aria-labelledby="related-label">
+        <h2 class="related-label" id="related-label">同じタグの回</h2>
+        <ul>
+          {related.map(({ entry: other, shared }) => (
+            <li>
+              <a class="related-title" href={path(digestPath(other.id))}>
+                {other.data.title}
+              </a>
+              <span class="related-meta">
+                <time datetime={other.data.date}>{formatDate(other.data.date).short}</time>
+                {shared.map((tag) => (
+                  <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )
+  }
   <p class="to-index"><a href={path('/')}>一覧へ</a></p>
 </Base>

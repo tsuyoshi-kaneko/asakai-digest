@@ -1,9 +1,9 @@
 ---
-import { getDigests, tagsOf } from '../../lib/digests';
+import { getDigests, tagsByCategory } from '../../lib/digests';
 import { path } from '../../lib/url';
 import Base from '../../layouts/Base.astro';
 
-const tags = tagsOf(await getDigests());
+const groups = tagsByCategory(await getDigests());
 ---
 
 <Base
@@ -12,17 +12,22 @@ const tags = tagsOf(await getDigests());
 >
   <h1>タグ</h1>
   {
-    tags.length === 0 ? (
+    groups.length === 0 ? (
       <p class="empty">まだタグがありません。</p>
     ) : (
-      <ul class="tag-index">
-        {tags.map(({ tag, count }) => (
-          <li>
-            <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>
-            <span>{count}</span>
-          </li>
-        ))}
-      </ul>
+      groups.map(({ category, tags }) => (
+        <section class="tag-group" aria-labelledby={`tag-group-${category.id}`}>
+          <h2 class="tag-group-label" id={`tag-group-${category.id}`}>{category.label}</h2>
+          <ul class="tag-index">
+            {tags.map(({ tag, count }) => (
+              <li>
+                <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>
+                <span>{count}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
     )
   }
 </Base>

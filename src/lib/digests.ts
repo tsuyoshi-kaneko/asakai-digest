@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { CATEGORIES, tagDefinition, tagOrder, type TagCategory } from '../data/tags';
 
 export type Digest = CollectionEntry<'digests'>;
 
@@ -20,7 +21,41 @@ export function tagsOf(entries: Digest[]): { tag: string; count: number }[] {
   }
   return [...counts.entries()]
     .map(([tag, count]) => ({ tag, count }))
-    .sort((a, b) => a.tag.localeCompare(b.tag, 'ja'));
+    .sort((a, b) => tagOrder(a.tag) - tagOrder(b.tag) || a.tag.localeCompare(b.tag, 'ja'));
+}
+
+/** 使われているタグを、大分類ごとにまとめる。記事の無い大分類は出さない。 */
+export function tagsByCategory(
+  entries: Digest[],
+): { category: TagCategory; tags: { tag: string; count: number }[] }[] {
+  const used = tagsOf(entries);
+  return CATEGORIES.map((category) => ({
+    category,
+    tags: used.filter(({ tag }) => tagDefinition(tag)?.category === category.id),
+  })).filter((group) => group.tags.length > 0);
+}
+
+/** 同じタグを持つ他の回。重なるタグが多い順、次に新しい順。 */
+export function relatedDigests(
+  entry: Digest,
+  entries: Digest[],
+  limit = 4,
+): { entry: Digest; shared: string[] }[] {
+  const own = new Set(entry.data.tags);
+  return entries
+    .filter((other) => other.id !== entry.id)
+    .map((other) => ({
+      entry: other,
+      shared: other.data.tags
+        .filter((tag) => own.has(tag))
+        .sort((a, b) => tagOrder(a) - tagOrder(b)),
+    }))
+    .filter((item) => item.shared.length > 0)
+    .sort(
+      (a, b) =>
+        b.shared.length - a.shared.length || b.entry.data.date.localeCompare(a.entry.data.date),
+    )
+    .slice(0, limit);
 }
 
 export function groupByYear(entries: Digest[]): { year: string; entries: Digest[] }[] {
