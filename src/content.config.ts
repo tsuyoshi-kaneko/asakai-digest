@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { RULES, TAG_NAMES } from './data/tags';
 
 const httpsUrl = z.string().regex(/^https:\/\/\S+$/, 'https のURLを書いてください');
 
@@ -44,7 +45,16 @@ const digests = defineCollection({
         speaker: z.string().min(1),
       })
       .optional(),
-    tags: z.array(z.string().min(1)),
+    // 定義は src/data/tags.ts だけ。定義外のタグ、重複、個数の超過はビルドで止める。
+    tags: z
+      .array(
+        z.string().refine((tag) => TAG_NAMES.includes(tag), {
+          message: `定義に無いタグです。src/data/tags.ts のタグを使うか、ルールに沿って定義を足してください（${TAG_NAMES.join(' / ')}）`,
+        }),
+      )
+      .min(RULES.minPerArticle, `タグは${RULES.minPerArticle}個以上`)
+      .max(RULES.maxPerArticle, `タグは${RULES.maxPerArticle}個まで`)
+      .refine((tags) => new Set(tags).size === tags.length, 'タグが重複しています'),
     speakers: z
       .array(
         z.object({

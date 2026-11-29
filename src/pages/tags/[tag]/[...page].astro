@@ -4,6 +4,8 @@ import Filters from '../../../components/Filters.astro';
 import Pager from '../../../components/Pager.astro';
 import { getDigests, tagsOf, yearsOf } from '../../../lib/digests';
 import Base from '../../../layouts/Base.astro';
+import { categoryOf } from '../../../data/tags';
+import { path } from '../../../lib/url';
 
 export async function getStaticPaths({ paginate }) {
   const all = await getDigests();
@@ -20,10 +22,18 @@ const { page } = Astro.props;
 const tag = Astro.params.tag;
 if (!tag) throw new Error('tag がありません');
 const all = await getDigests();
+const category = categoryOf(tag);
 const description = `「${tag}」のタグが付いた、インハウスデザイナー朝会のダイジェスト。`;
 ---
 
 <Base title={`${tag} — インハウスデザイナー朝会`} description={description}>
+  {
+    category && (
+      <p class="tag-kicker">
+        <a href={path('/tags')}>{category.label}</a>
+      </p>
+    )
+  }
   <h1>{tag}</h1>
   <Filters tags={tagsOf(all)} years={yearsOf(all)} currentTag={tag} />
   <EntryList entries={page.data} />

@@ -8,8 +8,9 @@ lead: "カードと冒頭の要約に出る、1〜2文。問いかけで始め�
 punchline:
   text: ""
   speaker: ""
+# tags は src/data/tags.ts の定義から2〜3個（上限4）。ルールは docs/tags.md。
 tags:
-  - クラフト
+  - UIデザイン
 speakers:
   # name は X の表示名。本文の :::line と一字一句そろえる。
   # handle は @ なし。role はホストだけ「ホスト」。
