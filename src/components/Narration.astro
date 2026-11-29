@@ -1,0 +1,13 @@
+---
+import RichText from './RichText.astro';
+
+interface Props {
+  text: string;
+}
+
+const { text } = Astro.props;
+---
+
+<div class="narration">
+  <RichText text={text} />
+</div>

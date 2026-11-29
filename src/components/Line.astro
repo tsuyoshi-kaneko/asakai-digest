@@ -1,0 +1,20 @@
+---
+import RichText from './RichText.astro';
+import SpeakerFace from './SpeakerFace.astro';
+
+interface Props {
+  name: string;
+  handle?: string;
+  icon?: string;
+  text: string;
+}
+
+const { name, handle, icon, text } = Astro.props;
+---
+
+<div class="turn">
+  <SpeakerFace name={name} handle={handle} icon={icon} />
+  <div class="speech">
+    <RichText text={text} />
+  </div>
+</div>

@@ -1,0 +1,11 @@
+---
+interface Props {
+  href: string;
+}
+
+const { href } = Astro.props;
+---
+
+<a class="space" href={href} target="_blank" rel="noopener noreferrer">
+  スペースのアーカイブを聞く<span aria-hidden="true">↗</span>
+</a>

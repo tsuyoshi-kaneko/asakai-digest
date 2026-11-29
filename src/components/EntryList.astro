@@ -1,0 +1,46 @@
+---
+import { digestPath, formatDate, groupByYear, type Digest } from '../lib/digests';
+import { path } from '../lib/url';
+
+interface Props {
+  entries: Digest[];
+  showYears?: boolean;
+}
+
+const { entries, showYears = true } = Astro.props;
+const groups = showYears ? groupByYear(entries) : [{ year: '', entries }];
+---
+
+{
+  groups.map((group) => (
+    <section>
+      {showYears && <h2 class="year">{group.year}</h2>}
+      <ol class="entries">
+        {group.entries.map((entry) => {
+          const date = formatDate(entry.data.date);
+          return (
+            <li class="entry">
+              <article>
+                <time datetime={date.iso}>{date.short}</time>
+                <h3>
+                  <a href={path(digestPath(entry.id))}>{entry.data.title}</a>
+                </h3>
+                <p class="dek">{entry.data.lead}</p>
+                {entry.data.tags.length > 0 && (
+                  <p class="entry-tags">
+                    {entry.data.tags.map((tag, index) => (
+                      <>
+                        {index > 0 && <span aria-hidden="true"> · </span>}
+                        <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>
+                      </>
+                    ))}
+                  </p>
+                )}
+              </article>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  ))
+}

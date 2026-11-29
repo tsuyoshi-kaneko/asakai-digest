@@ -1,0 +1,48 @@
+---
+interface Props {
+  name: string;
+  handle?: string;
+  icon?: string;
+}
+
+const { name, handle, icon } = Astro.props;
+const initial = [...name][0] ?? '・';
+const href = handle ? `https://x.com/${handle}` : undefined;
+const label = handle ? `${name}（@${handle}）` : name;
+---
+
+{
+  href ? (
+    <a class="face" href={href} target="_blank" rel="noopener noreferrer" title={label}>
+      <span class="avatar">
+        {icon && (
+          <img
+            src={icon}
+            alt=""
+            width="28"
+            height="28"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"
+          />
+        )}
+        <span class="avatar-fallback" style={icon ? 'display:none' : 'display:grid'}>{initial}</span>
+      </span>
+      <span class="face-name">{name}</span>
+    </a>
+  ) : (
+    <span class="face" title={label}>
+      <span class="avatar">
+        {icon && (
+          <img
+            src={icon}
+            alt=""
+            width="28"
+            height="28"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"
+          />
+        )}
+        <span class="avatar-fallback" style={icon ? 'display:none' : 'display:grid'}>{initial}</span>
+      </span>
+      <span class="face-name">{name}</span>
+    </span>
+  )
+}

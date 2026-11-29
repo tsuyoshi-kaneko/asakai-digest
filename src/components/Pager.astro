@@ -1,0 +1,22 @@
+---
+interface Props {
+  prev?: string;
+  next?: string;
+  current: number;
+  last: number;
+}
+
+const { prev, next, current, last } = Astro.props;
+---
+
+{
+  last > 1 && (
+    <nav class="pager" aria-label="ページ">
+      {prev ? <a href={prev}>前のページ</a> : <span />}
+      <span>
+        {current} / {last}
+      </span>
+      {next ? <a href={next}>次のページ</a> : <span />}
+    </nav>
+  )
+}

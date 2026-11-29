@@ -1,0 +1,28 @@
+---
+import { getDigests, tagsOf } from '../../lib/digests';
+import { path } from '../../lib/url';
+import Base from '../../layouts/Base.astro';
+
+const tags = tagsOf(await getDigests());
+---
+
+<Base
+  title="タグ — インハウスデザイナー朝会"
+  description="インハウスデザイナー朝会のダイジェストを、タグからたどる。"
+>
+  <h1>タグ</h1>
+  {
+    tags.length === 0 ? (
+      <p class="empty">まだタグがありません。</p>
+    ) : (
+      <ul class="tag-index">
+        {tags.map(({ tag, count }) => (
+          <li>
+            <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>
+            <span>{count}</span>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</Base>

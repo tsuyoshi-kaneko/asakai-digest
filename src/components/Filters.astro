@@ -1,0 +1,38 @@
+---
+import { path } from '../lib/url';
+
+interface Props {
+  tags: { tag: string; count: number }[];
+  years: string[];
+  currentTag?: string;
+  currentYear?: string;
+  markHome?: boolean;
+}
+
+const { tags, years, currentTag, currentYear, markHome = false } = Astro.props;
+---
+
+<div class="filters">
+  <nav class="tagnav" aria-label="タグ">
+    <a href={path('/')} aria-current={markHome ? 'page' : undefined}>すべて</a>
+    {
+      tags.map(({ tag }) => (
+        <a href={path(`/tags/${encodeURIComponent(tag)}`)} aria-current={currentTag === tag ? 'page' : undefined}>
+          {tag}
+        </a>
+      ))
+    }
+  </nav>
+  {
+    years.length > 0 && (
+      <nav class="yearnav" aria-label="年">
+        <span>年</span>
+        {years.map((year) => (
+          <a href={path(`/years/${year}`)} aria-current={currentYear === year ? 'page' : undefined}>
+            {year}
+          </a>
+        ))}
+      </nav>
+    )
+  }
+</div>

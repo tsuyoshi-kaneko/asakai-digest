@@ -1,0 +1,35 @@
+---
+import Aside from './Aside.astro';
+import Hold from './Hold.astro';
+import Line from './Line.astro';
+import Narration from './Narration.astro';
+import { parseBlocks } from '../lib/blocks';
+import type { Digest } from '../lib/digests';
+
+interface Props {
+  entry: Digest;
+}
+
+const { entry } = Astro.props;
+const blocks = parseBlocks(entry.body ?? '');
+const speakers = entry.data.speakers ?? [];
+---
+
+<div class="dialogue">
+  {
+    blocks.map((block) => {
+      if (block.type === 'narration') return <Narration text={block.text} />;
+      if (block.type === 'aside') return <Aside text={block.text} />;
+      if (block.type === 'hold') return <Hold href={entry.data.spaceUrl} />;
+      const speaker = speakers.find((item) => item.name === block.speaker);
+      return (
+        <Line
+          name={block.speaker}
+          handle={speaker?.handle}
+          icon={speaker?.icon}
+          text={block.text}
+        />
+      );
+    })
+  }
+</div>

@@ -1,0 +1,30 @@
+---
+import EntryList from '../../components/EntryList.astro';
+import Filters from '../../components/Filters.astro';
+import { getDigests, tagsOf, yearsOf } from '../../lib/digests';
+import Base from '../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  const all = await getDigests();
+  return yearsOf(all).map((year) => ({
+    params: { year },
+    props: {
+      entries: all.filter((entry) => entry.data.date.startsWith(`${year}-`)),
+    },
+  }));
+}
+
+const { year } = Astro.params;
+if (!year) throw new Error('year がありません');
+const { entries } = Astro.props;
+const all = await getDigests();
+---
+
+<Base
+  title={`${year}年 — インハウスデザイナー朝会`}
+  description={`${year}年のインハウスデザイナー朝会ダイジェスト。`}
+>
+  <h1>{year}年</h1>
+  <Filters tags={tagsOf(all)} years={yearsOf(all)} currentYear={year} />
+  <EntryList entries={entries} showYears={false} />
+</Base>

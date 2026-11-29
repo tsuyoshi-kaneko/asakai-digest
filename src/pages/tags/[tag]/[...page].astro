@@ -1,0 +1,31 @@
+---
+import EntryList from '../../../components/EntryList.astro';
+import Filters from '../../../components/Filters.astro';
+import Pager from '../../../components/Pager.astro';
+import { getDigests, tagsOf, yearsOf } from '../../../lib/digests';
+import Base from '../../../layouts/Base.astro';
+
+export async function getStaticPaths({ paginate }) {
+  const all = await getDigests();
+  const tags = [...new Set(all.flatMap((entry) => entry.data.tags))];
+  return tags.flatMap((tag) =>
+    paginate(
+      all.filter((entry) => entry.data.tags.includes(tag)),
+      { params: { tag }, pageSize: 12 },
+    ),
+  );
+}
+
+const { page } = Astro.props;
+const tag = Astro.params.tag;
+if (!tag) throw new Error('tag がありません');
+const all = await getDigests();
+const description = `「${tag}」のタグが付いた、インハウスデザイナー朝会のダイジェスト。`;
+---
+
+<Base title={`${tag} — インハウスデザイナー朝会`} description={description}>
+  <h1>{tag}</h1>
+  <Filters tags={tagsOf(all)} years={yearsOf(all)} currentTag={tag} />
+  <EntryList entries={page.data} />
+  <Pager prev={page.url.prev} next={page.url.next} current={page.currentPage} last={page.lastPage} />
+</Base>

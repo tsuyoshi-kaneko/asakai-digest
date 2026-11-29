@@ -1,0 +1,11 @@
+---
+import { renderText } from '../lib/richtext';
+
+interface Props {
+  text: string;
+}
+
+const html = renderText(Astro.props.text);
+---
+
+<div class="rich" set:html={html} />
