@@ -2,7 +2,7 @@
 
 毎週水曜 9:00（日本時間）に X スペースで開いている「インハウスデザイナー朝会」（#インハウスデザイナー朝会）のダイジェストを、静的サイトとして残す場所です。音声ファイルは置きません。聞き返すときは、各回の X スペースのアーカイブへリンクします。
 
-ホスティングは、ビルド結果の `dist/` を無料枠（Cloudflare Pages、Vercel Hobby、GitHub Pages）に置くだけで足ります。データベースもサーバも要りません。
+公開先は GitHub Pages の https://tsuyoshi-kaneko.github.io/asakai-digest/ です。`main` へ push するとビルドされて更新されます。データベースもサーバも要りません。
 
 ## ローカルで見る
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-ブラウザで http://127.0.0.1:4471 を開きます。
+ブラウザで http://127.0.0.1:4471/asakai-digest/ を開きます。公開先が GitHub のプロジェクトページなので、ローカルも同じ base です。
 
 ```bash
 npm test
@@ -22,13 +22,11 @@ npm run build
 
 `npm run build` は `dist/` を作ります。中身をそのまま公開できます。
 
-公開 URL が決まっているときは、ビルド前に渡します。OGP の絶対 URL に使います。
+このリポジトリの初期値は GitHub Pages です。`SITE` は `https://tsuyoshi-kaneko.github.io`、`BASE` は `/asakai-digest`。ビルド結果のリンクと OGP は `https://tsuyoshi-kaneko.github.io/asakai-digest/` を指します。別のホストに置くときだけ、ビルド前に上書きします。
 
 ```bash
-SITE=https://example.pages.dev npm run build
+SITE=https://example.pages.dev BASE=/ npm run build
 ```
-
-GitHub のプロジェクトページ（`https://user.github.io/repo/`）のときだけ、加えて `BASE=/repo/` を渡します。ユーザサイトや Cloudflare / Vercel では `BASE` は不要です。
 
 ## 週に1本、ダイジェストを足す
 
@@ -38,13 +36,13 @@ GitHub のプロジェクトページ（`https://user.github.io/repo/`）のと�
    cp templates/digest.md src/content/digests/2026-11-25.md
    ```
 
-   ファイル名が URL になります（`/digests/2026-11-25`）。`date` と同じ日付にしてください。
+   ファイル名が URL になります（`/asakai-digest/digests/2026-11-25/`）。`date` と同じ日付にしてください。
 
 2. フロントマターを埋める。
 
 3. 本文を、下の「書き方」に沿って書く。
 
-4. `npm run dev` で見て、問題なければコミットする。
+4. `npm run dev` で見て、問題なければ `main` にコミットして push する。GitHub Actions が Pages を更新します。
 
 一覧は日付の新しい順です。年をまたいでも、トップは12件ずつページを分け、年のページ（`/years/2026`）とタグのページからもたどれます。
 
@@ -149,9 +147,7 @@ spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 
 ## 無料で公開する
 
-`npm run build` のあと、`dist/` を静的ファイルとして置きます。音声もデータベースも不要です。
-
-公開前に `SITE` を、実際の URL にしてビルドし直すと、X に貼ったときの OGP（タイトル、要約、画像）が正しい絶対 URL になります。
+`npm run build` のあと、`dist/` を静的ファイルとして置きます。音声もデータベースも不要です。OGP の絶対 URL は、ビルド時の `SITE` と `BASE` から作ります。初期値のままなら `https://tsuyoshi-kaneko.github.io/asakai-digest/` になります。
 
 ### Cloudflare Pages
 
@@ -168,12 +164,9 @@ spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 
 ### GitHub Pages
 
-`.github/workflows/pages.yml` が入っています。
+公開先は https://tsuyoshi-kaneko.github.io/asakai-digest/ です。`.github/workflows/pages.yml` が、`main` への push のたびにビルドして GitHub Pages へ出します。`SITE` と `BASE` はワークフローに書いてあるので、Actions の変数は要りません。
 
-1. リポジトリの Settings → Pages → Source を **GitHub Actions** にする。
-2. Settings → Secrets and variables → Actions → Variables に `SITE` を追加する。値は公開 URL（ユーザサイトなら `https://ユーザー名.github.io`、プロジェクトサイトなら `https://ユーザー名.github.io/リポジトリ名`）。
-3. プロジェクトサイトのときだけ、変数 `BASE` も追加する。値は `/リポジトリ名/`（前後にスラッシュ）。
-4. `main` へ push するとデプロイされる。無料です。
+初回だけ、リポジトリの Settings → Pages → Build and deployment → Source を **GitHub Actions** にします。以降は `main` へ push すれば公開が更新されます。無料です。
 
 ## 構成
 

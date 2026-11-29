@@ -1,13 +1,17 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
-// 公開URL。Cloudflare Pages / Vercel / GitHub Pages では環境変数 SITE を設定する。
-const site = process.env.SITE || 'https://inhouse-asa.pages.dev';
-// プロジェクトページ（https://user.github.io/repo/）のときだけ BASE=/repo/ を渡す。
-const base = process.env.BASE || '/';
+// GitHub プロジェクトページ: https://tsuyoshi-kaneko.github.io/asakai-digest/
+// site はオリジンだけ。base が /asakai-digest を足す。
+const site = process.env.SITE || 'https://tsuyoshi-kaneko.github.io';
+const base = process.env.BASE || '/asakai-digest';
 
 export default defineConfig({
   site,
   base,
-  trailingSlash: 'never',
+  // ディレクトリ index にする。GitHub Pages は /digests/2026-11-18/ を index.html で返す。
+  trailingSlash: 'always',
+  build: {
+    format: 'directory',
+  },
 });
