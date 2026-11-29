@@ -50,13 +50,15 @@ const hashtag =
   </head>
   <body class={wide ? 'home' : undefined}>
     <a class="skip" href="#main">本文へ</a>
-    <div class:list={['wrap', { wide }]}>
-      <header class="site-header">
+    <header class="site-header">
+      <div class="site-header-inner">
         <a class="brand" href={path('/')}>インハウスデザイナー朝会</a>
         <nav class="site-nav" aria-label="サイト">
           <a href={path('/tags')}>タグ</a>
         </nav>
-      </header>
+      </div>
+    </header>
+    <div class:list={['wrap', { wide }]}>
       <main id="main">
         <slot />
       </main>
@@ -65,5 +67,40 @@ const hashtag =
         <p>毎週水曜 9:00（日本時間）、Xスペース。音声はこのサイトには置いていません。</p>
       </footer>
     </div>
+    {
+      !wide && (
+        <script is:inline>
+          (() => {
+            const bar = document.querySelector('.site-header');
+            if (!bar) return;
+            let last = window.scrollY;
+            let queued = false;
+            const update = () => {
+              queued = false;
+              const y = window.scrollY;
+              const delta = y - last;
+              if (y < 64) {
+                bar.classList.remove('is-tucked');
+                last = y;
+              } else if (Math.abs(delta) > 8) {
+                bar.classList.toggle('is-tucked', delta > 0);
+                last = y;
+              }
+            };
+            window.addEventListener(
+              'scroll',
+              () => {
+                if (!queued) {
+                  queued = true;
+                  requestAnimationFrame(update);
+                }
+              },
+              { passive: true },
+            );
+            bar.addEventListener('focusin', () => bar.classList.remove('is-tucked'));
+          })();
+        </script>
+      )
+    }
   </body>
 </html>

@@ -23,6 +23,7 @@ html {
   background: var(--paper);
   color: var(--ink);
   color-scheme: light;
+  scroll-padding-top: 56px;
 }
 
 body {
@@ -67,7 +68,7 @@ a:hover {
   top: -4rem;
   background: #fff;
   padding: 0.4rem 0.7rem;
-  z-index: 2;
+  z-index: 20;
 }
 
 .skip:focus {
@@ -77,29 +78,56 @@ a:hover {
 .wrap {
   width: min(var(--measure), calc(100% - 48px));
   margin: 0 auto;
-  padding: 48px 0 72px;
+  padding: 56px 0 72px;
 }
 
+/* Follow header: a thin, translucent bar that tucks away while reading
+   downward and comes back on any upward scroll. */
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  transition: transform 0.28s ease;
+}
+
+.site-header.is-tucked {
+  transform: translateY(-101%);
+}
+
+.site-header-inner {
+  width: min(var(--measure), calc(100% - 48px));
+  height: 40px;
+  margin: 0 auto;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 3.25rem;
 }
 
 .brand {
   font-family: var(--serif);
-  font-size: 0.98rem;
-  letter-spacing: 0.02em;
+  font-size: 0.84rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .site-nav a {
-  font-size: 0.82rem;
+  font-size: 0.74rem;
   letter-spacing: 0.08em;
   text-decoration: none;
-  color: var(--muted);
+  color: var(--faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header {
+    transition: none;
+  }
 }
 
 h1 {
@@ -710,6 +738,18 @@ h1 {
   border-top: 1px solid var(--line);
 }
 
+.to-index {
+  margin: 2rem 0 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.to-index a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
 .neighbors .dir {
   display: block;
   margin-bottom: 0.3rem;
@@ -720,7 +760,7 @@ h1 {
 
 .neighbors a {
   font-family: var(--serif);
-  font-size: 1rem;
+  font-size: 0.95rem;
   line-height: 1.55;
   text-decoration: none;
 }
@@ -779,12 +819,9 @@ h1 {
 @media (max-width: 640px) {
   .wrap {
     width: min(var(--column), calc(100% - 48px));
-    padding-top: 24px;
+    padding-top: 28px;
   }
 
-  .site-header {
-    margin-bottom: 2.2rem;
-  }
 
   .summary {
     padding: 1rem 0.95rem 1.1rem;
@@ -837,6 +874,16 @@ h1 {
 
 .home .site-header {
   display: none;
+}
+
+.home .wrap {
+  padding-top: 48px;
+}
+
+@media (max-width: 640px) {
+  .home .wrap {
+    padding-top: 24px;
+  }
 }
 
 .hero {
@@ -1047,7 +1094,8 @@ h1 {
 
 @media (max-width: 720px) {
   .wrap,
-  .wrap.wide {
+  .wrap.wide,
+  .site-header-inner {
     width: min(var(--measure), calc(100% - 40px));
   }
 
@@ -1117,6 +1165,7 @@ h1 {
   .site-header,
   .site-footer,
   .neighbors,
+  .to-index,
   .back {
     display: none;
   }
