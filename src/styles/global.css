@@ -257,11 +257,36 @@ h1 {
   text-decoration: none;
 }
 
-.disclosure {
-  margin: 0 0 1.5rem;
+.ai-notice {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 40px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--ink);
+  background: var(--aside);
+  font-size: 0.875rem;
+  line-height: 1.75;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.ai-notice-label {
+  flex: none;
   font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  color: var(--faint);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.ai-notice-text {
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .ai-notice {
+    flex-direction: column;
+    padding: 12px 14px;
+  }
 }
 
 .article-head {

@@ -33,7 +33,10 @@ const speakers = entry.data.speakers ?? [];
   {older && <link slot="head" rel="prev" href={path(digestPath(older.id))} />}
   {newer && <link slot="head" rel="next" href={path(digestPath(newer.id))} />}
   <p class="back"><a href={path('/')}>一覧</a></p>
-  <p class="disclosure">録音をもとに朝会係（AI）がまとめています</p>
+  <p class="ai-notice" role="note">
+    <span class="ai-notice-label">AI要約</span>
+    <span class="ai-notice-text">この記事はスペースの録音をもとにAIが要約したものです。発言は要約・整理しており、本人の言葉そのままではありません。正確な内容はスペースの音声でご確認ください。</span>
+  </p>
   <header class="article-head">
     <p class="article-kicker">
       <time class="article-day" datetime={date.iso}>{date.mark}</time>
