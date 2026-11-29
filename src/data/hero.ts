@@ -12,7 +12,7 @@
 export const heroBackgrounds = ['morning-wall', 'misty-dawn', 'washi'] as const;
 export type HeroBackground = (typeof heroBackgrounds)[number] | 'none';
 
-export const heroBackground: HeroBackground = 'misty-dawn';
+export const heroBackground: HeroBackground = 'morning-wall';
 
 export function resolveHeroBackground(override: string | undefined): HeroBackground {
   if (override === 'none') return 'none';
