@@ -11,7 +11,6 @@ export async function getStaticPaths({ paginate }) {
 }
 
 const { page } = Astro.props;
-const all = await getDigests();
 const description = '毎週水曜9時、Xスペース。インハウスデザイナー朝会のダイジェスト。';
 ---
 
@@ -28,7 +27,7 @@ const description = '毎週水曜9時、Xスペース。インハウスデザイ
     page.data.length === 0 ? (
       <p class="empty">まだダイジェストがありません。</p>
     ) : (
-      <IndexList entries={page.data} newestFirst={all} />
+      <IndexList entries={page.data} />
     )
   }
   <Pager prev={page.url.prev} next={page.url.next} current={page.currentPage} last={page.lastPage} />

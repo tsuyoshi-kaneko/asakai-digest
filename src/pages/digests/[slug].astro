@@ -2,7 +2,7 @@
 import Dialogue from '../../components/Dialogue.astro';
 import SpaceLink from '../../components/SpaceLink.astro';
 import SpeakerFace from '../../components/SpeakerFace.astro';
-import { digestPath, formatDate, getDigests, issueOf, summarize, type Digest } from '../../lib/digests';
+import { digestPath, formatDate, getDigests, summarize, type Digest } from '../../lib/digests';
 import { path } from '../../lib/url';
 import Base from '../../layouts/Base.astro';
 
@@ -27,7 +27,6 @@ const date = formatDate(entry.data.date);
 const description = summarize(entry.data.lead);
 const title = `${entry.data.title} — インハウスデザイナー朝会`;
 const speakers = entry.data.speakers ?? [];
-const issue = String(issueOf(digests, entry.id)).padStart(2, '0');
 ---
 
 <Base title={title} description={description} ogType="article" publishedTime={date.iso}>
@@ -37,8 +36,8 @@ const issue = String(issueOf(digests, entry.id)).padStart(2, '0');
   <p class="disclosure">録音をもとに朝会係（AI）がまとめています</p>
   <header class="article-head">
     <p class="article-kicker">
-      <span class="article-issue">{issue}</span>
-      <time datetime={date.iso}>{date.numeral}</time>
+      <time class="article-day" datetime={date.iso}>{date.mark}</time>
+      <span class="article-when">{date.year} · {date.weekday}</span>
       {
         entry.data.tags.map((tag) => (
           <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>

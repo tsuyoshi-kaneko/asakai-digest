@@ -259,18 +259,27 @@ h1 {
 }
 
 .article-head {
-  margin: 0 0 3.25rem;
+  margin: 0 0 64px;
 }
 
 .article-kicker {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.35rem 0.9rem;
-  margin: 0 0 0.85rem;
+  gap: 8px 16px;
+  margin: 0 0 24px;
   font-size: 0.75rem;
   letter-spacing: 0.14em;
   color: var(--muted);
+}
+
+.article-day {
+  font-family: var(--serif);
+  font-size: 3rem;
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--ink);
 }
 
 .article-kicker a {
@@ -282,28 +291,20 @@ h1 {
   color: var(--accent);
 }
 
-.article-issue {
-  font-family: var(--serif);
-  font-size: 1.35rem;
-  letter-spacing: -0.04em;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
 .article-head h1 {
   font-weight: 600;
-  font-size: clamp(2.15rem, 4.6vw, 3.35rem);
-  line-height: 1.18;
+  font-size: clamp(2.15rem, 4.6vw, 3.15rem);
+  line-height: 1.2;
   letter-spacing: -0.03em;
-  margin: 0 0 1rem;
+  margin: 0 0 24px;
 }
 
 .article-dek {
-  margin: 0 0 1.6rem;
-  max-width: 36rem;
+  margin: 0 0 32px;
+  max-width: 38em;
   font-family: var(--serif);
-  font-size: 1.12rem;
-  line-height: 1.85;
+  font-size: 1.0625rem;
+  line-height: 1.9;
   word-break: auto-phrase;
 }
 
@@ -445,13 +446,17 @@ h1 {
 }
 
 .narration {
-  margin: 2rem 0 1.35rem;
+  margin: 32px 0 16px;
+}
+
+.dialogue {
+  max-width: 38em;
 }
 
 .narration p,
 .speech p {
   font-family: var(--serif);
-  font-size: 1.08rem;
+  font-size: 1.0625rem;
   line-height: 1.9;
   margin: 0;
   word-break: auto-phrase;
@@ -464,15 +469,11 @@ h1 {
 }
 
 .turn {
-  margin: 1.85rem 0;
-}
-
-.turn + .turn {
-  margin-top: 1.85rem;
+  margin: 32px 0;
 }
 
 .speech {
-  margin-top: 0.5rem;
+  margin-top: 8px;
 }
 
 .aside {
@@ -603,8 +604,8 @@ h1 {
 
 @media (max-width: 640px) {
   .wrap {
-    width: min(var(--column), calc(100% - 2rem));
-    padding-top: 1.6rem;
+    width: min(var(--column), calc(100% - 48px));
+    padding-top: 24px;
   }
 
   .site-header {
@@ -634,7 +635,7 @@ h1 {
 }
 
 .wrap.wide {
-  width: min(68rem, calc(100% - 4.5rem));
+  width: min(72rem, calc(100% - 128px));
 }
 
 .home .site-header {
@@ -642,14 +643,18 @@ h1 {
 }
 
 .hero {
-  padding-top: 0.25rem;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 16px;
+  padding-top: 8px;
 }
 
 .hero-bar {
+  grid-column: 1 / -1;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 1.75rem;
+  margin-bottom: 48px;
 }
 
 .hero-bar a {
@@ -667,24 +672,27 @@ h1 {
 }
 
 .hero-title {
+  grid-column: 4 / -1;
   font-family: var(--serif);
   font-weight: 600;
-  font-size: clamp(3.15rem, 8.6vw, 6.6rem);
-  line-height: 0.92;
-  letter-spacing: -0.035em;
+  font-size: clamp(3.25rem, 7.2vw, 6rem);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
   margin: 0;
   word-break: keep-all;
 }
 
 .hero-note {
-  margin: 1.6rem 0 0;
-  font-size: 1rem;
-  letter-spacing: 0.06em;
+  grid-column: 4 / 10;
+  margin: 24px 0 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
 }
 
 .index {
   list-style: none;
-  margin: 4.75rem 0 0;
+  margin: 96px 0 0;
   padding: 0;
 }
 
@@ -694,10 +702,10 @@ h1 {
 
 .index-row {
   display: grid;
-  grid-template-columns: 9.5rem 1fr auto;
-  column-gap: 2.25rem;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 16px;
   align-items: start;
-  padding: 2.15rem 0 2.3rem;
+  padding: 48px 0;
   color: inherit;
   text-decoration: none;
 }
@@ -711,33 +719,34 @@ h1 {
 }
 
 .index-meta {
+  grid-column: 1 / 4;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding-top: 0.35rem;
+  gap: 8px;
+  padding-top: 6px;
 }
 
-.index-issue {
+.index-day {
   font-family: var(--serif);
-  font-size: 2.6rem;
+  font-size: clamp(2.4rem, 3vw, 3.25rem);
   font-weight: 500;
   line-height: 0.9;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-  color: var(--accent);
+  letter-spacing: -0.045em;
+  color: var(--ink);
 }
 
-.index-meta time {
+.index-when {
   font-size: 0.75rem;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   color: var(--muted);
 }
 
 .index-body {
+  grid-column: 4 / 11;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
   min-width: 0;
+  padding-top: 4px;
 }
 
 .index-title {
@@ -750,33 +759,36 @@ h1 {
 }
 
 .index-quote {
-  margin: 0.7rem 0 0;
-  padding: 0;
+  margin: 16px 0 0;
+  padding: 2px 0 2px 16px;
   border: 0;
+  border-left: 1px solid var(--accent);
 }
 
 .index-quote p {
   margin: 0;
   font-family: var(--serif);
-  font-size: 1.12rem;
-  line-height: 1.55;
-  letter-spacing: -0.015em;
+  font-size: 1.2rem;
+  line-height: 1.65;
+  letter-spacing: -0.02em;
 }
 
 .index-quote cite {
   display: block;
-  margin-top: 0.35rem;
+  margin-top: 8px;
   font-family: var(--sans);
   font-style: normal;
   font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--faint);
 }
 
 .index-faces {
+  grid-column: 11 / -1;
   display: flex;
   align-items: center;
-  padding-top: 0.45rem;
+  justify-content: flex-end;
+  padding-top: 8px;
 }
 
 .index-face {
@@ -810,56 +822,78 @@ h1 {
 }
 
 .home .site-footer {
-  margin-top: 5.5rem;
+  margin-top: 96px;
 }
 
 .home .site-footer p + p {
   display: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .wrap.wide {
-    width: min(68rem, calc(100% - 2rem));
+    width: min(72rem, calc(100% - 48px));
   }
 
   .hero {
-    padding-top: 0.4rem;
+    display: block;
+    padding-top: 0;
   }
 
-  .hero-title {
+  .hero-bar {
+    margin-bottom: 32px;
+  }
+
+  .hero-title,
+  .hero-note {
     letter-spacing: -0.03em;
   }
 
+  .hero-note {
+    margin-top: 16px;
+  }
+
   .index {
-    margin-top: 3.25rem;
+    margin-top: 64px;
   }
 
   .index-row {
     grid-template-columns: 1fr auto;
-    row-gap: 0.7rem;
-    padding: 1.7rem 0 1.85rem;
+    row-gap: 16px;
+    padding: 32px 0;
   }
 
-  .index-body {
-    grid-column: 1 / -1;
+  .index-meta {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 12px;
+    padding-top: 0;
+  }
+
+  .index-day {
+    font-size: 2rem;
   }
 
   .index-faces {
     grid-column: 2;
     grid-row: 1;
     padding-top: 0;
-    justify-self: end;
+    justify-content: flex-end;
   }
 
-  .index-meta {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 0.85rem;
+  .index-body {
+    grid-column: 1 / -1;
+    grid-row: 2;
     padding-top: 0;
   }
 
-  .index-issue {
-    font-size: 1.7rem;
+  .index-title {
+    font-size: 1.65rem;
+  }
+
+  .article-day {
+    font-size: 2.4rem;
   }
 }
 
