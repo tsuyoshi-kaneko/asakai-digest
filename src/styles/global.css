@@ -25,7 +25,7 @@
   --fs-h2: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem); /* 28–36 — page and index titles */
   --fs-h1: clamp(2rem, 1.5rem + 2.2vw, 3rem); /* 32–48 — article title */
   --fs-display: clamp(2.25rem, 1.95rem + 1.2vw, 2.75rem); /* 36–44 — date numerals */
-  --fs-hero: clamp(2.5rem, 1.9rem + 3vw, 4rem); /* 40–64 — site name on the index */
+  --fs-hero: clamp(2.375rem, 1.85rem + 2.6vw, 3.5rem); /* 38–56 — site name on the index */
 
   /* Leading and tracking, by role. */
   --lh-body: 1.9;
@@ -182,7 +182,8 @@ time,
 .brand {
   font-family: var(--serif);
   font-size: var(--fs-note);
-  letter-spacing: var(--ls-body);
+  font-feature-settings: "palt" 1;
+  letter-spacing: 0.08em;
   color: var(--muted);
 }
 
@@ -969,14 +970,22 @@ h1 {
   margin: 0;
   font-family: var(--serif);
   font-size: var(--fs-hero);
-  font-weight: 600;
+  font-weight: 500;
   font-feature-settings: "palt" 1;
-  line-height: var(--lh-display);
-  letter-spacing: -0.02em;
+  line-height: 1.28;
+  letter-spacing: 0.02em;
   line-break: strict;
-  word-break: auto-phrase;
-  text-wrap: balance;
-  hanging-punctuation: first;
+}
+
+/* Two lines, set by hand rather than by the wrap. The short kana line
+   takes a touch more air so it doesn't read as cramped next to the
+   longer line, which ends on two full kanji. */
+.hero-title-line {
+  display: block;
+}
+
+.hero-title-line:first-child {
+  letter-spacing: 0.05em;
 }
 
 .hero-note {
