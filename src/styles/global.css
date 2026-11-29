@@ -182,8 +182,8 @@ time,
 .brand {
   font-family: var(--serif);
   font-size: var(--fs-note);
-  font-feature-settings: "palt" 1;
-  letter-spacing: 0.08em;
+  font-feature-settings: "palt" 1, "kern" 1;
+  font-kerning: normal;
   color: var(--muted);
 }
 
@@ -971,21 +971,28 @@ h1 {
   font-family: var(--serif);
   font-size: var(--fs-hero);
   font-weight: 500;
-  font-feature-settings: "palt" 1;
+  /* Proportional metrics, then the font's own pair kerning. In Japanese
+     OpenType fonts 'kern' is drawn against the 'palt' widths, so the two
+     go together (Noto Serif JP kerns ン-ハ, ウ-ス and ザ-イ this way).
+     No tracking on top: a uniform letter-spacing after palt adds the
+     same amount to every pair and undoes the kerning. */
+  font-feature-settings: "palt" 1, "kern" 1;
+  font-kerning: normal;
   line-height: 1.28;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
   line-break: strict;
 }
 
-/* Two lines, set by hand rather than by the wrap. The short kana line
-   takes a touch more air so it doesn't read as cramped next to the
-   longer line, which ends on two full kanji. */
+/* Two lines, set by hand rather than by the wrap. */
 .hero-title-line {
   display: block;
 }
 
-.hero-title-line:first-child {
-  letter-spacing: 0.05em;
+/* The one pair the font can't kern: ー and 朝 sit in different font
+   files on Google Fonts, and the font has no ー-朝 pair anyway. The
+   bar is open above and below, so it reads loose next to the kanji. */
+.hero-title-choon {
+  margin-right: -0.04em;
 }
 
 .hero-note {
