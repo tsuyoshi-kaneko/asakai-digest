@@ -569,45 +569,29 @@ h1 {
   margin-bottom: 0;
 }
 
-/* Aside: the 朝会係's note, a tinted left-ruled box with a label. */
+/* Aside: the 朝会係's note, set quietly beside the talk.
+   No box, rule or mark: small grey sans with a faint letterspaced label,
+   left-aligned at the speech indent so it reads apart from both speech and narration. */
 .aside {
-  margin: 4px 0 28px calc(32px + 0.5rem);
-  padding: 12px 16px 14px;
-  border-left: 2px solid var(--accent);
-  background: var(--aside);
+  margin: -8px 0 28px calc(32px + 0.5rem);
+  padding: 0;
 }
 
 .aside-label {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0 0 0.35rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--accent);
-}
-
-.aside-mark {
-  width: 1.1rem;
-  height: 1.1rem;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  font-size: 0.6rem;
+  margin: 0 0 0.2rem;
+  font-size: 0.68rem;
   font-weight: 400;
-  line-height: 1;
+  letter-spacing: 0.16em;
+  color: var(--faint);
 }
 
 .aside-body p {
   margin: 0 0 0.6em;
   font-family: var(--sans);
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   line-height: 1.85;
   letter-spacing: 0.04em;
-  color: #4a4a4a;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
