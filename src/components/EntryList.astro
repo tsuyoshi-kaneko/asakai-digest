@@ -1,5 +1,6 @@
 ---
 import { digestPath, formatDate, groupByYear, type Digest } from '../lib/digests';
+import { sessionLabel } from '../lib/session';
 import { path } from '../lib/url';
 
 interface Props {
@@ -18,10 +19,14 @@ const groups = showYears ? groupByYear(entries) : [{ year: '', entries }];
       <ol class="entries">
         {group.entries.map((entry) => {
           const date = formatDate(entry.data.date);
+          const session = sessionLabel(entry.data.session);
           return (
             <li class="entry">
               <article>
-                <time datetime={date.iso}>{date.short}</time>
+                <p class="entry-when">
+                  <time datetime={date.iso}>{date.short}</time>
+                  {session && <span class="entry-session">{session}</span>}
+                </p>
                 <h3>
                   <a href={path(digestPath(entry.id))}>{entry.data.title}</a>
                 </h3>

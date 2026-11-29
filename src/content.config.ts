@@ -38,6 +38,8 @@ const digests = defineCollection({
       return value;
     }, z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date は 2026-11-18 の形')),
     title: z.string().min(1),
+    // 第◯回。開催した回だけを数えた、検証済みの回数だけを書く。不明なら書かない。
+    session: z.number().int().positive().optional(),
     lead: z.string().min(1),
     punchline: z
       .object({

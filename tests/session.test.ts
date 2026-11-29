@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { sessionLabel } from '../src/lib/session.ts';
+
+const digestsDir = join(import.meta.dirname, '../src/content/digests');
+
+/** フロントマターの session: だけを読む。無ければ undefined。 */
+function sessionIn(file: string): number | undefined {
+  const markdown = readFileSync(join(digestsDir, file), 'utf8');
+  const front = markdown.match(/^---\n([\s\S]*?)\n---/);
+  assert.ok(front, `${file}: フロントマターがありません`);
+  const line = front[1].match(/^session:\s*(.+?)\s*$/m);
+  return line ? Number(line[1]) : undefined;
+}
+
+// 検証済みの回数だけ。ここに無い記事には session を書かない。
+const VERIFIED: Record<string, number> = {
+  '2026-11-18.md': 328,
+  '2026-11-25.md': 329,
+};
+
+test('session label reads 第N回 and stays empty without a number', () => {
+  assert.equal(sessionLabel(328), '第328回');
+  assert.equal(sessionLabel(undefined), undefined);
+  assert.equal(sessionLabel(0), undefined);
+  assert.equal(sessionLabel(1.5), undefined);
+});
+
+test('only verified articles carry a session number', () => {
+  for (const file of readdirSync(digestsDir).filter((f) => f.endsWith('.md'))) {
+    assert.equal(sessionIn(file), VERIFIED[file], file);
+  }
+});
+
+test('2022 articles have no session', () => {
+  assert.equal(sessionIn('2022-07-20.md'), undefined);
+  assert.equal(sessionIn('2022-07-27.md'), undefined);
+});

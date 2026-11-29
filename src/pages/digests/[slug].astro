@@ -3,6 +3,7 @@ import Dialogue from '../../components/Dialogue.astro';
 import SpaceLink from '../../components/SpaceLink.astro';
 import SpeakerFace from '../../components/SpeakerFace.astro';
 import { digestPath, formatDate, getDigests, relatedDigests, summarize, type Digest } from '../../lib/digests';
+import { sessionLabel } from '../../lib/session';
 import { path } from '../../lib/url';
 import Base from '../../layouts/Base.astro';
 
@@ -24,6 +25,7 @@ const index = digests.findIndex((item) => item.id === entry.id);
 const newer = index > 0 ? digests[index - 1] : undefined;
 const older = index >= 0 && index < digests.length - 1 ? digests[index + 1] : undefined;
 const date = formatDate(entry.data.date);
+const session = sessionLabel(entry.data.session);
 const description = summarize(entry.data.lead);
 const title = `${entry.data.title} — インハウスデザイナー朝会`;
 const speakers = entry.data.speakers ?? [];
@@ -42,6 +44,7 @@ const related = relatedDigests(entry, digests);
     <p class="article-kicker">
       <time class="article-day" datetime={date.iso}>{date.mark}</time>
       <span class="article-when">{date.year} · {date.weekday}</span>
+      {session && <span class="article-session">{session}</span>}
       {
         entry.data.tags.map((tag) => (
           <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>

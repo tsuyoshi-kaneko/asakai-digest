@@ -110,6 +110,9 @@ a:hover {
 time,
 .index-when,
 .article-when,
+.index-session,
+.article-session,
+.entry-session,
 .tag-index span,
 .pager {
   font-variant-numeric: lining-nums tabular-nums;
@@ -314,7 +317,16 @@ h1 {
   border-top: var(--rule);
 }
 
-.entry time {
+.entry-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.entry time,
+.entry-session {
   display: block;
   font-size: var(--fs-meta);
   letter-spacing: var(--ls-meta);
@@ -1044,7 +1056,8 @@ h1 {
   padding-top: var(--s-1);
 }
 
-.index-when {
+.index-when,
+.index-session {
   font-size: var(--fs-meta);
   letter-spacing: var(--ls-meta);
   color: var(--faint);

@@ -1,5 +1,6 @@
 ---
 import { digestPath, formatDate, type Digest } from '../lib/digests';
+import { sessionLabel } from '../lib/session';
 import { path } from '../lib/url';
 
 interface Props {
@@ -15,12 +16,14 @@ const { entries } = Astro.props;
       const date = formatDate(entry.data.date);
       const speakers = entry.data.speakers ?? [];
       const punch = entry.data.punchline;
+      const session = sessionLabel(entry.data.session);
       return (
         <li>
           <a class="index-row" href={path(digestPath(entry.id))}>
             <span class="index-meta">
               <time class="index-day" datetime={date.iso}>{date.mark}</time>
               <span class="index-when">{date.year} · {date.weekday}</span>
+              {session && <span class="index-session">{session}</span>}
             </span>
             <span class="index-body">
               <span class="index-title">{entry.data.title}</span>
