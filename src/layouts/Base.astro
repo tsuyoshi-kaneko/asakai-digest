@@ -7,9 +7,10 @@ interface Props {
   description: string;
   ogType?: 'website' | 'article';
   publishedTime?: string;
+  wide?: boolean;
 }
 
-const { title, description, ogType = 'website', publishedTime } = Astro.props;
+const { title, description, ogType = 'website', publishedTime, wide = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const image = new URL(path('/og.png'), Astro.site);
 const hashtag =
@@ -47,9 +48,9 @@ const hashtag =
     <meta name="twitter:image" content={image} />
     <slot name="head" />
   </head>
-  <body>
+  <body class={wide ? 'home' : undefined}>
     <a class="skip" href="#main">本文へ</a>
-    <div class="wrap">
+    <div class:list={['wrap', { wide }]}>
       <header class="site-header">
         <a class="brand" href={path('/')}>インハウスデザイナー朝会</a>
         <nav class="site-nav" aria-label="サイト">

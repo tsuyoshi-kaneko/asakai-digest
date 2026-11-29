@@ -47,7 +47,14 @@ export function formatDate(iso: string) {
     weekday,
     label: `${year}年${month}月${day}日（${weekday}）`,
     short: `${month}月${day}日（${weekday}）`,
+    numeral: `${year}.${String(month).padStart(2, '0')}.${String(day).padStart(2, '0')}`,
   };
+}
+
+/** Oldest digest is 01, so the number stays put as new weeks are added. */
+export function issueOf(newestFirst: Digest[], id: string): number {
+  const index = newestFirst.findIndex((entry) => entry.id === id);
+  return newestFirst.length - index;
 }
 
 export function digestPath(id: string): string {

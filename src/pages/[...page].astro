@@ -1,8 +1,8 @@
 ---
-import EntryList from '../components/EntryList.astro';
-import Filters from '../components/Filters.astro';
+import IndexList from '../components/IndexList.astro';
 import Pager from '../components/Pager.astro';
-import { getDigests, tagsOf, yearsOf } from '../lib/digests';
+import { getDigests } from '../lib/digests';
+import { path } from '../lib/url';
 import Base from '../layouts/Base.astro';
 
 export async function getStaticPaths({ paginate }) {
@@ -12,27 +12,23 @@ export async function getStaticPaths({ paginate }) {
 
 const { page } = Astro.props;
 const all = await getDigests();
-const description =
-  '毎週水曜9時（日本時間）、Xスペースで開くインハウスデザイナー朝会のダイジェスト。聞くだけでも、話すのでも歓迎です。';
+const description = '毎週水曜9時、Xスペース。インハウスデザイナー朝会のダイジェスト。';
 ---
 
-<Base title="インハウスデザイナー朝会" description={description}>
-  <h1>毎週水曜の朝を、読みものにする。</h1>
-  <div class="intro">
-    <p>
-      インハウスデザイナー朝会は、InHouseDesigners のコミュニティが開いている朝のスペースです。毎週水曜
-      9:00（日本時間）、Xで、インハウスで働くデザイナーがテーマをひとつ置いて話します。聞くだけでも、話すのでも歓迎です。
-    </p>
-    <p>
-      このサイトは、その朝を短いダイジェストにして残します。音声は置きません。聞き返したい回は、各回のアーカイブへ。
-    </p>
-  </div>
-  <Filters tags={tagsOf(all)} years={yearsOf(all)} markHome />
+<Base title="インハウスデザイナー朝会" description={description} wide>
+  <header class="hero">
+    <div class="hero-bar">
+      <p class="hero-kicker">毎週水曜 9:00</p>
+      <a href={path('/tags')}>タグ</a>
+    </div>
+    <h1 class="hero-title">インハウス<br />デザイナー朝会</h1>
+    <p class="hero-note">聞くだけでも、話すのでも。</p>
+  </header>
   {
     page.data.length === 0 ? (
-      <p class="empty">まだダイジェストがありません。テンプレートをコピーして、最初の1本を足してください。</p>
+      <p class="empty">まだダイジェストがありません。</p>
     ) : (
-      <EntryList entries={page.data} />
+      <IndexList entries={page.data} newestFirst={all} />
     )
   }
   <Pager prev={page.url.prev} next={page.url.next} current={page.currentPage} last={page.lastPage} />

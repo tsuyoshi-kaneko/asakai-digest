@@ -1,0 +1,35 @@
+---
+import { digestPath, formatDate, issueOf, type Digest } from '../lib/digests';
+import { path } from '../lib/url';
+
+interface Props {
+  entries: Digest[];
+  newestFirst: Digest[];
+}
+
+const { entries, newestFirst } = Astro.props;
+---
+
+<ol class="index">
+  {
+    entries.map((entry) => {
+      const date = formatDate(entry.data.date);
+      const issue = String(issueOf(newestFirst, entry.id)).padStart(2, '0');
+      const people = (entry.data.speakers ?? []).map((speaker) => speaker.name);
+      return (
+        <li>
+          <a class="index-row" href={path(digestPath(entry.id))}>
+            <span class="index-meta">
+              <span class="index-issue">{issue}</span>
+              <time datetime={date.iso}>{date.numeral}</time>
+            </span>
+            <span class="index-body">
+              <span class="index-title">{entry.data.title}</span>
+              {people.length > 0 && <span class="index-people">{people.join(' · ')}</span>}
+            </span>
+          </a>
+        </li>
+      );
+    })
+  }
+</ol>

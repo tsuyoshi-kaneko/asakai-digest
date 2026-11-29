@@ -2,7 +2,7 @@
 import Dialogue from '../../components/Dialogue.astro';
 import SpaceLink from '../../components/SpaceLink.astro';
 import SpeakerFace from '../../components/SpeakerFace.astro';
-import { digestPath, formatDate, getDigests, summarize, type Digest } from '../../lib/digests';
+import { digestPath, formatDate, getDigests, issueOf, summarize, type Digest } from '../../lib/digests';
 import { path } from '../../lib/url';
 import Base from '../../layouts/Base.astro';
 
@@ -27,6 +27,7 @@ const date = formatDate(entry.data.date);
 const description = summarize(entry.data.lead);
 const title = `${entry.data.title} — インハウスデザイナー朝会`;
 const speakers = entry.data.speakers ?? [];
+const issue = String(issueOf(digests, entry.id)).padStart(2, '0');
 ---
 
 <Base title={title} description={description} ogType="article" publishedTime={date.iso}>
@@ -34,38 +35,31 @@ const speakers = entry.data.speakers ?? [];
   {newer && <link slot="head" rel="next" href={path(digestPath(newer.id))} />}
   <p class="back"><a href={path('/')}>一覧</a></p>
   <p class="disclosure">録音をもとに朝会係（AI）がまとめています</p>
-  <p class="kicker"><time datetime={date.iso}>{date.label}</time></p>
-  <h1>{entry.data.title}</h1>
-  <section class="summary" aria-label="この回の要約">
-    <p class="lead">{entry.data.lead}</p>
-    {
-      entry.data.tags.length > 0 && (
-        <p class="summary-tags">
-          {entry.data.tags.map((tag, index) => (
-            <>
-              {index > 0 && <span aria-hidden="true"> · </span>}
-              <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>
-            </>
-          ))}
-        </p>
-      )
-    }
+  <header class="article-head">
+    <p class="article-kicker">
+      <span class="article-issue">{issue}</span>
+      <time datetime={date.iso}>{date.numeral}</time>
+      {
+        entry.data.tags.map((tag) => (
+          <a href={path(`/tags/${encodeURIComponent(tag)}`)}>{tag}</a>
+        ))
+      }
+    </p>
+    <h1>{entry.data.title}</h1>
+    <p class="article-dek">{entry.data.lead}</p>
     {
       speakers.length > 0 && (
-        <div>
-          <p class="speakers-label">話した人</p>
-          <ul class="speaker-list">
-            {speakers.map((speaker) => (
-              <li>
-                <SpeakerFace name={speaker.name} handle={speaker.handle} role={speaker.role} icon={speaker.icon} />
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul class="speaker-list">
+          {speakers.map((speaker) => (
+            <li>
+              <SpeakerFace name={speaker.name} handle={speaker.handle} role={speaker.role} icon={speaker.icon} />
+            </li>
+          ))}
+        </ul>
       )
     }
-    <SpaceLink href={entry.data.spaceUrl} />
-  </section>
+    <p class="article-listen"><SpaceLink href={entry.data.spaceUrl} /></p>
+  </header>
   <Dialogue entry={entry} />
   <p class="end-link"><SpaceLink href={entry.data.spaceUrl} /></p>
   <nav class="neighbors" aria-label="前後の回">
