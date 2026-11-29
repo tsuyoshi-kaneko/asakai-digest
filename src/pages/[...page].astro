@@ -1,9 +1,11 @@
 ---
+import HeroBackdrop from '../components/HeroBackdrop.astro';
 import IndexList from '../components/IndexList.astro';
 import Pager from '../components/Pager.astro';
 import { getDigests } from '../lib/digests';
 import { path } from '../lib/url';
 import Base from '../layouts/Base.astro';
+import { resolveHeroBackground } from '../data/hero';
 
 export async function getStaticPaths({ paginate }) {
   const digests = await getDigests();
@@ -11,11 +13,13 @@ export async function getStaticPaths({ paginate }) {
 }
 
 const { page } = Astro.props;
+const hero = resolveHeroBackground(process.env.HERO_BACKGROUND);
 const description = '毎週水曜9時、Xスペース。インハウスデザイナー朝会のダイジェスト。';
 ---
 
 <Base title="インハウスデザイナー朝会" description={description} wide>
-  <header class="hero">
+  <header class:list={['hero', { 'has-backdrop': hero !== 'none' }]}>
+    {hero !== 'none' && <HeroBackdrop name={hero} />}
     <div class="hero-bar">
       <p class="hero-kicker">毎週水曜 9:00</p>
       <a href={path('/tags')}>タグ</a>
