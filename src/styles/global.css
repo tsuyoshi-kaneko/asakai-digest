@@ -728,8 +728,23 @@ h1 {
     text-align: left;
   }
 
+  /* On a phone, phrase-level breaking (auto-phrase) and pretty wrapping push
+     whole 文節 to the next line and leave ragged gaps on the right. Break per
+     character instead; line-break: strict still keeps 禁則, and inter-character
+     justification absorbs the leftover fraction of a character at line end. */
   .speech p {
     font-size: 1.06rem;
+    word-break: normal;
+    text-wrap: wrap;
+    text-align: justify;
+    text-justify: inter-character;
+  }
+
+  .article-dek {
+    word-break: normal;
+    text-wrap: wrap;
+    text-align: justify;
+    text-justify: inter-character;
   }
 
   .speech {
