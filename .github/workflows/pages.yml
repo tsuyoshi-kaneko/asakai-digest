@@ -1,5 +1,5 @@
 name: Deploy to GitHub Pages
-# Pages source is GitHub Actions. A push to main publishes https://tsuyoshi-kaneko.github.io/asakai-digest/
+# Pages source is GitHub Actions. A push to main publishes https://asakai.kaneko.work/
 
 on:
   push:
@@ -27,8 +27,8 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          SITE: https://tsuyoshi-kaneko.github.io
-          BASE: /asakai-digest
+          SITE: https://asakai.kaneko.work
+          BASE: /
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

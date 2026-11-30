@@ -109,8 +109,8 @@ async function verifyPng(file, width, height, opaque = false) {
 
 async function main() {
   const dist = 'dist';
-  const base = (process.env.BASE || '/asakai-digest').replace(/\/$/, '');
-  const root = new URL(`${base}/`, process.env.SITE || 'https://tsuyoshi-kaneko.github.io');
+  const base = (process.env.BASE || '/').replace(/\/$/, '');
+  const root = new URL(`${base}/`, process.env.SITE || 'https://asakai.kaneko.work');
   const articles = readArticles();
   const pages = new Set();
   const images = new Set();

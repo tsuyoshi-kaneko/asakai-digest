@@ -2,7 +2,7 @@
 
 毎週水曜 9:00（日本時間）に X スペースで開いている「インハウスデザイナー朝会」（#インハウスデザイナー朝会）のダイジェストを、静的サイトとして残す場所です。音声ファイルは置きません。聞き返すときは、各回の X スペースのアーカイブへリンクします。
 
-公開先は GitHub Pages の https://tsuyoshi-kaneko.github.io/asakai-digest/ です。`main` へ push するとビルドされて更新されます。データベースもサーバも要りません。
+公開先は GitHub Pages の https://asakai.kaneko.work/ です。`main` へ push するとビルドされて更新されます。データベースもサーバも要りません。
 
 ## ローカルで見る
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-ブラウザで http://127.0.0.1:4471/asakai-digest/ を開きます。公開先が GitHub のプロジェクトページなので、ローカルも同じ base です。
+ブラウザで http://127.0.0.1:4471/ を開きます。
 
 ```bash
 npm test
@@ -22,7 +22,7 @@ npm run build
 
 `npm run build` は `dist/` を作ります。中身をそのまま公開できます。
 
-このリポジトリの初期値は GitHub Pages です。`SITE` は `https://tsuyoshi-kaneko.github.io`、`BASE` は `/asakai-digest`。ビルド結果のリンクと OGP は `https://tsuyoshi-kaneko.github.io/asakai-digest/` を指します。別のホストに置くときだけ、ビルド前に上書きします。
+GitHub Pages の独自ドメインに合わせた初期値です。`SITE` は `https://asakai.kaneko.work`、`BASE` は `/`。ビルド結果のリンクと OGP は `https://asakai.kaneko.work/` を指します。別のホストやサブパスで公開する場合は、ビルド前に上書きします。
 
 ```bash
 SITE=https://example.pages.dev BASE=/ npm run build
@@ -36,7 +36,7 @@ SITE=https://example.pages.dev BASE=/ npm run build
    cp templates/digest.md src/content/digests/2026-11-25.md
    ```
 
-   ファイル名が URL になります（`/asakai-digest/digests/2026-11-25/`）。`date` と同じ日付にしてください。
+   ファイル名が URL になります（`/digests/2026-11-25/`）。`date` と同じ日付にしてください。
 
 2. フロントマターを埋める。
 
@@ -151,7 +151,7 @@ spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 
 ## 無料で公開する
 
-`npm run build` のあと、`dist/` を静的ファイルとして置きます。音声もデータベースも不要です。OGP の絶対 URL は、ビルド時の `SITE` と `BASE` から作ります。初期値のままなら `https://tsuyoshi-kaneko.github.io/asakai-digest/` になります。
+`npm run build` のあと、`dist/` を静的ファイルとして置きます。音声もデータベースも不要です。OGP の絶対 URL は、ビルド時の `SITE` と `BASE` から作ります。初期値のままなら `https://asakai.kaneko.work/` になります。
 
 ### 共有画像・アイコン・サイトマップ
 
@@ -174,7 +174,7 @@ spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 
 ### GitHub Pages
 
-公開先は https://tsuyoshi-kaneko.github.io/asakai-digest/ です。`.github/workflows/pages.yml` が、`main` への push のたびにビルドして GitHub Pages へ出します。`SITE` と `BASE` はワークフローに書いてあるので、Actions の変数は要りません。
+GitHub Pages の独自ドメイン https://asakai.kaneko.work/ で公開します。`.github/workflows/pages.yml` が、`main` への push のたびにビルドして GitHub Pages へ出します。`SITE` と `BASE` はワークフローに書いてあるので、Actions の変数は要りません。
 
 初回だけ、リポジトリの Settings → Pages → Build and deployment → Source を **GitHub Actions** にします。以降は `main` へ push すれば公開が更新されます。無料です。
 

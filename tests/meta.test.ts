@@ -17,25 +17,27 @@ test('meta descriptions flatten whitespace and truncate long leads', () => {
   assert.equal(summarize('話'.repeat(141)), `${'話'.repeat(139)}…`);
 });
 
-test('sitemap follows robots and includes exactly the published URLs under base', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'digest-sitemap-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const root = new URL('https://example.org/asakai-digest/');
-  const article = new URL('digests/2026-11-25/', root).href;
-  const pages = new Set([root.href, article]);
-  const robots = (url: string) => writeFileSync(join(dir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${url}\n`);
-  const sitemap = (...urls: string[]) => writeFileSync(join(dir, 'sitemap-0.xml'),
-    `<urlset>${urls.map((url) => `<url><loc>${url}</loc></url>`).join('')}</urlset>`);
-  robots(new URL('sitemap-index.xml', root).href);
-  writeFileSync(join(dir, 'sitemap-index.xml'),
-    `<sitemapindex><sitemap><loc>${root.href}sitemap-0.xml</loc></sitemap></sitemapindex>`);
-  sitemap(root.href, article);
-  assert.doesNotThrow(() => verifySitemap(dir, root, pages));
-  for (const urls of [[root.href], [root.href, article, `${root.href}404/`], [root.href, '/digests/2026-11-25/']]) {
-    sitemap(...urls);
+for (const base of ['/', '/archive/']) {
+  test(`sitemap follows robots and includes exactly the published URLs under ${base}`, (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'digest-sitemap-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const root = new URL(base, 'https://example.org');
+    const article = new URL('digests/2026-11-25/', root).href;
+    const pages = new Set([root.href, article]);
+    const robots = (url: string) => writeFileSync(join(dir, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${url}\n`);
+    const sitemap = (...urls: string[]) => writeFileSync(join(dir, 'sitemap-0.xml'),
+      `<urlset>${urls.map((url) => `<url><loc>${url}</loc></url>`).join('')}</urlset>`);
+    robots(new URL('sitemap-index.xml', root).href);
+    writeFileSync(join(dir, 'sitemap-index.xml'),
+      `<sitemapindex><sitemap><loc>${root.href}sitemap-0.xml</loc></sitemap></sitemapindex>`);
+    sitemap(root.href, article);
+    assert.doesNotThrow(() => verifySitemap(dir, root, pages));
+    for (const urls of [[root.href], [root.href, article, `${root.href}404/`], [root.href, '/digests/2026-11-25/']]) {
+      sitemap(...urls);
+      assert.throws(() => verifySitemap(dir, root, pages));
+    }
+    sitemap(root.href, article);
+    robots(new URL('wrong-index.xml', root).href);
     assert.throws(() => verifySitemap(dir, root, pages));
-  }
-  sitemap(root.href, article);
-  robots('https://example.org/sitemap-index.xml');
-  assert.throws(() => verifySitemap(dir, root, pages));
-});
+  });
+}
