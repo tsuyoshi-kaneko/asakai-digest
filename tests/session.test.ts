@@ -22,6 +22,9 @@ const VERIFIED: Record<string, number> = {
   '2026-11-11.md': 327,
   '2026-11-18.md': 328,
   '2026-11-25.md': 329,
+  // 2022年はかねこさん確認済み（2026-11-30）。途中で消えた2022-10-05も1回と数える。
+  '2022-07-20.md': 112,
+  '2022-07-27.md': 113,
 };
 
 test('session label reads 第N回 and stays empty without a number', () => {
@@ -37,7 +40,7 @@ test('only verified articles carry a session number', () => {
   }
 });
 
-test('2022 articles have no session', () => {
-  assert.equal(sessionIn('2022-07-20.md'), undefined);
-  assert.equal(sessionIn('2022-07-27.md'), undefined);
+test('2022 articles carry the confirmed numbers', () => {
+  assert.equal(sessionIn('2022-07-20.md'), 112);
+  assert.equal(sessionIn('2022-07-27.md'), 113);
 });
