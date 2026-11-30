@@ -2,7 +2,8 @@
 import Dialogue from '../../components/Dialogue.astro';
 import SpaceLink from '../../components/SpaceLink.astro';
 import SpeakerFace from '../../components/SpeakerFace.astro';
-import { digestPath, formatDate, getDigests, relatedDigests, summarize, type Digest } from '../../lib/digests';
+import { digestPath, formatDate, getDigests, relatedDigests, type Digest } from '../../lib/digests';
+import { articleImagePath, siteName, summarize } from '../../lib/meta';
 import { sessionLabel } from '../../lib/session';
 import { path } from '../../lib/url';
 import Base from '../../layouts/Base.astro';
@@ -27,12 +28,19 @@ const older = index >= 0 && index < digests.length - 1 ? digests[index + 1] : un
 const date = formatDate(entry.data.date);
 const session = sessionLabel(entry.data.session);
 const description = summarize(entry.data.lead);
-const title = `${entry.data.title} — インハウスデザイナー朝会`;
+const title = `${entry.data.title} — ${siteName}`;
 const speakers = entry.data.speakers ?? [];
 const related = relatedDigests(entry, digests);
 ---
 
-<Base title={title} description={description} ogType="article" publishedTime={date.iso}>
+<Base
+  title={title}
+  description={description}
+  ogType="article"
+  publishedTime={date.iso}
+  imagePath={articleImagePath(entry.id)}
+  imageAlt={title}
+>
   {older && <link slot="head" rel="prev" href={path(digestPath(older.id))} />}
   {newer && <link slot="head" rel="next" href={path(digestPath(newer.id))} />}
   <p class="back"><a href={path('/')}>一覧</a></p>

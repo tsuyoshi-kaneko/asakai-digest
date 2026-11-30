@@ -94,9 +94,3 @@ export function formatDate(iso: string) {
 export function digestPath(id: string): string {
   return `/digests/${id}`;
 }
-
-export function summarize(text: string, max = 140): string {
-  const flat = text.replace(/\s+/g, ' ').trim();
-  if (flat.length <= max) return flat;
-  return `${flat.slice(0, max - 1)}…`;
-}

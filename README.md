@@ -153,6 +153,12 @@ spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 
 `npm run build` のあと、`dist/` を静的ファイルとして置きます。音声もデータベースも不要です。OGP の絶対 URL は、ビルド時の `SITE` と `BASE` から作ります。初期値のままなら `https://tsuyoshi-kaneko.github.io/asakai-digest/` になります。
 
+### 共有画像・アイコン・サイトマップ
+
+ビルドで共通カードを `dist/og.png`、記事カードを `dist/og/<記事ID>.png` に生成します。記事カードにはタイトル・日付・確認済みの回数（あるときだけ）とサイト名が入ります。明朝体はリポジトリに同梱した [Noto Serif JP Regular](https://github.com/notofonts/noto-cjk/tree/Serif2.003/Serif/SubsetOTF/JP) を使います。ライセンスは [SIL OFL 1.1](src/assets/fonts/OFL.txt) です。
+
+`public/favicon.svg` がアイコンの原画です。ビルドで 32px・Apple 用 180px・manifest 用 192px / 512px の PNG を作ります。`robots.txt` は公開先に応じて `sitemap-index.xml` を指します。ビルドの最後に全ページのメタ情報・画像・サイトマップを照合します。成果物を再確認するときは、ビルド時と同じ `SITE`・`BASE` で `npm run verify:meta` を実行してください。
+
 ### Cloudflare Pages
 
 1. リポジトリを Pages に接続する。
