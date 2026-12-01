@@ -17,6 +17,7 @@ function sessionIn(file: string): number | undefined {
 
 // 検証済みの回数だけ。ここに無い記事には session を書かない。
 const VERIFIED: Record<string, number> = {
+  '2026-09-16.md': 320,
   '2026-09-23.md': 321,
   '2026-10-07.md': 322,
   '2026-10-14.md': 323,
