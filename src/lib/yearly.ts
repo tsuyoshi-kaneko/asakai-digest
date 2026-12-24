@@ -127,13 +127,16 @@ const clock = (iso: string) => `${Number(iso.slice(11, 13))}:${iso.slice(14, 16)
 
 /** 取得日時の書き方。年明けに取り直すこともあるので、年は対象の年ではなく取得日時から出す。 */
 export function fetchedCopy({ from, to }: YearlyData['fetchedAt']) {
+  const sameDay = from.slice(0, 10) === to.slice(0, 10);
+  const range = `${dayWithYear(from)} ${clock(from)}〜${sameDay ? '' : `${dayWithYear(to)} `}${clock(to)}（日本時間）`;
   const hour = Number(to.slice(11, 13));
-  const end = from.slice(0, 10) === to.slice(0, 10) ? clock(to) : `${dayWithYear(to)} ${clock(to)}`;
+  // 「8時台」と縮めるのは、全部がその1時間に収まるときだけ。日や時間帯をまたいだら範囲で書く。
+  const sameHour = from.slice(0, 13) === to.slice(0, 13);
   return {
     /** 数字のそばに置く短い書き方。 */
-    label: `${dayWithYear(to)} ${hour < 12 ? '朝' : ''}${hour}時台（日本時間）`,
+    label: sameHour ? `${dayWithYear(to)} ${hour >= 5 && hour < 12 ? '朝' : ''}${hour}時台（日本時間）` : range,
     /** 注記に置く、始まりと終わり。 */
-    range: `${dayWithYear(from)} ${clock(from)}〜${end}（日本時間）`,
+    range,
   };
 }
 

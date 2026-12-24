@@ -87,7 +87,8 @@ test('adopted quotes match the articles character by character', () => {
   assert.equal(resolveQuotes(voices.greetings, articles, voices).length, 5);
   const speakers = new Set(resolveQuotes(voices.voices, articles).flatMap(({ lines }) => lines.map((line) => line.handle)));
   speakers.delete(undefined);
-  const named = new Set(articles.filter((item) => item.date.startsWith('2026-')).flatMap((item) => item.speakers.map((s) => s.handle)));
+  // 7件を選んだ時点（12月23日まで）の記事で確かめる。あとの記事で新しい方が増えても、選び直しは求めない。
+  const named = new Set(articles.filter((item) => item.date.startsWith('2026-') && item.date <= data.period.to).flatMap((item) => item.speakers.map((s) => s.handle)));
   assert.deepEqual([...speakers].sort(), [...named].sort(), '記事に名前のある登壇者が全員入る');
 });
 
@@ -172,10 +173,14 @@ test('the fetched date keeps its own year', () => {
   assert.deepEqual(fetchedCopy({ from: '2027-01-02T08:02:35+09:00', to: '2027-01-02T08:04:37+09:00' }), {
     label: '2027年1月2日 朝8時台（日本時間）', range: '2027年1月2日 8:02〜8:04（日本時間）',
   });
-  assert.equal(
-    fetchedCopy({ from: '2026-12-31T23:58:00+09:00', to: '2027-01-01T00:03:00+09:00' }).range,
-    '2026年12月31日 23:58〜2027年1月1日 0:03（日本時間）',
-  );
+  // 日や時間帯をまたいだら、数字のそばでも縮めない。
+  const overnight = '2026年12月31日 23:58〜2027年1月1日 0:03（日本時間）';
+  assert.deepEqual(fetchedCopy({ from: '2026-12-31T23:58:00+09:00', to: '2027-01-01T00:03:00+09:00' }), { label: overnight, range: overnight });
+  assert.equal(fetchedCopy({ from: '2027-01-02T08:58:00+09:00', to: '2027-01-02T09:03:00+09:00' }).label, '2027年1月2日 8:58〜9:03（日本時間）');
+  // 「朝」は朝にだけ付ける。
+  const labelAt = (hour: string) => fetchedCopy({ from: `2027-01-01T${hour}:01:00+09:00`, to: `2027-01-01T${hour}:03:00+09:00` }).label;
+  assert.equal(labelAt('00'), '2027年1月1日 0時台（日本時間）');
+  assert.equal(labelAt('13'), '2027年1月1日 13時台（日本時間）');
 });
 
 test('a 52nd week that was held changes the period, counts and copy', () => {

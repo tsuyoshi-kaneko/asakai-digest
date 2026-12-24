@@ -1,0 +1,134 @@
+/**
+ * 特設ページ /2026/ の地の文の控え。verify-yearly.mjs が、できた HTML と区画ごとに照合する。
+ *
+ * ページ（src/pages/2026/index.astro）や src/lib/yearly.ts から文を読まず、ここに別に書く。
+ * ページに文を足す・直すときは、こちらも人が直す。両方がそろわなければビルドが止まるので、
+ * 採用していないセリフが、短くても、テンプレートに直接書かれても、そのまま公開されることはない。
+ * 記事は見ないので、新しい記事を足してもここは変わらない。
+ */
+import { STATUS_LABEL, formatCount, isHeld, monthDay, monthOf, personLabel } from '../src/lib/yearly.ts';
+import { aiNotice, siteName } from '../src/lib/meta.ts';
+
+const day = (iso) => `${Number(iso.slice(0, 4))}年${monthDay(iso.slice(0, 10))}`;
+const hourOf = (iso) => Number(iso.slice(11, 13));
+const clock = (iso) => `${hourOf(iso)}:${iso.slice(14, 16)}`;
+
+export function pageCopy({ data, year, people, host, base }) {
+  const { held, first, last } = year;
+  const until = monthDay(data.period.to);
+  const term = `${data.year}年${monthDay(data.period.from)}から${until}まで`;
+  const months = [...new Set(data.weeks.map((week) => monthOf(week.date)))];
+  const monthNames = months.map((month) => `${month}月`);
+  const list = `${base}/years/${data.year}/`;
+
+  // 取得日時。短い書き方は、始まりと終わりが同じ日の同じ時間帯のときだけ。
+  const { from, to } = data.fetchedAt;
+  const sameDay = from.slice(0, 10) === to.slice(0, 10);
+  const range = `${day(from)} ${clock(from)}〜${sameDay ? '' : `${day(to)} `}${clock(to)}（日本時間）`;
+  const morning = hourOf(to) >= 5 && hourOf(to) < 12 ? '朝' : '';
+  const fetched = sameDay && hourOf(from) === hourOf(to) ? `${day(to)} ${morning}${hourOf(to)}時台（日本時間）` : range;
+
+  const weekName = (week) => `${monthDay(week.date)} ${isHeld(week) ? `第${week.session}回` : STATUS_LABEL[week.status]}`;
+  const title = `${siteName}　${data.year}年の振り返り`;
+
+  return {
+    /** <head> に出る、このページだけの文。 */
+    head: [title, `${title}（${until}まで）`, `水曜朝の${held.length}回を、テーマと、登壇した人と、記事のことばから振り返ります。`],
+
+    /** 区画の並びと、部品（一言、あいさつ、年表の行、名簿、上位の回）を除いて残る文字とリンク。 */
+    regions: [
+      ['.cover', [
+        term, siteName, `${data.year}年の振り返り`,
+        '水曜の朝、どんな話をしましたっけ。覚えている回から、めくってみてください。',
+        '覚えている回を探す', '一年の数字', 'ことばの年表', '記事の一言',
+        '水曜の帯を読み飛ばす', ...monthNames,
+        `塗り＝開催（${held.length}回）`, `輪郭＝お休み・未確認（${data.weeks.length - held.length}週）`,
+        `第${first.session}回`, '→', 'から', `第${last.session}回`,
+        '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。', host ? `ホストは${personLabel(host)}。` : '',
+      ], ['#find', '#numbers', '#timeline', '#voices', '#numbers', ...data.weeks.map((week) => `#week-${week.date}`)]],
+
+      ['#numbers', [
+        '一年の数字', `${until}まで。${fetched}に取得した値です。`,
+        '開催した朝会', `${formatCount(held.length)}回`,
+        `${monthDay(first.date)}・第${first.session}回から${monthDay(last.date)}・第${last.session}回まで`,
+        'ライブで聴いた人', `延べ${formatCount(year.live)}人`, '各回の人数の合計。同じ人も回ごとに数えます',
+        '再生（リプレイ）', `延べ${formatCount(year.replay)}`, '各回の再生の値の合計。取得後も増えることがあります',
+        '参加人数（Xの集計値）', `延べ${formatCount(year.participants)}人`, 'Xが返す参加人数の合計。年間の実人数ではありません',
+        `テーマのことばを数えると、「？」がつく回が${year.themesWith('？')}回、`,
+        `「デザイナー」が${year.themesWith('デザイナー')}回、「AI」が${year.themesWith('AI')}回。`,
+        '集計について', '上位の回を見る',
+      ], ['#data-notes', '#top3']],
+
+      ['#find', [
+        '回を探す', '話した方はお名前で、聴いていた方は覚えていることばや月で探せます。',
+        '下の月の目次と、', '登壇者ごとの「出た日」', 'から探せます。',
+        '登壇者', 'ことば（テーマ）', '月', 'すべて', ...monthNames,
+        '日付', 'すべて', ...held.map((week) => monthDay(week.date)),
+        `開催回　${held.length}回`, '結果を年表で見る', '条件をすべて解除',
+      ], ['#people', '#timeline']],
+
+      ['#timeline', ['水曜の朝を、1月から', ...monthNames, '条件をすべて解除', ...monthNames],
+        months.map((month) => `#month-${String(month).padStart(2, '0')}`)],
+
+      ['#voices', [
+        '記事に載っている一言', '公開した記事から、当日のやりとりを紹介します。',
+        'AI要約', '引用元の各記事には、次の注記があります。', aiNotice,
+      ], []],
+
+      ['#people', [
+        '今年、スピーカーに来てくれた人',
+        'ありがとうございました。', host ? 'ホストを含めて' : '', `${people.length}名。`, '回数は、登壇者として記録された日の数です。',
+      ], []],
+
+      ['#top3', [
+        '数字で振り返る、あの回', `${until}まで。${fetched}に取得した値です。`,
+        'ライブで聴いた人', '再生（リプレイ）', '参加人数（Xの集計値）',
+      ], []],
+
+      ['#closing', [
+        '水曜の朝に話してくださった方、', '耳を傾けてくださった方、', '記事で立ち寄ってくださった方、', '今年もありがとうございました。',
+        '覚えている回があれば、', `#${siteName}`, 'で教えてください。', 'もう一度、回を探す', `${data.year}年の記事一覧`,
+      ], [`https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`, '#find', list]],
+
+      ['#data-notes', [
+        'このページの読み方',
+        '記事からの引用について', '引用元の各記事には、次の注記があります。', aiNotice,
+        'このページについて', 'このページの構成と地の文は、公開した記事とXの集計値をもとに、AIを使って作っています。',
+        '集計について',
+        '対象', `${term}の水曜、${data.weeks.length}週。`,
+        '取得', `${range}にXから取得した値です。`,
+        '延べ', '各回の値の合計です。同じ人が別の回を聴けば、その回ごとに数えます。',
+        '再生', '人数か回数か確かめられていないため、単位を付けていません。',
+        '参加人数', 'Xが返した値をそのまま使っています。ライブと再生を足した値とは、少しずれる回があります。',
+        '登壇者', 'Xにホスト・共同ホスト・スピーカーとして記録された方です。',
+        '4月22日', '部屋を作り直したため、作り直した部屋の値です。',
+        '5月20日', '途中で部屋を作り直して再開したため、再開した部屋だけの値です。',
+        '開催を確認できず', 'スペースも告知も見つからなかった週です。開かなかった、という意味ではありません。',
+        `${data.year}年の記事一覧`, '朝会ダイジェストのトップ',
+      ], [list, `${base}/`]],
+    ],
+
+    /** 日本語の入る属性。[要素, 属性, 値] */
+    attributes: [
+      ['.cover-toc', 'aria-label', ['このページの目次']],
+      ['.band-months', 'aria-label', [`${data.year}年の水曜`]],
+      ['.mark', 'aria-label', data.weeks.map(weekName)],
+      ['.mark', 'title', data.weeks.map(weekName)],
+      ['#find-person', 'placeholder', ['お名前か @ハンドル']],
+      ['#find-word', 'placeholder', ['例：若い頃']],
+      ['#find-people option', 'value', people.map(personLabel)],
+      ['.month-nav', 'aria-label', ['月の目次']],
+      ['.week', 'data-people', held.map((week) => people.filter((person) => person.dates.includes(week.date)).map(personLabel).join('\n'))],
+      ['.voice-more a', 'aria-label', held.map((week) => `${monthDay(week.date)}の回の記事を読む`)],
+      ['#closing', 'aria-label', ['お礼']],
+    ],
+
+    /** スクリプトとスタイルの中の、日本語のひと続き。HTML に残る説明も含む。 */
+    code: [
+      '帯が灯るのは、この閲覧で最初に目に入った一度だけ。動きを減らす設定では何もしない。',
+      '開いたあとで設定が変わっていることもあるので、灯す直前にもう一度見る。',
+      '灯り終えたら外す。設定を切り替えたときに、もう一度灯らないように。',
+      '﨑', '崎', '該当する開催回　', '回', '該当する回がありません',
+    ],
+  };
+}

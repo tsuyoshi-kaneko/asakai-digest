@@ -1,48 +1,82 @@
 /**
  * 特設ページ /2026/ の検査。ビルドの直後（postbuild）に、できた HTML を元の記事・データと照合する。
  *
- * 引用・年表・名簿・上位の回は、部品ごとに「画面に出てよい文字とリンク」を元データから組み立て、
- * 余分も不足もないことを確かめる。残りの部分には、記事の文と長い数字（X の ID）が無いことを確かめる。
- * この検査がわざと壊したページを見逃さないことは、verify-yearly-mutations.mjs で試す。
+ * 引用・年表・名簿・上位の回は、部品ごとに「画面に出てよい文字とリンク」を元データから組み立てる。
+ * 残りの地の文・属性・スクリプトは、別に書いた控え（yearly-copy.mjs）と照合する。どちらも余分と不足を許さない。
+ * 「記事の文が混ざっていないか」を探す方法は採らない。短い文を見逃し、特設と関係のない新しい記事で公開が止まるため。
+ *
+ * この検査がわざと壊したページを見逃さないことは verify-yearly-mutations.mjs で、
+ * テンプレートや記事を変えてビルドしたときに正しく止まる・通ることは verify-yearly-builds.mjs で試す。
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOMParser } from 'linkedom';
 import { hiddenHandles, noticeUntil } from '../src/data/yearly-2026-settings.ts';
-import { parseBlocks } from '../src/lib/blocks.ts';
-import { aiNotice } from '../src/lib/meta.ts';
 import { displayName } from '../src/lib/yearly-search.ts';
 import {
   STATUS_LABEL, formatCount, iconOf, isHeld, monthDay, monthId, monthOf, noticeIsOpen, peopleOn, personLabel,
   resolveQuotes, sameTheme, summarizeYear, topWeeks, visiblePeople, weekId,
 } from '../src/lib/yearly.ts';
 import { readArticles } from './yearly-articles.mjs';
+import { pageCopy } from './yearly-copy.mjs';
 
 const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
 const squash = (text) => text.replace(/\s+/g, '');
 const plain = (text) => text.replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/\n{3,}/g, '\n\n');
 
+const ASSET = /[\w./@-]+\.(?:m?js|json|css|svg|txt|map|webmanifest)(?![\w-])/g;
+
+/** page から、読み込みをたどって着くテキストのファイル。 */
+function reachable(dist, base, page) {
+  const found = new Set();
+  const visit = (file) => {
+    for (const [reference] of readFileSync(file, 'utf8').matchAll(ASSET)) {
+      const path = reference.replace(/^\/\/[^/]+/, '');
+      const target = path.startsWith('/')
+        ? join(dist, path.startsWith(`${base}/`) ? path.slice(base.length) : path)
+        : join(dirname(file), path);
+      if (found.has(target) || relative(dist, target).startsWith('..') || !existsSync(target) || !statSync(target).isFile()) continue;
+      found.add(target);
+      visit(target);
+    }
+  };
+  visit(page);
+  return found;
+}
+
+/** 特設だけが配信するテキストのファイル。年一覧も読む共通のものは、特設の検査で止めない。 */
+function ownAssets(dist, base) {
+  const shared = reachable(dist, base, join(dist, 'years/2026/index.html'));
+  const beside = readdirSync(join(dist, '2026'), { recursive: true })
+    .map((name) => join(dist, '2026', name))
+    .filter((file) => file.match(ASSET) && statSync(file).isFile());
+  return [...new Set([...reachable(dist, base, join(dist, '2026/index.html')), ...beside])]
+    .filter((file) => !shared.has(file))
+    .map((file) => ({ name: relative(dist, file), text: readFileSync(file, 'utf8') }));
+}
+
 /** 検査に使うものを全部読む。壊した HTML で試すときは、ここで読んだものの一部を差し替える。 */
 export function loadInputs(dist = 'dist') {
   const html = (route) => readFileSync(join(dist, route, 'index.html'), 'utf8');
+  const base = (process.env.BASE || '/').replace(/\/$/, '');
   return {
     html: html('2026'),
     yearHtml: html('years/2026'),
     homeHtml: html('.'),
     data: json('src/data/yearly-2026.json'),
     voicesData: json('src/data/yearly-2026-voices.json'),
-    template: readFileSync('src/pages/2026/index.astro', 'utf8'),
+    assets: ownAssets(dist, base),
     articles: readArticles(),
     hidden: hiddenHandles,
     noticeUntil,
-    base: (process.env.BASE || '/').replace(/\/$/, ''),
+    base,
   };
 }
 
-export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, template, articles, hidden, noticeUntil, base }) {
+export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, assets, articles, hidden, noticeUntil, base }) {
   const { excluded, ...adopted } = voicesData;
   const document = parse(html);
   const all = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -54,6 +88,8 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, templ
   const hrefs = (root) => all('a', root).map((a) => a.getAttribute('href'));
   const year = summarizeYear(data);
   const people = visiblePeople(data, hidden);
+  const host = people.find((person) => person.roles.some(({ role }) => role === 'ホスト'));
+  const copy = pageCopy({ data, year, people, host, base });
   const digest = (id) => `${base}/digests/${id}/`;
   const articleOn = (date) => articles.find((item) => item.date === date);
   const destination = (week) => (articleOn(week.date) ? digest(articleOn(week.date).id) : week.url);
@@ -211,61 +247,21 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, templ
       `登壇者 ${person.handle}`,
     );
   });
-  const host = people.find((person) => person.roles.some(({ role }) => role === 'ホスト'));
-  assert.equal(
-    one('.cover-intro').textContent,
-    `毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。${host ? `ホストは${personLabel(host)}。` : ''}`,
-    '紹介文',
-  );
-  assert.ok(one('#people .y-lead').textContent.includes(`${host ? 'ホストを含めて' : '。'}${people.length}名。`), '登壇者の人数の文');
   // 外した方の名前・ハンドルは、HTML のどこにも残らない。
   for (const person of data.people.filter((item) => !people.includes(item))) {
     assert.ok(!html.toLowerCase().includes(person.handle.toLowerCase()), '外した方のハンドルが残っています');
     assert.ok(!document.documentElement.textContent.includes(displayName(person.name)), '外した方の名前が残っています');
   }
 
-  // 数字、対象期間、取得日時、注記。取得の年は、対象の年と違うことがある。
+  // 水曜の帯。
   assert.deepEqual(
-    all('.numbers-value').map((item) => item.textContent),
-    [`${formatCount(year.held.length)}回`, `延べ${formatCount(year.live)}人`, `延べ${formatCount(year.replay)}`, `延べ${formatCount(year.participants)}人`],
-    '一年の数字',
-  );
-  const words = ['？', 'デザイナー', 'AI'].map((word) => `「${word}」${word === '？' ? 'がつく回' : ''}が${year.themesWith(word)}回`);
-  assert.equal(squash(one('.numbers-words').textContent), `テーマのことばを数えると、${words.join('、')}。`, 'ことばの数字');
-  assert.deepEqual(
-    all('.mark').map((mark) => [mark.getAttribute('href'), mark.getAttribute('aria-label'), mark.classList.contains('is-held')]),
-    data.weeks.map((week) => [
-      `#${weekId(week.date)}`, `${monthDay(week.date)} ${isHeld(week) ? `第${week.session}回` : STATUS_LABEL[week.status]}`, isHeld(week),
-    ]),
+    all('.mark').map((mark) => [mark.getAttribute('href'), mark.getAttribute('aria-label'), mark.getAttribute('title'), mark.classList.contains('is-held')]),
+    data.weeks.map((week) => {
+      const name = `${monthDay(week.date)} ${isHeld(week) ? `第${week.session}回` : STATUS_LABEL[week.status]}`;
+      return [`#${weekId(week.date)}`, name, name, isHeld(week)];
+    }),
     '水曜の帯',
   );
-  const until = monthDay(data.period.to);
-  const term = `${data.year}年${monthDay(data.period.from)}から${until}まで`;
-  assert.equal(one('.cover-term').textContent, term, '表紙の対象期間');
-  assert.equal(squash(one('.cover-range').textContent), `第${year.first.session}回→から第${year.last.session}回`, '表紙の回番号');
-  assert.ok(
-    one('#numbers').textContent.includes(`${monthDay(year.first.date)}・第${year.first.session}回から${monthDay(year.last.date)}・第${year.last.session}回まで`),
-    '開催した回の範囲',
-  );
-  const day = (iso) => `${Number(iso.slice(0, 4))}年${Number(iso.slice(5, 7))}月${Number(iso.slice(8, 10))}日`;
-  const clock = (iso) => `${Number(iso.slice(11, 13))}:${iso.slice(14, 16)}`;
-  const { from, to } = data.fetchedAt;
-  for (const selector of ['#numbers .y-note', '#top3 .y-note']) {
-    const note = one(selector).textContent;
-    assert.ok(note.startsWith(`${until}まで。`), `${selector}: 対象期間`);
-    assert.match(note, new RegExp(`。${day(to)} 朝?${Number(to.slice(11, 13))}時台（日本時間）に取得した値です。$`), `${selector}: 取得日時`);
-  }
-  const notes = Object.fromEntries(all('#data-notes dl > div').map((row) => [one('dt', row).textContent, one('dd', row).textContent]));
-  assert.equal(notes['対象'], `${term}の水曜、${year.weeks}週。`, '注記の対象');
-  assert.equal(
-    notes['取得'],
-    `${day(from)} ${clock(from)}〜${day(from) === day(to) ? '' : `${day(to)} `}${clock(to)}（日本時間）にXから取得した値です。`,
-    '注記の取得日時',
-  );
-  for (const selector of ['#ai-note', '#data-notes']) {
-    const note = one(selector).textContent;
-    assert.ok(note.includes(aiNotice) && note.includes('引用元の各記事には、次の注記があります。'), `${selector}: AI 注記`);
-  }
 
   // ページ内リンクの飛び先、特設と年一覧の行き来、トップの案内。
   const ids = all('[id]').map((element) => element.id);
@@ -285,26 +281,64 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, templ
     ...year.held.map((week) => week.url),
     ...people.map((person) => person.handle),
   ].filter(Boolean).sort((a, b) => b.length - a.length);
-  const withoutKnown = known.reduce((rest, value) => rest.replaceAll(value, ' '), html);
-  assert.doesNotMatch(withoutKnown, /\d{7,}/, '長い数字（X の ID など）が入っています');
-  assert.doesNotMatch(html, /user_id|rest_id|periscope|:::|AudioSpaceById/, '集計の元データが混ざっています');
+  for (const { name, text } of [{ name: 'HTML', text: html }, ...assets]) {
+    const withoutKnown = known.reduce((rest, value) => rest.replaceAll(value, ' '), text);
+    assert.doesNotMatch(withoutKnown, /\d{7,}/, `${name}: 長い数字（X の ID など）が入っています`);
+    assert.doesNotMatch(text, /user_id|rest_id|periscope|:::|AudioSpaceById/, `${name}: 集計の元データが混ざっています`);
+  }
 
-  // 照合し終えた部品のほかに、記事の文が紛れていない。文字にも、属性にも。
-  const attributes = all('*').flatMap((element) => [...element.attributes].map((attribute) => attribute.value));
-  for (const element of checked) element.textContent = '';
-  const rest = [document.documentElement.textContent, ...attributes].map(squash).join('\n');
-  const editorial = squash(template);
-  for (const article of articles) {
-    const texts = parseBlocks(article.body).filter((block) => block.type !== 'hold').map((block) => plain(block.text));
-    const sentences = [...texts, article.punchline?.text ?? '']
-      .flatMap((text) => [text, ...text.split(/(?<=[。？！?!])|\n+/)])
-      .map(squash);
-    for (const sentence of new Set(sentences)) {
-      // 「ありがとうございました。」のような短い文は、特設の地の文と偶然重なってよい。
-      if (sentence.length < 5 || (sentence.length < 14 && editorial.includes(sentence))) continue;
-      assert.ok(!rest.includes(sentence), `${article.id}: 採用していない文が載っています「${sentence.slice(0, 20)}」`);
+  // ここから、照合し終えた部品のほかの全部を、控えと照合する。
+  const fix = '採用していない文が混ざっていないか確かめ、意図した変更なら scripts/yearly-copy.mjs も直してください';
+  const yearPage = parse(yearHtml);
+  const main = one('main');
+  assert.ok(!html.includes('<!--'), `HTML にコメントが残っています。${fix}`);
+
+  // 属性。リンク先は、部品と区画のリンクとして照合する。
+  const japanese = /[^\x00-\x7F]/;
+  const readable = (value) => {
+    try { return decodeURIComponent(value); } catch { return value; }
+  };
+  const attributesOf = (root) => all('*', root).flatMap((element) =>
+    [...element.attributes]
+      .filter(({ name, value }) => japanese.test(readable(value)) && !(element.nodeName === 'A' && name === 'href'))
+      .map(({ name, value }) => ({ element, name, value })));
+  const common = new Set([...attributesOf(yearPage).filter(({ element }) => !element.closest('main')).map(({ value }) => value), ...copy.head]);
+  for (const { element, name, value } of attributesOf(document)) {
+    const allowed = element.closest('main')
+      ? copy.attributes.some(([selector, key, values]) => key === name && element.matches(selector) && values.includes(value))
+      : common.has(value);
+    assert.ok(allowed, `属性 ${name}: 控えに無い文です「${value.slice(0, 40)}」。${fix}`);
+  }
+
+  // スクリプトとスタイル。文字コードで書いた日本語も、文字に戻して見る。
+  const decode = (code) => code.replace(/\\(?:u\{?)?([0-9a-f]{4,6})\}?/gi, (raw, hex) => (parseInt(hex, 16) <= 0x10FFFF ? String.fromCodePoint(parseInt(hex, 16)) : raw));
+  const sharedCode = new Set(all('script, style', yearPage).map((element) => element.textContent));
+  const code = all('script, style').map((element) => ({ name: element.nodeName, text: element.textContent })).filter(({ text }) => !sharedCode.has(text));
+  for (const { name, text } of [...code, ...assets]) {
+    for (const [words] of decode(text).matchAll(/[^\x00-\x7F\p{Co}]+/gu)) {
+      assert.ok(copy.code.includes(words), `${name}: 控えに無い文です「${words.slice(0, 40)}」。${fix}`);
     }
   }
+  for (const root of [document, yearPage]) for (const element of all('script, style', root)) element.remove();
+
+  // 地の文。区画ごとに、文字の全部とリンクの全部が控えと一致し、区画の外には何も無い。
+  for (const element of checked) element.textContent = '';
+  for (const [selector, words, links] of copy.regions) {
+    const region = one(selector);
+    assert.equal(squash(region.textContent), squash(words.join('')), `地の文 ${selector}: 控えと違います。${fix}`);
+    assert.deepEqual(hrefs(region), links, `地の文 ${selector}: リンク`);
+  }
+  assert.equal(squash(main.textContent), squash(copy.regions.flatMap(([, words]) => words).join('')), `区画の外: 控えと違います。${fix}`);
+  assert.deepEqual(hrefs(main), copy.regions.flatMap(([, , links]) => links), '区画の外: リンク');
+
+  // 本文の外は、題名を除いて、サイト共通のヘッダーとフッターだけ。
+  assert.equal(one('title').textContent, copy.head[0], '題名');
+  one('title').remove();
+  yearPage.querySelector('title').remove();
+  main.remove();
+  yearPage.querySelector('main').remove();
+  assert.equal(squash(document.documentElement.textContent), squash(yearPage.documentElement.textContent), `本文の外: ほかのページと違います。${fix}`);
+  assert.deepEqual(hrefs(document), hrefs(yearPage), '本文の外: リンク');
 
   return `検証成功: 特設 /${data.year}/ ${rows.length}週（記事 ${toArticle}、X ${year.held.length - toArticle}）、一言 ${voices.length}件、あいさつ ${greetings.length}件、登壇者 ${people.length}名、上位の回 ${lists.length}×3`;
 }
