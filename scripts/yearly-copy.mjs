@@ -13,7 +13,8 @@ const day = (iso) => `${Number(iso.slice(0, 4))}年${monthDay(iso.slice(0, 10))}
 const hourOf = (iso) => Number(iso.slice(11, 13));
 const clock = (iso) => `${hourOf(iso)}:${iso.slice(14, 16)}`;
 
-export function pageCopy({ data, year, people, host, base }) {
+/** quoted は、一言を載せている記事の日付。 */
+export function pageCopy({ data, year, people, host, base, quoted }) {
   const { held, first, last } = year;
   const until = monthDay(data.period.to);
   const term = `${data.year}年${monthDay(data.period.from)}から${until}まで`;
@@ -32,7 +33,7 @@ export function pageCopy({ data, year, people, host, base }) {
   const title = `${siteName}　${data.year}年の振り返り`;
 
   return {
-    /** <head> に出る、このページだけの文。 */
+    /** <head> に出る、このページだけの文。題名、画像の代替文、説明の順。 */
     head: [title, `${title}（${until}まで）`, `水曜朝の${held.length}回を、テーマと、登壇した人と、記事のことばから振り返ります。`],
 
     /** 区画の並びと、部品（一言、あいさつ、年表の行、名簿、上位の回）を除いて残る文字とリンク。 */
@@ -108,20 +109,47 @@ export function pageCopy({ data, year, people, host, base }) {
       ], [list, `${base}/`]],
     ],
 
-    /** 日本語の入る属性。[要素, 属性, 値] */
+    /** 画面や読み上げに出る属性。[要素, 属性, ページに出る順の値の全部] */
     attributes: [
       ['.cover-toc', 'aria-label', ['このページの目次']],
       ['.band-months', 'aria-label', [`${data.year}年の水曜`]],
       ['.mark', 'aria-label', data.weeks.map(weekName)],
       ['.mark', 'title', data.weeks.map(weekName)],
+      ['input', 'type', ['text', 'text']],
       ['#find-person', 'placeholder', ['お名前か @ハンドル']],
       ['#find-word', 'placeholder', ['例：若い頃']],
       ['#find-people option', 'value', people.map(personLabel)],
+      ['#find-month option', 'value', ['', ...months.map(String)]],
+      ['#find-date option', 'value', ['', ...held.map((week) => week.date)]],
       ['.month-nav', 'aria-label', ['月の目次']],
       ['.week', 'data-people', held.map((week) => people.filter((person) => person.dates.includes(week.date)).map(personLabel).join('\n'))],
-      ['.voice-more a', 'aria-label', held.map((week) => `${monthDay(week.date)}の回の記事を読む`)],
+      ['.voice-more a', 'aria-label', quoted.map((date) => `${monthDay(date)}の回の記事を読む`)],
       ['#closing', 'aria-label', ['お礼']],
     ],
+
+    /** 画面に文を出さない属性と、それを使ってよい要素。ここと attributes に無い使い方は止まる。 */
+    structure: {
+      id: '*', class: '*', href: 'a', target: 'a', rel: 'a',
+      'aria-labelledby': 'section', datetime: 'time', for: 'label',
+      name: 'input, select', type: 'button, script', src: 'script', list: '#find-person', autocomplete: '#find-form',
+      hidden: '#find-form, #find-actions, #timeline-filter',
+      role: '#find-status, #ai-note', 'aria-live': '#find-status',
+      'aria-hidden': '.cover-arrow, .week-go > span, .y-avatar, .confetti',
+      style: '.mark, .confetti > i',
+      'data-clear': 'button', 'data-date': '.week', 'data-held': '.week', 'data-quote': '.voice, .greeting',
+    },
+
+    /** 特設で使う要素。 */
+    elements: [
+      'DIV', 'HEADER', 'SECTION', 'ARTICLE', 'NAV', 'H1', 'H2', 'H3', 'P', 'SPAN', 'SMALL', 'WBR', 'BR', 'A', 'I', 'TIME',
+      'OL', 'UL', 'LI', 'DL', 'DT', 'DD', 'FIGURE', 'FIGCAPTION', 'BLOCKQUOTE', 'DETAILS', 'SUMMARY',
+      'FORM', 'LABEL', 'INPUT', 'DATALIST', 'SELECT', 'OPTION', 'BUTTON', 'SCRIPT', 'NOSCRIPT',
+      // 引用の **強調**（RichText）。
+      'STRONG',
+    ],
+
+    /** スタイルの content で画面に出すもの。順位の数字だけ。 */
+    cssContent: ['""', 'counter(rank)'],
 
     /** スクリプトとスタイルの中の、日本語のひと続き。HTML に残る説明も含む。 */
     code: [

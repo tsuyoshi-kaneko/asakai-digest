@@ -1,11 +1,12 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { CATEGORIES, tagDefinition, tagOrder, type TagCategory } from '../data/tags';
+import { newestFirst } from './digest-schema';
 
 export type Digest = CollectionEntry<'digests'>;
 
 export async function getDigests(): Promise<Digest[]> {
   const all = await getCollection('digests');
-  return all.sort((a, b) => b.data.date.localeCompare(a.data.date) || b.id.localeCompare(a.id));
+  return all.sort((a, b) => newestFirst({ id: a.id, date: a.data.date }, { id: b.id, date: b.data.date }));
 }
 
 export function yearsOf(entries: Digest[]): string[] {

@@ -241,6 +241,7 @@ export function resolveQuote(
     if (speaker === undefined) return { type: 'narration', text: block.text };
     const person = article.speakers.find((item) => item.name === speaker);
     if (!person) throw new Error(`${where}: 話者「${speaker}」が記事の登壇者にいません`);
+    if (!person.handle) throw new Error(`${where}: 話者「${speaker}」のハンドルが記事にありません`);
     return {
       type: 'line',
       text: block.text,

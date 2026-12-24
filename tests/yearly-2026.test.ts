@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 // @ts-ignore
-import { readArticles } from '../scripts/yearly-articles.mjs';
+import { readArticles } from '../scripts/articles.mjs';
 import { noticeUntil } from '../src/data/yearly-2026-settings.ts';
 import { parseBlocks } from '../src/lib/blocks.ts';
 import { displayName, hasConditions, matchesWeek, normalizeQuery, type Conditions } from '../src/lib/yearly-search.ts';
@@ -87,9 +89,29 @@ test('adopted quotes match the articles character by character', () => {
   assert.equal(resolveQuotes(voices.greetings, articles, voices).length, 5);
   const speakers = new Set(resolveQuotes(voices.voices, articles).flatMap(({ lines }) => lines.map((line) => line.handle)));
   speakers.delete(undefined);
-  // 7件を選んだ時点（12月23日まで）の記事で確かめる。あとの記事で新しい方が増えても、選び直しは求めない。
-  const named = new Set(articles.filter((item) => item.date.startsWith('2026-') && item.date <= data.period.to).flatMap((item) => item.speakers.map((s) => s.handle)));
-  assert.deepEqual([...speakers].sort(), [...named].sort(), '記事に名前のある登壇者が全員入る');
+  // 7件を選んだ時点（2026年12月24日）で、2026年の記事に名前のあった方の全員。
+  // あとから過去の回の記事を足して名前のある方が増えても、選び直しは求めないので、記事からは数えない。
+  assert.deepEqual([...speakers].sort(), [
+    'iwsk_designer', 'katsuki_inoue', 'kgsi', 'kubo_shinsuke', 'masatosuzuki_', 't_aoironoall', 'tsuyoshi_osiire',
+  ], '選んだ時点で記事に名前のあった登壇者が全員入る');
+});
+
+test('articles are read the way the site reads them', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'yearly-articles-'));
+  try {
+    const write = (name: string, date: string, speaker: string) => writeFileSync(join(dir, name),
+      `---\ndate: ${date}\ntitle: "仮"\nlead: "仮"\ntags: [AI]\nspeakers:\n  - name: 岩﨑勝利\n${speaker}spaceUrl: "https://x.com/i/spaces/x"\n---\n\n:::line 岩﨑勝利\nあ\n:::\n`);
+    write('2027-01-06.md', '2027-01-06', '    handle: " @iwsk_designer "\n    icon: " https://example.com/new.jpg "\n');
+    write('2027-01-13.md', '"2027-01-13"', '    handle: "@iwsk_designer"\n    icon: "  "\n');
+    const read: Article[] = readArticles(dir);
+    assert.deepEqual(read.map(({ id, date, speakers }) => ({ id, date, handle: speakers[0].handle, icon: speakers[0].icon })), [
+      { id: '2027-01-13', date: '2027-01-13', handle: 'iwsk_designer', icon: undefined },
+      { id: '2027-01-06', date: '2027-01-06', handle: 'iwsk_designer', icon: 'https://example.com/new.jpg' },
+    ]);
+    assert.equal(iconOf(data.people.find((person) => person.handle === 'iwsk_designer')!, read), 'https://example.com/new.jpg');
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 
 test('altered quotes are rejected', () => {
@@ -127,9 +149,12 @@ test('held-back and excluded blocks can never be adopted', () => {
     assert.throws(() => resolveQuote({ article, from: index, to: index, blocks: [block] }, articles, voices.excluded), /載せないと決めた/);
   }
   const body = ':::line A\nあ\n:::\n\n:::hold\n:::\n\n:::line A\nい\n:::\n';
-  const fake: Article = { id: 'x', date: '2026-01-01', body, speakers: [{ name: 'A' }] };
+  const fake: Article = { id: 'x', date: '2026-01-01', body, speakers: [{ name: 'A', handle: 'a' }] };
   const line = (text: string) => ({ type: 'line' as const, speaker: 'A', text });
   assert.throws(() => resolveQuote({ article: 'x', from: 0, to: 2, blocks: [line('あ'), line(''), line('い')] }, [fake]), /hold/);
+  // ハンドルの無い話者は、X へのリンクも、外す設定との照合もできないので載せない。
+  const nameless: Article = { ...fake, speakers: [{ name: 'A' }] };
+  assert.throws(() => resolveQuote({ article: 'x', from: 0, to: 0, blocks: [line('あ')] }, [nameless]), /ハンドル/);
 });
 
 test('hiding one handle removes the person everywhere but the timeline', () => {

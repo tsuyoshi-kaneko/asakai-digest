@@ -4,8 +4,8 @@ import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOMParser } from 'linkedom';
 import sharp from 'sharp';
-import { parse as parseYaml } from 'yaml';
 import { siteName, summarize } from '../src/lib/meta.ts';
+import { readArticles } from './articles.mjs';
 
 const read = (file) => readFileSync(file, 'utf8');
 const parser = new DOMParser();
@@ -34,17 +34,6 @@ export function verifySitemap(dist, root, pages) {
   );
   // 完全一致で、404・余分な URL と、記事・タグ・年ページの漏れをどちらも検出する。
   assert.deepEqual(urls.sort(), [...pages].sort(), 'sitemap と公開ページの URL が一致しません');
-}
-
-function readArticles() {
-  const dir = 'src/content/digests';
-  const articles = new Map();
-  for (const file of readdirSync(dir, { recursive: true }).filter((name) => name.endsWith('.md'))) {
-    const front = read(join(dir, file)).match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-    assert.ok(front, `${file}: frontmatter がありません`);
-    articles.set(file.split(sep).join('/').slice(0, -3), parseYaml(front[1]));
-  }
-  return articles;
 }
 
 function verifyPage(file, root, route, article) {
@@ -115,7 +104,7 @@ async function main() {
   const dist = 'dist';
   const base = (process.env.BASE || '/').replace(/\/$/, '');
   const root = new URL(`${base}/`, process.env.SITE || 'https://asakai.kaneko.work');
-  const articles = readArticles();
+  const articles = new Map(readArticles().map((article) => [article.id, article]));
   const pages = new Set();
   const images = new Set();
   for (const file of readdirSync(dist, { recursive: true }).filter((name) => name.endsWith('.html'))) {

@@ -4,23 +4,36 @@
  *   npm run verify:yearly:builds
  *
  * 一時フォルダーの写しの中だけで行い、手元のファイルと dist/ には触らない。
- * 仮の記事や仮の数字を使うので、公開時には動かさない。1分ほどかかる。
+ * 仮の記事や仮の数字を使うので、公開時には動かさない。2分ほどかかる。
+ * 週を足す・テーマを変える試験は、いまのデータではなく12月24日版の控えから作る。52週目を取り込んだあとも、同じ試験が動くように。
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const root = mkdtempSync(join(tmpdir(), 'yearly-builds-'));
+const work = mkdtempSync(join(tmpdir(), 'yearly-builds-'));
+const root = join(work, 'repo');
+mkdirSync(root);
 const SKIP = new Set(['node_modules', 'dist', '.git', '.astro']);
 const reset = () => {
   for (const name of readdirSync(root)) if (name !== 'node_modules') rmSync(join(root, name), { recursive: true });
   for (const name of readdirSync('.')) if (!SKIP.has(name)) cpSync(name, join(root, name), { recursive: true });
 };
 const npm = (...args) => {
-  const { status, stdout, stderr } = spawnSync('npm', args, { cwd: root, encoding: 'utf8' });
-  return { ok: status === 0, log: stdout + stderr };
+  // 出力はファイルで受ける（パイプを作れない環境でも動き、長さの上限もない）。
+  const logFile = join(work, 'npm.log');
+  const out = openSync(logFile, 'w');
+  let result;
+  try { result = spawnSync('npm', args, { cwd: root, stdio: ['ignore', out, out] }); } finally { closeSync(out); }
+  const log = readFileSync(logFile, 'utf8');
+  // 起動の失敗と、途中で止められたときは、試験の結果（通る・止まる）として数えない。status が 0 でも error が付くことがある。
+  const { error, signal, status } = result;
+  if (error || signal || status === null) {
+    throw new Error(`npm ${args.join(' ')} を実行できませんでした（${error ? `${error.code ?? ''} ${error.message}` : `シグナル ${signal}`}）\n${log.slice(-1500)}`, { cause: error });
+  }
+  return { ok: status === 0, log };
 };
 
 const read = (file) => readFileSync(join(root, file), 'utf8');
@@ -34,13 +47,17 @@ const replace = (file, from, to) => {
 const PAGE = 'src/pages/2026/index.astro';
 const DATA = 'src/data/yearly-2026.json';
 const SETTINGS = 'src/data/yearly-2026-settings.ts';
+const FIXTURE = JSON.parse(readFileSync('tests/fixtures/yearly-2026-1224.json', 'utf8'));
+/** 12月24日版の控えを書き換えて、公開に使うデータとして置く。 */
 const editData = (edit) => {
-  const data = JSON.parse(read(DATA));
+  const data = structuredClone(FIXTURE);
   edit(data);
   write(DATA, `${JSON.stringify(data, null, 2)}\n`);
 };
+/** 仮の記事に足す話者。 */
+const speaker = (name, handle, icon = '') => `  - name: ${name}\n    handle: "${handle}"\n    icon: "${icon}"\n`;
 /** 特設の地の文・名前と同じことばばかりを話す、仮の記事。 */
-const article = (date, { title = '仮の回', spaceUrl = 'https://x.com/i/spaces/1xxxxxxxxxxxx' } = {}) => write(`src/content/digests/${date}.md`, `---
+const article = (date, { title = '仮の回', spaceUrl = 'https://x.com/i/spaces/1xxxxxxxxxxxx', speakers = '' } = {}) => write(`src/content/digests/${date}.md`, `---
 date: "${date}"
 title: "${title}"
 lead: "仮の記事です。"
@@ -54,7 +71,7 @@ speakers:
   - name: ボッコちゃん
     handle: T_aoironoall
     icon: ""
-spaceUrl: "${spaceUrl}"
+${speakers}spaceUrl: "${spaceUrl}"
 ---
 
 :::line ボッコちゃん
@@ -69,36 +86,70 @@ spaceUrl: "${spaceUrl}"
 水曜の朝、どんな話をしましたっけ。
 :::
 `);
-const week52 = (week) => editData((data) => {
+/** 52週目を足す。開催なら、登壇した人の出た日・回数・役割も足す。 */
+const week52 = (week, handles = []) => editData((data) => {
   data.period.to = '2026-12-30';
-  data.weeks = [...data.weeks.filter(({ date }) => date < '2026-12-30'), { date: '2026-12-30', ...week }];
+  data.weeks.push({ date: '2026-12-30', ...week });
+  for (const handle of handles) {
+    const person = data.people.find((item) => item.handle === handle);
+    person.dates.push('2026-12-30');
+    person.count += 1;
+    person.roles[0].count += 1;
+  }
 });
-const lastSession = JSON.parse(readFileSync(DATA, 'utf8')).weeks.filter(({ date }) => date < '2026-12-30').findLast(({ session }) => session).session;
-/** 記事にあるのに、特設では採用していない短いセリフ。 */
+const held52 = (theme) => week52({
+  status: 'held', session: 333, theme, url: 'https://x.com/i/spaces/1xxxxxxxxxxxx', live: 1, replay: 2, participants: 3,
+}, ['tsuyoshi_osiire', 'iwsk_designer']);
+/** 12月24日の時点で記事の無かった、開催した回。 */
+const withoutArticle = FIXTURE.weeks.find(({ date }) => date === '2026-02-18');
+const NEW_ICON = 'https://pbs.twimg.com/profile_images/2099999999999999999/new_200x200.jpg';
+const hide = (...handles) => replace(SETTINGS, /hiddenHandles: string\[\] = \[[^\]]*\]/, `hiddenHandles: string[] = ${JSON.stringify(handles)}`);
+const NUMBERS = '<dl class="numbers">';
+/** 採用していない短いセリフ。 */
 const UNUSED = 'なんかきつそうですよね。';
 
 const passes = [
   ['2027年の記事を足す', () => article('2027-01-06')],
   ['2025年の記事を足す', () => article('2025-12-24')],
-  ['集計の対象になっていない12月30日の記事を足す', () => article('2026-12-30')],
-  ['記事の無かった1月7日の回に、記事を足す', () => {
-    const { theme, url } = JSON.parse(read(DATA)).weeks.find(({ date }) => date === '2026-01-07');
-    article('2026-01-07', { title: theme, spaceUrl: url });
+  ['2027年の記事に、@ と空白の付いたハンドルと、新しい写真がある', () => article('2027-01-06', { speakers: speaker('岩﨑勝利', ' @iwsk_designer ', NEW_ICON) })],
+  ['一言を採用した記事のハンドルを、@ 付きに直す', () => replace('src/content/digests/2026-01-28.md', 'handle: iwsk_designer', 'handle: "@iwsk_designer"')],
+  ['一言を採用した記事に、採用していない文を足す', () => {
+    const file = 'src/content/digests/2026-03-11.md';
+    write(file, `${read(file).trimEnd()}\n\n:::line 岩﨑勝利\nあとから足した、採用していない文です。\n:::\n`);
   }],
-  ['52週目を開催として足す', () => week52({
-    status: 'held', session: lastSession + 1, theme: '仮の回？', url: 'https://x.com/i/spaces/1xxxxxxxxxxxx', live: 1, replay: 2, participants: 3,
+  ['集計の対象になっていない12月30日の記事を足す', () => { editData(() => {}); article('2026-12-30'); }],
+  ['記事の無かった2月18日の回に、記事を足す', () => article('2026-02-18', {
+    title: withoutArticle.theme, spaceUrl: withoutArticle.url,
+    speakers: speaker('岩﨑勝利', 'iwsk_designer') + speaker('∀イーハトーバー', 'AKH38'),
   })],
+  ['52週目を開催として足す', () => held52('仮の回？')],
+  ['52週目のテーマに、7桁の数字がある', () => held52('1000000人に届くデザインとは？')],
   ['52週目を未確認として足す', () => week52({ status: 'unconfirmed' })],
   ['2027年1月2日に取り直す', () => editData((data) => { data.fetchedAt = { from: '2027-01-02T08:02:35+09:00', to: '2027-01-02T08:04:37+09:00' }; })],
   ['年をまたいで取り直す', () => editData((data) => { data.fetchedAt = { from: '2026-12-31T23:58:00+09:00', to: '2027-01-01T00:03:00+09:00' }; })],
-  ['ホストを外す設定にする', () => replace(SETTINGS, 'hiddenHandles: string[] = []', "hiddenHandles: string[] = ['tsuyoshi_osiire']")],
+  ['ホストを外す設定にする', () => hide('tsuyoshi_osiire')],
+  ['外す設定で、一言もあいさつも0件になる', () => hide('tsuyoshi_osiire', 'iwsk_designer')],
   ['トップの案内の期限が過ぎる', () => replace(SETTINGS, /noticeUntil = '[^']+'/, "noticeUntil = '2026-01-31'")],
 ];
 const stops = [
+  ['未採用の短いセリフを、</Base> の直後に書く', /文書の外: P/, () => replace(PAGE, /\n<\/Base>\n/, `\n</Base>\n<p>${UNUSED}</p>\n`)],
   ['未採用の短いセリフを、数字の見出しの前に直接書く', /地の文 #numbers/, () => replace(PAGE, '<h2 id="numbers-title">', `<p>${UNUSED}</p><h2 id="numbers-title">`)],
   ['未採用の短いセリフを、属性に直接書く', /属性 title/, () => replace(PAGE, 'id="find-form"', `id="find-form" title="${UNUSED}"`)],
   ['未採用の短いセリフを、年表の行の部品に直接書く', /年表 .*文字/, () => replace('src/components/yearly/WeekRow.astro', '<span class="week-theme">', `<span>${UNUSED}</span><span class="week-theme">`)],
   ['未採用の短いセリフを、スクリプトに直接書く', /控えに無い文/, () => replace(PAGE, 'const total = status.textContent!;', `const total = status.textContent!; form.dataset.memo = '${UNUSED}';`)],
+  ['数字の区画に、英数字だけの表示のボタンを置く', /属性 value/, () => replace(PAGE, NUMBERS, `<button value="Off the record"></button>${NUMBERS}`)],
+  ['数字の区画に、記事の iframe を置く', /要素 IFRAME/, () => replace(PAGE, NUMBERS, `<iframe src="/digests/2026-03-11/"></iframe>${NUMBERS}`)],
+  ['検索の候補をすべて消す', /属性 value/, () => replace(PAGE, /<datalist id="find-people">.*?<\/datalist>/, '<datalist id="find-people"></datalist>')],
+  ['AI注記を hidden にする', /属性 hidden/, () => replace(PAGE, 'id="ai-note"', 'id="ai-note" hidden')],
+  ['AI注記をスタイルで隠す', /隠すスタイル/, () => write('src/styles/yearly.css', `${read('src/styles/yearly.css')}\n#ai-note { display: none; }\n`)],
+  ['全ページ共通の JS に、19桁の ID を置く', /common\.js: 長い数字/, () => {
+    write('public/common.js', 'window.u="1234567890123456789"');
+    replace('src/layouts/Base.astro', '</body>', '<script is:inline src="/common.js"></script></body>');
+  }],
+  ['ファイル名に空白のある JS に、19桁の ID を置く', /cover notes\.js: 長い数字/, () => {
+    write('public/cover notes.js', 'window.u="1234567890123456789"');
+    replace(PAGE, NUMBERS, `<script is:inline src="/cover%20notes.js"></script>${NUMBERS}`);
+  }],
   ['特設だけが読む外部の JS に、19桁の ID を置く', /extra\.js: 長い数字/, () => {
     write('public/extra.js', 'window.u="1234567890123456789"');
     replace(PAGE, '<section class="y-section" id="numbers"', '<script is:inline src="/extra.js"></script><section class="y-section" id="numbers"');
@@ -106,7 +157,10 @@ const stops = [
 ];
 
 try {
-  symlinkSync(resolve('node_modules'), join(root, 'node_modules'));
+  // 部品だけを借りる。Astro の置き場（node_modules/.astro）は写しの中に作らせ、仮の記事が手元のビルドに混ざらないようにする。
+  mkdirSync(join(root, 'node_modules'));
+  for (const name of readdirSync('node_modules')) if (!name.startsWith('.')) symlinkSync(resolve('node_modules', name), join(root, 'node_modules', name));
+  symlinkSync(resolve('node_modules/.bin'), join(root, 'node_modules/.bin'));
   for (const [name, edit] of passes) {
     reset();
     edit();
@@ -114,7 +168,7 @@ try {
     assert.ok(build.ok, `${name}: ビルドが止まりました\n${build.log.slice(-1500)}`);
     const mutations = npm('run', 'verify:yearly:mutations');
     assert.ok(mutations.ok, `${name}: 改変試験が動きません\n${mutations.log.slice(-1500)}`);
-    console.log(`通過: ${name}（${mutations.log.match(/改変例 \d+件/)[0]}を検出）`);
+    console.log(`通過: ${name}（${mutations.log.match(/改変例 \d+件/)?.[0] ?? '改変例の件数は不明'}を検出）`);
   }
   for (const [name, reason, edit] of stops) {
     reset();
@@ -126,5 +180,5 @@ try {
   }
   console.log(`ビルド ${passes.length + stops.length}通りが、すべて期待どおりでした`);
 } finally {
-  rmSync(root, { recursive: true, force: true });
+  rmSync(work, { recursive: true, force: true });
 }

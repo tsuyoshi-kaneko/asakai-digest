@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readArticles } from './yearly-articles.mjs';
+import { readArticles } from './articles.mjs';
 
 const source = process.argv[2];
 assert.ok(source, '集計データの場所を渡してください: npm run yearly:data -- <dir>');
@@ -71,7 +71,8 @@ const rooms = readdirSync(join(source, 'raw'))
   .map((name) => JSON.parse(readFileSync(join(source, 'raw', name), 'utf8')).data.audioSpace);
 const spacesApi = ['spaces_api_by_ids.json', 'spaces_api_extra_ids.json']
   .map((name) => JSON.parse(readFileSync(join(source, 'raw', name), 'utf8')));
-const articles = readArticles();
+// 今回の集計期間の記事だけを見る。期間のあとの回の記事が先に公開されていても、同じ資料から同じ結果を作り直せるように。
+const articles = readArticles().filter(({ date }) => date >= EXPECTED.period.from && date <= EXPECTED.period.to);
 
 const integer = (value, label) => {
   assert.match(value, /^\d+$/, label);
@@ -136,7 +137,7 @@ for (const week of held) {
 }
 
 const articleHandles = new Set(
-  articles.filter((item) => item.date.startsWith(`${YEAR}-`)).flatMap((item) => item.speakers).filter((s) => s.icon).map((s) => s.handle),
+  articles.flatMap((item) => item.speakers).filter((s) => s.icon).map((s) => s.handle),
 );
 const icons = new Map();
 for (const user of rooms.flatMap((room) => [...(room.participants?.admins ?? []), ...(room.participants?.speakers ?? [])])) {
@@ -178,7 +179,7 @@ for (const row of sessions.filter((item) => item['回番号'])) {
 
 // 記事と、同じ日の CSV。
 let matched = 0;
-for (const article of articles.filter((item) => item.date.startsWith(`${YEAR}-`))) {
+for (const article of articles) {
   const week = held.find((item) => item.date === article.date);
   assert.ok(week, `${article.id}: 同じ日の開催がありません`);
   assert.equal(article.session, week.session, `${article.id}: 回番号`);
@@ -202,7 +203,7 @@ const data = {
 };
 const json = `${JSON.stringify(data, null, 2)}\n`;
 for (const row of appearances) {
-  // postbuild は raw/ を読めないので、7桁以上の数字の並びを ID とみなして探す（verify-yearly.mjs）。
+  // postbuild は raw/ を読めないので、公開してよい値にない7桁以上の数字の並びを ID とみなして探す（verify-yearly.mjs）。
   assert.match(row.user_id, /^\d{7,}$/, `${row['ハンドル']}: user_id の形`);
   assert.ok(!new RegExp(`(?<!\\d)${row.user_id}(?!\\d)`).test(json), `${row['ハンドル']}: user_id が入っています`);
 }
