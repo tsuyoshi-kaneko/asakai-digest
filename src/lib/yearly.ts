@@ -48,8 +48,9 @@ export interface YearlyData {
 }
 
 export interface QuoteSpec {
+  /** 記事の日付。記事の URL（slug）を変えても、引用の出どころは変わらない。 */
   article: string;
-  /** parseBlocks で分けたブロックの番号。両端を含む。 */
+  /** 採用したときの、parseBlocks で分けたブロックの番号。両端を含む。記事の前のほうに書き足されてずれても、並びが同じなら見つける。 */
   from: number;
   to: number;
   /** 照合用の全文。記事の改行のまま。 */
@@ -209,6 +210,21 @@ export interface QuoteBlock {
   icon?: string;
 }
 
+export const quotedArticle = (spec: QuoteSpec, articles: Article[]) =>
+  articles.find((item) => item.id === spec.article) ?? articles.find((item) => item.date === spec.article);
+
+const sameBlock = (block: Block | undefined, kept: QuoteSpec['blocks'][number]) =>
+  block !== undefined && block.type === kept.type && block.text === kept.text
+  && (block.type === 'line' ? block.speaker : undefined) === kept.speaker;
+
+/** 採用した範囲の始まり。元の番号で合わなければ、控えの並びがそのまま続いているところを、記事の中から1か所だけ探す。 */
+function startOf(spec: QuoteSpec, blocks: Block[]): number {
+  const fits = (start: number) => spec.blocks.every((kept, i) => sameBlock(blocks[start + i], kept));
+  if (spec.blocks.length === 0 || fits(spec.from)) return spec.from;
+  const found = blocks.map((_, start) => start).filter(fits);
+  return found.length === 1 ? found[0] : spec.from;
+}
+
 /**
  * 採用した引用を記事から取り出す。控えと1文字でも違えば止める。
  * 自動で近い文に差し替えない。記事を直したら、人が前後を読み直して控えを更新する。
@@ -219,9 +235,11 @@ export function resolveQuote(
   excluded: VoicesData['excluded'] = [],
 ): QuoteBlock[] {
   const where = `引用 ${spec.article} #${spec.from}–${spec.to}`;
-  const article = articles.find((item) => item.id === spec.article);
+  const article = quotedArticle(spec, articles);
   if (!article) throw new Error(`${where}: 記事がありません`);
-  const range: Block[] = parseBlocks(article.body).slice(spec.from, spec.to + 1);
+  const all = parseBlocks(article.body);
+  const start = startOf(spec, all);
+  const range = all.slice(start, start + spec.to - spec.from + 1);
   if (range.length !== spec.to - spec.from + 1 || range.length !== spec.blocks.length) {
     throw new Error(`${where}: ブロックの数が控えと違います`);
   }
@@ -258,10 +276,10 @@ export function resolveQuotes<T extends QuoteSpec>(
   specs: T[],
   articles: Article[],
   options: { hidden?: readonly string[]; excluded?: VoicesData['excluded'] } = {},
-): { spec: T; lines: QuoteBlock[] }[] {
+): { spec: T; id: string; lines: QuoteBlock[] }[] {
   const keys = new Set((options.hidden ?? []).map((handle) => handle.replace(/^@/, '').toLowerCase()));
   return specs
-    .map((spec) => ({ spec, lines: resolveQuote(spec, articles, options.excluded) }))
+    .map((spec) => ({ spec, lines: resolveQuote(spec, articles, options.excluded), id: quotedArticle(spec, articles)!.id }))
     .filter(({ lines }) => !lines.some((line) => line.handle && keys.has(line.handle.toLowerCase())));
 }
 

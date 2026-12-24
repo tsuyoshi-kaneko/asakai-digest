@@ -5,6 +5,12 @@
  * 残りの地の文・属性・スクリプトは、別に書いた控え（yearly-copy.mjs）と照合する。どちらも余分と不足を許さない。
  * 「記事の文が混ざっていないか」を探す方法は採らない。短い文を見逃し、特設と関係のない新しい記事で公開が止まるため。
  *
+ * サイト共通の部分（ヘッダー、フッター、共通の JS・CSS）は、特設と関係なく直されるので扱いを分ける。
+ * 控えに無い文は知らせるだけにし、記録した記事のセリフがそのまま入っているとき（yearly-spoken.mjs）と、
+ * X の user ID が入っているときだけ止める。
+ *
+ *   npm run verify:yearly -- --strict   知らせるだけのものも失敗にする（push の前に手元で使う）
+ *
  * この検査がわざと壊したページを見逃さないことは verify-yearly-mutations.mjs で、
  * テンプレートや記事を変えてビルドしたときに正しく止まる・通ることは verify-yearly-builds.mjs で試す。
  */
@@ -20,29 +26,28 @@ import {
   resolveQuotes, sameTheme, summarizeYear, topWeeks, visiblePeople, weekId,
 } from '../src/lib/yearly.ts';
 import { readArticles } from './articles.mjs';
+import sharp from 'sharp';
+import { renderCard } from '../src/lib/og.ts';
 import { decodeEscapes, yearlyAssets } from './yearly-assets.mjs';
 import { pageCopy } from './yearly-copy.mjs';
+import { longNumbers, rawData, scriptStrings, strangeNumbers, styleRules, userIds } from './yearly-scan.mjs';
+import { letters, spokenIn } from './yearly-spoken.mjs';
 
 const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
 const squash = (text) => text.replace(/\s+/g, '');
 const plain = (text) => text.replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/\n{3,}/g, '\n\n');
 
-/** 公開してよい値のほかに、共通の JS などに出てきてよい、意味の決まった長い数字（整数の上限）。足すときは X の ID でないことを確かめる。 */
-const CONSTANTS = ['2147483647', '2147483648', '4294967295', '4294967296', '9007199254740991'];
-const longNumbers = (text) => text.match(/\d{7,}/g) ?? [];
-/** 小数点より下と、CSS・SVG の色は ID ではない。X の ID は19桁まであるので、18桁以上は小数とみなさない。 */
-const withoutFractions = ({ name, text }) => {
-  const rest = text.replace(/(?<![A-Za-z_$)\]])\.\d{1,17}(?!\d)/g, ' ');
-  return { name, text: /\.(?:css|svg)$/.test(name) ? rest.replace(/#[0-9a-f]{3,8}\b/gi, ' ') : rest };
-};
-
 /** 要素を画面から消す書き方。 */
-const HIDING = /(?:^|[;\s])(?:display:\s*none|(?:content-)?visibility:\s*(?:hidden|collapse)|opacity:\s*(?:0?\.0+|0)%?(?![\d.])|font-size:\s*0(?![\d.])|(?:max-)?(?:height|width):\s*0(?![\d.])|color:\s*transparent|clip-path:\s*inset\((?:50|100)%)/i;
+const HIDING = /(?:^|[;\s])(?:display:\s*none|(?:content-)?visibility:\s*(?:hidden|collapse)|opacity:\s*(?:0?\.0+|0)%?(?![\d.])|font-size:\s*0(?![\d.])|(?:max-)?(?:height|width):\s*0(?![\d.])|color:\s*transparent|clip-path:\s*inset\((?:50|100)%|clip:\s*rect\(\s*(?:0|1px)|transform:\s*scale\(\s*0\s*\)|(?:left|top|text-indent):\s*-\d{4,})/i;
 /** 隠す指定のあるセレクター。 */
-const hidingSelectors = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-  .filter(([, , body]) => HIDING.test(body))
-  .flatMap(([, selector]) => selector.split(/,(?![^(]*\))/).map((item) => item.trim()));
+const hidingSelectors = (css) => styleRules(css).filter(({ body }) => HIDING.test(body)).map(({ selector }) => selector);
+/** スタイルの content で画面に出すもの。 */
+const cssContents = (css) => [...css.matchAll(/(?<![\w-])content:\s*((?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^;}"'])+)/g)].map(([, value]) => value.trim());
+/** 日本語のひと続き。文字コードで書いたものも、文字に戻して見る。 */
+const japaneseIn = (text) => (decodeEscapes(text).match(/[^\x00-\x7F\p{Co}]+/gu) ?? []);
+/** 画面や読み上げに出る属性。 */
+const SHOWN = ['aria-label', 'aria-description', 'title', 'alt', 'placeholder', 'label', 'value'];
 
 /** 検査に使うものを全部読む。壊した HTML で試すときは、ここで読んだものの一部を差し替える。 */
 export function loadInputs(dist = 'dist') {
@@ -59,10 +64,16 @@ export function loadInputs(dist = 'dist') {
     hidden: hiddenHandles,
     noticeUntil,
     base,
+    /** 共有画像を作るコード。画像に焼き込む文が、ここに直接書かれていないかを見る。 */
+    cardSource: ['src/lib/og.ts', 'src/pages/2026/og.png.ts'].map((file) => readFileSync(file, 'utf8')).join('\n'),
+    dist,
   };
 }
 
-export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, assets, articles, hidden, noticeUntil, base }) {
+/** 照合が通れば、結果の一行と、公開は止めないが人が見たほうがよいこと（warnings）を返す。 */
+
+export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, assets, articles, hidden, noticeUntil, base, cardSource }) {
+  const warnings = [];
   const { excluded, ...adopted } = voicesData;
   const document = parse(html);
   const all = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -104,7 +115,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   const cards = all('.voice');
   assert.deepEqual(cards.map((card) => card.getAttribute('data-quote')), voices.map(({ spec }) => spec.article), '一言の並び');
   cards.forEach((card, i) => {
-    const { spec, lines } = voices[i];
+    const { spec, id, lines } = voices[i];
     const label = `一言 ${spec.article}`;
     const week = data.weeks.find((item) => item.date === spec.article);
     assert.deepEqual(
@@ -133,7 +144,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
           : `${initial(line.speaker)}${line.speaker}${line.role ?? ''}@${line.handle}${plain(line.text)}`)),
         'この回の記事を読む',
       ].join(''),
-      [...lines.filter((line) => line.type === 'line').map((line) => `https://x.com/${line.handle}`), digest(spec.article)],
+      [...lines.filter((line) => line.type === 'line').map((line) => `https://x.com/${line.handle}`), digest(id)],
       label,
     );
     assert.equal(one('time', card).getAttribute('datetime'), week.date, label);
@@ -145,7 +156,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   const figures = all('.greeting');
   assert.deepEqual(figures.map((figure) => figure.getAttribute('data-quote')), greetings.map(({ spec }) => spec.article), 'あいさつの並び');
   figures.forEach((figure, i) => {
-    const { spec, lines } = greetings[i];
+    const { spec, id, lines } = greetings[i];
     const label = `あいさつ ${spec.article}`;
     const speaker = one('figcaption .greeting-speaker', figure).textContent;
     assert.deepEqual(
@@ -156,7 +167,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     matches(
       figure,
       `${lines.map((line) => plain(line.text)).join('')}${speaker}・記事のAI要約から${monthDay(spec.article)}の記事`,
-      ['#ai-note', digest(spec.article)],
+      ['#ai-note', digest(id)],
       label,
     );
     assert.equal(figure.closest('.month')?.id, monthId(spec.month), `${label}: 月`);
@@ -241,10 +252,19 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   });
   const icons = [...voices.flatMap(({ lines }) => lines.map((line) => line.icon)), ...people.map((person) => iconOf(person, articles))];
   assert.equal(all('.y-avatar-image').length, icons.filter(Boolean).length, '記事と照合していない写真があります');
-  // 外した方の名前・ハンドルは、HTML のどこにも残らない。
+  // 外した方の名前・ハンドルは、特設のどこにも残らない。年表のテーマと、ほかの方のセリフの中のことばは、外しても変わらない決まり。
+  const kept = [...year.held.map((week) => week.theme), ...[...voices, ...greetings].flatMap(({ lines }) => lines.map((line) => plain(line.text)))]
+    .map(squash).sort((a, b) => b.length - a.length);
+  const inMain = [one('main'), ...all('main *')].flatMap((element) => [
+    ...[...element.attributes].map(({ value }) => value),
+    ...[...element.childNodes].filter((node) => node.nodeType === 3).map((node) => node.textContent),
+  ]);
+  const rest = [...inMain, ...all('.week-theme, .rank-theme, .speech, blockquote').map((element) => element.textContent)]
+    .map((value) => kept.reduce((text, words) => text.replaceAll(words, ' '), squash(value))).join('\n').toLowerCase();
+  const mentions = (words) => words !== '' && new RegExp(`(?<![a-z0-9_])${words.toLowerCase().replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')}(?![a-z0-9_])`, 'u').test(rest);
   for (const person of data.people.filter((item) => !people.includes(item))) {
-    assert.ok(!html.toLowerCase().includes(person.handle.toLowerCase()), '外した方のハンドルが残っています');
-    assert.ok(!document.documentElement.textContent.includes(displayName(person.name)), '外した方の名前が残っています');
+    assert.ok(!mentions(person.handle), '外した方のハンドルが残っています');
+    assert.ok(!mentions(squash(displayName(person.name))), '外した方の名前が残っています');
   }
 
   // 水曜の帯。
@@ -268,8 +288,14 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
 
   // 公開しない情報。user ID の一覧は手元の raw/ にしかないので、代わりに、画面に出すと決めた値
   // （テーマ、名前、ハンドル、画像とスペースの URL、引用、地の文）に無い、7桁以上の数字を探す。
-  // 年一覧などと共通のファイルも、特設が読むなら調べる。
-  assert.doesNotMatch(html, /[\u{E000}-\u{F8FF}]/u, '端末によって四角に化ける文字があります');
+  // サイト共通のファイルと部分は、正当な数字も入るので、X の user ID の形で書かれたものだけを探す。記事に書いてある番号は除く。
+  const yearPage = parse(yearHtml);
+  const frameHtml = (page) => {
+    const copyOf = parse(page.toString());
+    copyOf.querySelector('main').replaceChildren();
+    return copyOf.toString();
+  };
+  const sharedHtml = frameHtml(yearPage);
   const published = [
     ...people.flatMap((person) => [person.name, person.handle, iconOf(person, articles)]),
     ...[...voices, ...greetings].flatMap(({ lines }) => lines.flatMap((line) => [line.text, line.speaker, line.handle, line.icon])),
@@ -277,18 +303,31 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     ...copy.regions.flatMap(([, words]) => words),
     base, one('link[rel="canonical"]').getAttribute('href'),
   ].filter(Boolean);
-  const numbers = new Set([...CONSTANTS, ...published.flatMap((value) => [...longNumbers(value), ...longNumbers(encodeURI(value))])]);
-  for (const { name, text } of [{ name: 'HTML', text: html }, ...assets.map(withoutFractions)]) {
-    const unknown = longNumbers(text).filter((digits) => !numbers.has(digits));
-    assert.equal(unknown.length, 0, `${name}: 長い数字（X の ID など）が入っています（${unknown[0]?.length}桁）`);
-    assert.doesNotMatch(text, /user_id|rest_id|periscope|:::|AudioSpaceById/, `${name}: 集計の元データが混ざっています`);
+  const adoptedNumbers = published.flatMap((value) => [...longNumbers(value), ...longNumbers(encodeURI(value))]);
+  const inArticles = new Set([...adoptedNumbers, ...longNumbers(JSON.stringify(articles))]);
+  const inSpecial = new Set([...adoptedNumbers, ...longNumbers(sharedHtml)]);
+  const privateUse = /[\u{E000}-\u{F8FF}]/u;
+  if (privateUse.test(html)) {
+    // X の公開タイトルや記事にある字は、そのまま載せる決まり。ほかから入ったものは止める。
+    assert.ok(!privateUse.test(published.filter((value) => privateUse.test(value) && !people.some((person) => person.name === value))
+      .reduce((text, value) => text.replaceAll(value, ' ').replaceAll(plain(value), ' '), html)), '端末によって四角に化ける文字があります');
+    warnings.push('テーマか引用に、端末によって四角に化ける文字があります');
+  }
+  for (const { name, text, scope } of [{ name: 'HTML', text: html, scope: 'own' }, { name: '共通の HTML', text: sharedHtml, scope: 'shared' }, ...assets]) {
+    const numbers = scope === 'own' ? strangeNumbers({ name, text }, inSpecial) : userIds(text, inArticles);
+    const raw = rawData(text, scope === 'own' ? published : [], scope === 'own');
+    const found = numbers.length > 0 ? `${name}: 長い数字（X の ID など）が入っています（${numbers[0].length}桁）`
+      : raw ? `${name}: 集計の元データか記事の原文が混ざっています「${raw}」` : undefined;
+    if (!found) continue;
+    // 特設からも共通の部分からも参照の見つからないファイルは、ほかの用事のものかもしれないので、知らせるだけにする。
+    assert.equal(scope, 'other', found);
+    warnings.push(found);
   }
 
   // ここから、照合し終えた部品のほかの全部を、控えと照合する。
   const fix = '採用していない文が混ざっていないか確かめ、意図した変更なら scripts/yearly-copy.mjs も直してください';
-  const yearPage = parse(yearHtml);
   const main = one('main');
-  assert.ok(!html.includes('<!--'), `HTML にコメントが残っています。${fix}`);
+  for (const [comment] of html.matchAll(/<!--[\s\S]*?-->/g)) assert.ok(sharedHtml.includes(comment), `HTML にコメントが残っています。${fix}`);
 
   // 文書の外（</html> のあとなど）。ブラウザーは本文に入れて表示するので、スクリプトのほかは何も置かない。
   for (const node of document.childNodes) {
@@ -298,6 +337,9 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
 
   // 要素。画面に別のものを出せる埋め込み・画像・入力のボタンなどは、使うと決めたものにないので止まる。
   for (const element of all('*', main)) assert.ok(copy.elements.includes(element.nodeName), `要素 ${element.nodeName}: 特設で使わない要素です。${fix}`);
+  for (const [name, place] of Object.entries(copy.places)) {
+    for (const element of all(name, main)) assert.ok(element.matches(place), `要素 ${name}: 決めた場所の外で使っています。${fix}`);
+  }
 
   // 属性。画面や読み上げに出るものは、英数字だけの文も含めて、控えの値と順番・件数まで一致する。
   // ほかは、決めた名前だけを、日本語なしで使う。リンク先は、部品と区画のリンクとして照合する。
@@ -332,7 +374,13 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   assert.equal(all('.y-sr').length, all('.cover-range > .y-sr, .people summary > .y-sr').length, '読み上げ専用にする文が増えています');
 
   // 読者に必ず見せるもの（AI注記、その写し、あいさつの出どころ）が、属性でもスタイルでも隠れていない。
+  // 折りたたみ・別窓・JS の無いときだけの表示の中も、開かないと読めないので隠れているとみなす（注記の中も外も）。
   assert.equal(note.className, 'ai-notice', 'AI注記の見た目が変わっています');
+  assert.deepEqual(
+    all('*', note).map((element) => [element.nodeName, element.className]),
+    [['SPAN', 'ai-notice-label'], ['SPAN', 'ai-notice-text'], ['BR', '']],
+    'AI注記の見た目が変わっています（要素）',
+  );
   const mustShow = [note, one('.notice-copy'), ...all('.greeting figcaption')].flatMap((element) => {
     const around = [];
     for (let parent = element.parentElement; parent; parent = parent.parentElement) around.push(parent);
@@ -341,6 +389,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   const styles = [...assets.filter(({ name }) => name.endsWith('.css')).map(({ text }) => text), ...all('style').map((element) => element.textContent)];
   for (const element of new Set(mustShow)) {
     assert.ok(!element.hasAttribute('hidden') && element.getAttribute('aria-hidden') !== 'true', `AI注記か引用の出どころが隠れています（${element.nodeName}）`);
+    assert.ok(!['DETAILS', 'DIALOG', 'TEMPLATE', 'NOSCRIPT'].includes(element.nodeName), `AI注記か引用の出どころが、折りたたみなどの中にあります（${element.nodeName}）`);
   }
   for (const selector of styles.flatMap(hidingSelectors)) {
     const hides = [...new Set(mustShow)].some((element) => {
@@ -350,18 +399,26 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     assert.ok(!hides, `AI注記か引用の出どころを隠すスタイルです「${selector.slice(0, 60)}」`);
   }
 
-  // スクリプトとスタイル。文字コードで書いた日本語も、文字に戻して見る。
-  const sharedCode = new Set(all('script, style', yearPage).map((element) => element.textContent));
-  const code = all('script, style').map((element) => ({ name: element.nodeName, text: element.textContent })).filter(({ text }) => !sharedCode.has(text));
-  const own = [...code, ...assets.filter(({ shared }) => !shared)];
-  for (const { name, text } of own) {
-    for (const [words] of decodeEscapes(text).matchAll(/[^\x00-\x7F\p{Co}]+/gu)) {
-      assert.ok(copy.code.includes(words), `${name}: 控えに無い文です「${words.slice(0, 40)}」。${fix}`);
+  // 特設だけのスクリプトとスタイル。画面に出せる文字（日本語も英数字も）は、控えにあるものだけ。
+  // 共通の部分は、そのページの URL と題名だけが違ってもよい（共有のリンクなど）。
+  const neutral = (text, root) => [root.querySelector('link[rel="canonical"]').getAttribute('href'), root.querySelector('title')?.textContent ?? '']
+    .filter(Boolean).flatMap((value) => [value, encodeURIComponent(value), JSON.stringify(value).slice(1, -1)])
+    .reduce((rest, value) => rest.replaceAll(value, '＊'), text);
+  const alike = (here, there) => here === there || neutral(here, document) === neutral(there, yearPage);
+  const codeIn = (root) => all('script, style', root).map((element) => ({
+    name: element.nodeName, text: element.textContent, type: element.getAttribute('type') ?? '',
+  }));
+  const sharedCode = codeIn(yearPage);
+  const own = [...codeIn(document).filter(({ text }) => !sharedCode.some((item) => alike(text, item.text))), ...assets.filter(({ scope }) => scope === 'own')];
+  for (const { name, text, type = '' } of own) {
+    for (const words of japaneseIn(text)) assert.ok(copy.code.includes(words), `${name}: 控えに無い文です「${words.slice(0, 40)}」。${fix}`);
+    if ((name === 'SCRIPT' && /^(?:module|text\/javascript|)$/.test(type)) || /\.m?js$/.test(name)) {
+      const added = scriptStrings(text, { module: name !== 'SCRIPT' || type === 'module' }).filter((words) => !copy.strings.includes(words));
+      assert.equal(added.length, 0, `${name}: 控えに無い文字です${added.map((words) => `「${words.slice(0, 40)}」`).join('')}。${fix}`);
     }
-  }
-  for (const { name, text } of own) {
-    if (!name.endsWith('.css') && name !== 'STYLE') continue;
-    for (const [, value] of text.matchAll(/(?<![\w-])content:\s*([^;}]+)/g)) assert.ok(copy.cssContent.includes(value.trim()), `${name}: 控えに無い表示です「${value.slice(0, 40)}」。${fix}`);
+    if (name.endsWith('.css') || name === 'STYLE') {
+      for (const value of cssContents(text)) assert.ok(copy.cssContent.includes(value), `${name}: 控えに無い表示です「${value.slice(0, 40)}」。${fix}`);
+    }
   }
   // 読み込むスクリプトとスタイルは、上で中身を見たものか、ほかのページと同じものだけ。
   const site = new URL(one('link[rel="canonical"]').getAttribute('href'));
@@ -370,6 +427,19 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     const { origin, pathname } = new URL(url, site);
     assert.ok(origin === site.origin && assets.some(({ name }) => `${base}/${name}` === decodeURIComponent(pathname)), `中身を確かめられない読み込みです: ${url}`);
   }
+  // 検索索引のように記事そのものを載せたデータは、直書きではない。セリフがいくつも入っていれば、知らせるだけにする。
+  const commonFiles = [...sharedCode.map((item) => ({ ...item, text: neutral(item.text, yearPage) })), ...assets.filter(({ scope }) => scope === 'shared')]
+    .filter(({ name, text }) => {
+      const articleData = spokenIn(decodeEscapes(text), 5).length >= 5;
+      if (articleData) warnings.push(`${name}: 記事のセリフがいくつも入っています。記事を載せたデータなら、このままで問題ありません`);
+      return !articleData;
+    });
+  const frameWords = [
+    ...commonFiles.flatMap(({ name, text }) => [
+      ...japaneseIn(text), ...(name.endsWith('.css') || name === 'STYLE' ? cssContents(text).filter((value) => !copy.cssContent.includes(value)) : []),
+    ]),
+    ...[document, yearPage].flatMap((root) => (root.toString().match(/<!--[\s\S]*?-->/g) ?? []).flatMap(japaneseIn)),
+  ];
   for (const root of [document, yearPage]) for (const element of all('script, style', root)) element.remove();
 
   // 地の文。区画ごとに、文字の全部とリンクの全部が控えと一致し、区画の外には何も無い。
@@ -389,15 +459,60 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   // main の中身は確かめ終えたので空にする。main そのものの置き場所と属性は、ほかのページと同じ。
   main.replaceChildren();
   yearPage.querySelector('main').replaceChildren();
-  assert.equal(squash(document.documentElement.textContent), squash(yearPage.documentElement.textContent), `本文の外: ほかのページと違います。${fix}`);
-  assert.equal(document.body.outerHTML, yearPage.body.outerHTML, `本文の外: 要素か属性が、ほかのページと違います。${fix}`);
+  // いまいる場所を示す印（aria-current と、それに合わせたクラス）は、ページごとに違ってよい。
+  for (const root of [document, yearPage]) for (const element of all('body *', root)) for (const name of ['aria-current', 'class']) element.removeAttribute(name);
+  assert.ok(alike(squash(document.documentElement.textContent), squash(yearPage.documentElement.textContent)), `本文の外: ほかのページと違います。${fix}`);
+  assert.ok(alike(document.body.outerHTML, yearPage.body.outerHTML), `本文の外: 要素か属性が、ほかのページと違います。${fix}`);
   for (const [i, keys] of [['og:title', 'twitter:title'], ['og:image:alt', 'twitter:image:alt'], ['description', 'og:description', 'twitter:description']].entries()) {
     for (const key of keys) assert.equal(one(`meta[name="${key}"], meta[property="${key}"]`).getAttribute('content'), copy.head[i], `${key}: 控えと違います。${fix}`);
   }
-  const headOf = (root) => [...root.head.children].filter((element) => !element.matches('meta[name], meta[property], link[rel="canonical"], link[rel="stylesheet"], link[rel="modulepreload"]')).map((element) => element.outerHTML);
+  const headOf = (root) => [...root.head.children].filter((element) => !element.matches('meta[name], meta[property], link[rel="canonical"], link[rel="stylesheet"], link[rel="modulepreload"]')).map((element) => neutral(element.outerHTML, root));
   assert.deepEqual(headOf(document), headOf(yearPage), `<head>: ほかのページと違う要素があります。${fix}`);
 
-  return `検証成功: 特設 /${data.year}/ ${rows.length}週（記事 ${toArticle}、X ${year.held.length - toArticle}）、一言 ${voices.length}件、あいさつ ${greetings.length}件、登壇者 ${people.length}名、上位の回 ${lists.length}×3`;
+  // 共通の部分に出る文。控えに無くても、サイトの直しかもしれないので止めない。記事のセリフがそのまま入っているときだけ止める。
+  const lines = (text) => decodeEscapes(text).match(/[^"'`\n;{}<>]*[^\x00-\x7F][^"'`\n;{}<>]*/g) ?? [];
+  const inCode = lines(cardSource);
+  const walk = (node) => (node.nodeType === 3 ? [node.textContent.trim()] : [...node.childNodes].flatMap(walk));
+  const frame = [
+    ...walk(document.body),
+    ...all('body *').flatMap((element) => SHOWN.map((name) => element.getAttribute(name)?.trim())),
+    ...frameWords.map((words) => words.trim()),
+  ].filter(Boolean);
+  const unknown = [...new Set(frame)].filter((words) => !copy.frame.includes(words) && !copy.head.includes(words) && letters(words) !== '');
+  // 要素をまたいで分けて書かれた文も見つけるため、つないだ文でも見る。
+  inCode.push(...commonFiles.flatMap(({ text }) => lines(text)));
+  for (const words of [...unknown, ...inCode.filter((line) => !copy.frame.includes(line.trim())), frame.map((words) => (unknown.includes(words) ? words : '')).join('')]) {
+    const [quote] = spokenIn(words, 1);
+    assert.ok(!quote, `共通の部分: 記事のセリフがそのまま入っています「${quote}」。採用していない文なら外し、載せると決めた文なら scripts/yearly-copy.mjs の frame に足してください`);
+  }
+  for (const words of unknown) warnings.push(`共通の部分に、控えに無い文があります「${words.slice(0, 40)}」`);
+  for (const element of all('body *')) {
+    if (!copy.frameElements.includes(element.nodeName)) warnings.push(`共通の部分に、控えに無い要素があります（${element.nodeName}）`);
+  }
+
+  const summary = `検証成功: 特設 /${data.year}/ ${rows.length}週（記事 ${toArticle}、X ${year.held.length - toArticle}）、一言 ${voices.length}件、あいさつ ${greetings.length}件、登壇者 ${people.length}名、上位の回 ${lists.length}×3`;
+  return { summary, warnings: [...new Set(warnings)] };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(verifyYearly(loadInputs()));
+/**
+ * 共有画像。画像に焼き込んだ文は HTML の照合では見えないので、控えの文から同じ道具で作った画像と比べる。
+ * 縁のぼかしの小さな差は数えず、字の形が違うときだけ止める。
+ */
+export async function verifyCard({ data, dist }, image = join(dist, String(data.year), 'og.png')) {
+  const { card } = pageCopy({ data, year: summarizeYear(data), people: [], base: '', quoted: [] });
+  const pixels = (input) => sharp(input).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [made, expected] = await Promise.all([pixels(image), renderCard(card).then(async (response) => pixels(Buffer.from(await response.arrayBuffer())))]);
+  assert.deepEqual([made.info.width, made.info.height], [expected.info.width, expected.info.height], '共有画像: 大きさ');
+  let different = 0;
+  for (let i = 0; i < made.data.length; i += 3) if (Math.abs(made.data[i] - expected.data[i]) > 64) different += 1;
+  assert.ok(different <= 20, `共有画像: 画像の文字が控え（scripts/yearly-copy.mjs の card）と違います（${different}画素）`);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const inputs = loadInputs();
+  const { summary, warnings } = verifyYearly(inputs);
+  await verifyCard(inputs);
+  for (const warning of warnings) console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : '確認: '}${warning}（公開は止めません）`);
+  console.log(summary);
+  if (process.argv.includes('--strict') && warnings.length > 0) process.exitCode = 1;
+}

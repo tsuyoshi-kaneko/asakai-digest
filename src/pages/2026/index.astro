@@ -225,11 +225,11 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
         <section class="month" id={monthId(month)} aria-labelledby={`${monthId(month)}-title`}>
           <div class="month-head">
             <h3 id={`${monthId(month)}-title`}>{month}<span>月</span></h3>
-            {greetings.filter(({ spec }) => spec.month === month).map(({ spec, lines }) => (
+            {greetings.filter(({ spec }) => spec.month === month).map(({ spec, id, lines }) => (
               <figure class="greeting" data-quote={spec.article}>
                 {lines.map((line) => <blockquote><p>{line.text}</p></blockquote>)}
                 <figcaption>
-                  <span class="greeting-speaker">{lines[0].speaker}</span>・<a href="#ai-note">記事のAI要約から</a><a href={path(digestPath(spec.article))}>{monthDay(spec.article)}の記事</a>
+                  <span class="greeting-speaker">{lines[0].speaker}</span>・<a href="#ai-note">記事のAI要約から</a><a href={path(digestPath(id))}>{monthDay(spec.article)}の記事</a>
                 </figcaption>
               </figure>
             ))}
@@ -255,7 +255,7 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
         <span class="ai-notice-label">AI要約</span>
         <span class="ai-notice-text">引用元の各記事には、次の注記があります。<br />{aiNotice}</span>
       </div>
-      {voices.map(({ spec, lines }) => {
+      {voices.map(({ spec, id, lines }) => {
         const week = weekOn.get(spec.article)!;
         return (
           <article class="voice" data-quote={spec.article}>
@@ -265,7 +265,7 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
               {spec.note && <p class="voice-note"><span>このページの補足</span>{spec.note}</p>}
             </header>
             <Voice lines={lines} />
-            <p class="voice-more"><a href={path(digestPath(spec.article))} aria-label={`${monthDay(week.date)}の回の記事を読む`}>この回の記事を読む</a></p>
+            <p class="voice-more"><a href={path(digestPath(id))} aria-label={`${monthDay(week.date)}の回の記事を読む`}>この回の記事を読む</a></p>
           </article>
         );
       })}

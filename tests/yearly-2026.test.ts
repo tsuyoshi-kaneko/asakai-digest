@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -87,7 +87,7 @@ test('only the private-use character is dropped from display names', () => {
 test('adopted quotes match the articles character by character', () => {
   assert.equal(resolveQuotes(voices.voices, articles, voices).length, 7);
   assert.equal(resolveQuotes(voices.greetings, articles, voices).length, 5);
-  const speakers = new Set(resolveQuotes(voices.voices, articles).flatMap(({ lines }) => lines.map((line) => line.handle)));
+  const speakers = new Set(resolveQuotes(voices.voices, articles).flatMap(({ lines }) => lines.map((line) => line.handle?.toLowerCase())));
   speakers.delete(undefined);
   // 7件を選んだ時点（2026年12月24日）で、2026年の記事に名前のあった方の全員。
   // あとから過去の回の記事を足して名前のある方が増えても、選び直しは求めないので、記事からは数えない。
@@ -112,6 +112,42 @@ test('articles are read the way the site reads them', () => {
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+test('the body and the ID come out as Astro makes them', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'yearly-articles-'));
+  try {
+    const front = (slug = '') => `---\ndate: "2027-01-06"\n${slug}title: "仮"\nlead: "仮"\ntags: [AI]\nspaceUrl: "https://x.com/i/spaces/x"\n---\n`;
+    const body = ':::line 岩﨑勝利\nあ\n:::';
+    // 先頭の空行、改行コード、BOM。どれも本文だけが残る。
+    for (const text of [front(), `\n${front()}`, ` \n\n${front()}`, `\uFEFF${front()}`, front().replaceAll('\n', '\r\n')]) {
+      writeFileSync(join(dir, '2027-01-06.md'), `${text}\n${body}\n`);
+      const [article] = readArticles(dir);
+      assert.deepEqual([article.id, article.body], ['2027-01-06', body]);
+    }
+    for (const [name, slug, id] of [['2027-01-06.md', 'slug: new-year\n', 'new-year'], ['New Year!.md', '', 'new-year'], ['a/index.md', '', 'a']]) {
+      rmSync(dir, { recursive: true });
+      mkdirSync(join(dir, 'a'), { recursive: true });
+      writeFileSync(join(dir, name), `${front(slug)}\n${body}\n`);
+      assert.equal(readArticles(dir)[0].id, id);
+    }
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test('a quote is still found when blocks are added around it or the article URL changes', () => {
+  const spec = voices.voices.find(({ article }) => article === '2026-10-07')!;
+  const article = articles.find(({ id }) => id === spec.article)!;
+  const lines = resolveQuote(spec, articles);
+  const added = ':::aside\nあとから足した補足。\n:::\n\n';
+  assert.deepEqual(resolveQuote(spec, [{ ...article, body: added + article.body }]), lines);
+  assert.deepEqual(resolveQuotes([spec], [{ ...article, id: 'moved' }]), [{ spec, id: 'moved', lines }]);
+  // 引用の途中に足されたら、つなげずに止める。
+  const [first] = spec.blocks;
+  const cut = article.body.replace(first.text, `${first.text}\n:::\n\n${added.trimEnd().replace(/\n:::$/, '')}`);
+  assert.notEqual(cut, article.body);
+  assert.throws(() => resolveQuote(spec, [{ ...article, body: cut }]), /一致しません|載せられない/);
 });
 
 test('altered quotes are rejected', () => {

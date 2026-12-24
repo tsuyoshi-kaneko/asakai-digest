@@ -68,9 +68,6 @@ export const digestSchema = z.object({
   spaceUrl: httpsUrl,
 });
 
-/** 記事の ID（URL になる）。src/content/digests から見たファイルの場所から、拡張子を除いたもの。 */
-export const digestId = (file: string) => file.replaceAll('\\', '/').replace(/\.md$/, '');
-
 /** 記事の並び。新しい日付から、同じ日なら ID の大きい順。 */
 export const newestFirst = (a: { id: string; date: string }, b: { id: string; date: string }) =>
   b.date.localeCompare(a.date) || b.id.localeCompare(a.id);

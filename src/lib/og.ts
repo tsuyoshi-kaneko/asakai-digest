@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { create } from 'fontkitten';
 import sharp from 'sharp';
-import { siteName } from './meta';
-import { sessionLabel } from './session';
+import { siteName } from './meta.ts';
+import { sessionLabel } from './session.ts';
 
 const fontfile = resolve('src/assets/fonts/NotoSerifJP-Regular.otf');
 function loadFont() {

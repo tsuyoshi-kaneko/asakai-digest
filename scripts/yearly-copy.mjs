@@ -36,6 +36,23 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
     /** <head> に出る、このページだけの文。題名、画像の代替文、説明の順。 */
     head: [title, `${title}（${until}まで）`, `水曜朝の${held.length}回を、テーマと、登壇した人と、記事のことばから振り返ります。`],
 
+    /** 共有画像（/2026/og.png）に焼き込む文。 */
+    card: {
+      title: `${data.year}年の振り返り`,
+      dateline: `${monthDay(first.date)} 第${first.session}回 – ${monthDay(last.date)} 第${last.session}回`,
+      footer: siteName,
+    },
+
+    /**
+     * サイト共通の部分（ヘッダー、フッター、共通の JS・CSS、共有画像を作るコード）に出る文と要素。
+     * ここに無いものが増えても公開は止まらず、ビルドの記録に「確認」と出る。目を通したら、ここに足すと出なくなる。
+     */
+    frame: [
+      '本文へ', siteName, '朝会', 'サイト', 'タグ', `#${siteName}`,
+      '毎週水曜 9:00（日本時間）、Xスペース。音声はこのサイトには置いていません。',
+    ],
+    frameElements: ['A', 'HEADER', 'DIV', 'NAV', 'MAIN', 'FOOTER', 'P'],
+
     /** 区画の並びと、部品（一言、あいさつ、年表の行、名簿、上位の回）を除いて残る文字とリンク。 */
     regions: [
       ['.cover', [
@@ -148,6 +165,9 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
       'STRONG',
     ],
 
+    /** 使ってよい場所の決まっている要素。閉じた折りたたみや、JS の無いときだけの表示に、見せるはずのものが入らないように。 */
+    places: { details: '.people > li > details', summary: '.people > li > details > summary', noscript: '#find > noscript', datalist: '#find-form datalist' },
+
     /** スタイルの content で画面に出すもの。順位の数字だけ。 */
     cssContent: ['""', 'counter(rank)'],
 
@@ -157,6 +177,16 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
       '開いたあとで設定が変わっていることもあるので、灯す直前にもう一度見る。',
       '灯り終えたら外す。設定を切り替えたときに、もう一度灯らないように。',
       '﨑', '崎', '該当する開催回　', '回', '該当する回がありません',
+    ],
+
+    /** 特設のスクリプトに書いてある文字の全部（セレクター、イベント名、画面に出す文）。英数字だけの文も、ここに無ければ止まる。 */
+    strings: [
+      'band', 'yearly-2026-lit', '(prefers-reduced-motion: reduce)', 'IntersectionObserver', 'is-lighting', '1',
+      '/[\\u{E000}-\\u{F8FF}\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}]/', '', '/\\s+/', ' ', 'NFKC', '﨑', '崎', '/^@/',
+      '#find-form', '#find-status', '#find-actions', '#find-jump', '#timeline-filter', '.month', '.week', 'held', '.week-theme', '\n',
+      '.week:not([hidden])', '#timeline', 'is-filtered', '該当する開催回　', '回', '該当する回がありません', 'span', '[hidden]',
+      'a[href], button, input, select, [tabindex]', 'input', 'submit', '[data-clear]', 'click', 'a[href^="#"]', 'hashchange', 'pageshow',
+      '.closing', 'closing--fall', 'is-falling',
     ],
   };
 }

@@ -4,12 +4,12 @@
  *   npm run verify:yearly:builds
  *
  * 一時フォルダーの写しの中だけで行い、手元のファイルと dist/ には触らない。
- * 仮の記事や仮の数字を使うので、公開時には動かさない。2分ほどかかる。
+ * 仮の記事や仮の数字を使うので、公開時には動かさない。10分ほどかかる。
  * 週を足す・テーマを変える試験は、いまのデータではなく12月24日版の控えから作る。52週目を取り込んだあとも、同じ試験が動くように。
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { closeSync, cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -104,11 +104,40 @@ const held52 = (theme) => week52({
 const withoutArticle = FIXTURE.weeks.find(({ date }) => date === '2026-02-18');
 const NEW_ICON = 'https://pbs.twimg.com/profile_images/2099999999999999999/new_200x200.jpg';
 const hide = (...handles) => replace(SETTINGS, /hiddenHandles: string\[\] = \[[^\]]*\]/, `hiddenHandles: string[] = ${JSON.stringify(handles)}`);
+const JANUARY = 'src/content/digests/2026-01-28.md';
+const BASE = 'src/layouts/Base.astro';
 const NUMBERS = '<dl class="numbers">';
 /** 採用していない短いセリフ。 */
 const UNUSED = 'なんかきつそうですよね。';
 
+/** [名前, 変更, ビルドのあとに確かめること] */
 const passes = [
+  ['一言を採用した記事の先頭に、空行を足す', () => write(JANUARY, `\n${read(JANUARY)}`)],
+  ['一言を採用した記事の改行を、CRLF にする', () => write(JANUARY, read(JANUARY).replaceAll('\n', '\r\n'))],
+  ['一言を採用した記事の、引用より前に補足を足す', () => replace(JANUARY, /\n---\n/, '\n---\n\n:::aside\nあとから足した補足です。\n:::\n')],
+  ['一言を採用した記事のハンドルを、大文字まじりの @ 付きに直す', () => replace(JANUARY, 'handle: iwsk_designer', 'handle: "@Iwsk_Designer"')],
+  ['一言を採用した記事に slug を付けて、URL を変える', () => replace(JANUARY, /^---\n/, '---\nslug: january-talk\n'), () => {
+    assert.ok(existsSync(join(root, 'dist/digests/january-talk/index.html')) && !existsSync(join(root, 'dist/digests/2026-01-28')));
+    assert.equal(read('dist/2026/index.html').match(/\/digests\/january-talk\//g).length, read('dist/2026/index.html').match(/january-talk/g).length);
+    assert.ok(!read('dist/2026/index.html').includes('/digests/2026-01-28'));
+  }],
+  ['共通のフッターの文を直し、コメントと共有のリンクを足す', () => replace(BASE, '</footer>', '<p>お問い合わせは、Xのダイレクトメッセージへ。</p><!-- memo --><a href={`https://x.com/intent/post?url=${encodeURIComponent(canonical.href)}`}>共有</a></footer>'), (log) => {
+    assert.match(log, /確認: 共通の部分に、控えに無い文があります「お問い合わせは/);
+  }],
+  ['全ページ共通の JS に、1日を表す数字と、文を出す処理がある', () => {
+    write('public/common.js', "const DAY=86400000;window.toast='リンクをコピーしました'");
+    replace(BASE, '</body>', '<script is:inline src="/common.js"></script></body>');
+  }],
+  ['全ページ共通の JS が、記事の検索索引を読み、特設と同じ部品も使う', () => {
+    write('public/search-index.json', JSON.stringify(readdirSync(join(root, 'src/content/digests')).map((name) => read(`src/content/digests/${name}`))));
+    write('src/lib/site-search.ts', "import { normalizeQuery } from './yearly-search.ts';\nObject.assign(window, { find: (text: string) => fetch('/search-index.json').then(() => normalizeQuery(text)) });\n");
+    replace(BASE, '</body>', "<script>import '../lib/site-search.ts';</script></body>");
+  }],
+  ['52週目のテーマに、記号と引用符がある', () => held52('A&B <i>"x"</i> \'y\' :::line **z** とは？')],
+  ['52週目のテーマに、集計の元データにある語がある', () => held52('periscope.tv のデザインを覚えている？ user_id: とは')],
+  ['52週目のテーマに、端末によって化ける字がある', () => held52('\u{F8FF} のデザインとは？')],
+  ['外す設定の方の名前が、52週目のテーマにある', () => { held52('ボッコちゃんに聞く、今年のデザイン'); hide('T_aoironoall'); }],
+  ['登壇者の全員を外す設定にする', () => hide(...FIXTURE.people.map((person) => person.handle))],
   ['2027年の記事を足す', () => article('2027-01-06')],
   ['2025年の記事を足す', () => article('2025-12-24')],
   ['2027年の記事に、@ と空白の付いたハンドルと、新しい写真がある', () => article('2027-01-06', { speakers: speaker('岩﨑勝利', ' @iwsk_designer ', NEW_ICON) })],
@@ -132,6 +161,22 @@ const passes = [
   ['トップの案内の期限が過ぎる', () => replace(SETTINGS, /noticeUntil = '[^']+'/, "noticeUntil = '2026-01-31'")],
 ];
 const stops = [
+  ['未採用の短いセリフを、共通のフッターに直接書く', /共通の部分: 記事のセリフ/, () => replace(BASE, '</footer>', `<p>${UNUSED}</p></footer>`)],
+  ['未採用の短いセリフを、共通の JS から数字の見出しに足す', /共通の部分: 記事のセリフ/, () => {
+    write('public/common.js', `document.querySelector('#numbers-title')?.append('${UNUSED}')`);
+    replace(BASE, '</body>', '<script is:inline src="/common.js"></script></body>');
+  }],
+  ['特設の JS から、英数字だけの文を見出しに足す', /控えに無い文字です.*「Off the record」/, () => replace(PAGE, 'const total = status.textContent!;', "const total = status.textContent!; document.querySelector('#numbers-title')!.append('Off the record');")],
+  ['特設の JS が読む拡張子のないファイルに、19桁の ID を置く', /speaker-notes: 長い数字/, () => {
+    write('public/speaker-notes', '1234567890123456789');
+    replace(PAGE, 'const total = status.textContent!;', "const total = status.textContent!; fetch('/speaker-notes');");
+  }],
+  ['AI注記の全文を、閉じた折りたたみに入れる', /要素 details/, () => {
+    replace(PAGE, '<span class="ai-notice-label">AI要約</span>', '<details><summary>AI要約</summary>');
+    replace(PAGE, '{aiNotice}</span>\n', '{aiNotice}</span></details>\n');
+  }],
+  ['共有画像のフッターを、未採用のセリフにする', /共通の部分: 記事のセリフ/, () => replace('src/pages/2026/og.png.ts', 'footer: siteName', `footer: '${UNUSED}'`)],
+  ['共有画像のフッターを、控えと違う文にする', /共有画像: 画像の文字/, () => replace('src/pages/2026/og.png.ts', 'footer: siteName', "footer: 'ダイジェスト'")],
   ['未採用の短いセリフを、</Base> の直後に書く', /文書の外: P/, () => replace(PAGE, /\n<\/Base>\n/, `\n</Base>\n<p>${UNUSED}</p>\n`)],
   ['未採用の短いセリフを、数字の見出しの前に直接書く', /地の文 #numbers/, () => replace(PAGE, '<h2 id="numbers-title">', `<p>${UNUSED}</p><h2 id="numbers-title">`)],
   ['未採用の短いセリフを、属性に直接書く', /属性 title/, () => replace(PAGE, 'id="find-form"', `id="find-form" title="${UNUSED}"`)],
@@ -161,11 +206,12 @@ try {
   mkdirSync(join(root, 'node_modules'));
   for (const name of readdirSync('node_modules')) if (!name.startsWith('.')) symlinkSync(resolve('node_modules', name), join(root, 'node_modules', name));
   symlinkSync(resolve('node_modules/.bin'), join(root, 'node_modules/.bin'));
-  for (const [name, edit] of passes) {
+  for (const [name, edit, check] of passes) {
     reset();
     edit();
     const build = npm('run', 'build');
     assert.ok(build.ok, `${name}: ビルドが止まりました\n${build.log.slice(-1500)}`);
+    check?.(build.log);
     const mutations = npm('run', 'verify:yearly:mutations');
     assert.ok(mutations.ok, `${name}: 改変試験が動きません\n${mutations.log.slice(-1500)}`);
     console.log(`通過: ${name}（${mutations.log.match(/改変例 \d+件/)?.[0] ?? '改変例の件数は不明'}を検出）`);

@@ -136,12 +136,14 @@ for (const week of held) {
   assert.equal(title.replace(/（再開）$/, ''), week.theme, `${week.date}: テーマ`);
 }
 
+/** X のハンドルは大文字と小文字を区別しない。照合のときだけそろえ、表記は元のまま載せる。 */
+const same = (handle) => handle?.toLowerCase();
 const articleHandles = new Set(
-  articles.flatMap((item) => item.speakers).filter((s) => s.icon).map((s) => s.handle),
+  articles.flatMap((item) => item.speakers).filter((s) => s.icon).map((s) => same(s.handle)),
 );
 const icons = new Map();
 for (const user of rooms.flatMap((room) => [...(room.participants?.admins ?? []), ...(room.participants?.speakers ?? [])])) {
-  if (user.avatar_url) icons.set(user.twitter_screen_name, { url: user.avatar_url, id: user.user_results?.rest_id });
+  if (user.avatar_url) icons.set(same(user.twitter_screen_name), { url: user.avatar_url, id: user.user_results?.rest_id });
 }
 
 const people = appearances.map((row) => {
@@ -154,7 +156,7 @@ const people = appearances.map((row) => {
   for (const date of dates) {
     const session = sessions.find((item) => item['日付'] === date);
     assert.ok(session?.['回番号'], `${handle}: ${date} は開催日ではありません`);
-    assert.ok(session['登壇者'].includes(`(@${handle})`), `${handle}: ${date} の登壇者にいません`);
+    assert.ok(same(session['登壇者']).includes(same(`(@${handle})`)), `${handle}: ${date} の登壇者にいません`);
   }
   const roles = row['役割の内訳'].split('、').map((item) => {
     const [, role, n] = item.match(/^(\D+)(\d+)$/);
@@ -162,8 +164,8 @@ const people = appearances.map((row) => {
   });
   assert.equal(roles.reduce((sum, role) => sum + role.count, 0), count, `${handle}: 役割の内訳`);
   const person = { name: row['名前'], handle, count, roles, dates };
-  if (!articleHandles.has(handle)) {
-    const icon = icons.get(handle);
+  if (!articleHandles.has(same(handle))) {
+    const icon = icons.get(same(handle));
     assert.ok(icon, `${handle}: raw/ にアイコンがありません`);
     assert.equal(icon.id, row.user_id, `${handle}: アイコンの持ち主が違います`);
     assert.match(icon.url, /^https:\/\/pbs\.twimg\.com\/profile_images\/.+_normal\.\w+$/);
@@ -186,8 +188,8 @@ for (const article of articles) {
   assert.equal(article.title, week.theme, `${article.id}: テーマ`);
   assert.equal(article.spaceUrl, week.url, `${article.id}: スペースURL`);
   assert.deepEqual(
-    article.speakers.map((speaker) => speaker.handle).sort(),
-    people.filter((person) => person.dates.includes(article.date)).map((person) => person.handle).sort(),
+    article.speakers.map((speaker) => same(speaker.handle)).sort(),
+    people.filter((person) => person.dates.includes(article.date)).map((person) => same(person.handle)).sort(),
     `${article.id}: 登壇者`,
   );
   matched += 1;

@@ -16,8 +16,10 @@
     "postbuild": "npm run verify:meta && npm run verify:yearly",
     "yearly:data": "node --experimental-strip-types scripts/build-yearly.mjs",
     "verify:yearly": "node --experimental-strip-types scripts/verify-yearly.mjs",
+    "yearly:spoken": "node --experimental-strip-types scripts/yearly-spoken.mjs",
     "verify:yearly:mutations": "node --experimental-strip-types scripts/verify-yearly-mutations.mjs",
-    "verify:yearly:builds": "node scripts/verify-yearly-builds.mjs"
+    "verify:yearly:builds": "node scripts/verify-yearly-builds.mjs",
+    "verify:yearly:browser": "node scripts/verify-yearly-browser.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",

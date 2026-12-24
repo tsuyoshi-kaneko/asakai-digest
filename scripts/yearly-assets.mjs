@@ -1,41 +1,46 @@
 /**
- * ページが読み込むテキストのファイル（JS・CSS・SVG・manifest など）を、参照をたどって集める。
- * ファイル名の字面ではなく、参照を URL として解決し、dist/ にあるかどうかで見る。
+ * dist/ のうち、ページ（HTML）でないテキストのファイルを全部集め、特設との関係で分ける。
+ *   own    特設だけが読むものと、特設のフォルダーに置かれたもの
+ *   shared 年一覧も読む、サイト共通のもの
+ *   other  どちらからの参照も見つからないもの
+ * 拡張子では選ばない。画像などは、中身がテキストかどうかで外す。
  */
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { DOMParser } from 'linkedom';
 
-const BINARY = /\.(?:png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|mp[34]|webm|pdf|zip)$/i;
-const NAME = /[\w./@-]+\.\w+/g;
-
-/** あ、\u{3042}、CSS の \3042 と、\/ を文字に戻す。 */
+/** \u3042、\u{3042}、\x41、CSS の \3042 と、\/ を文字に戻す。 */
 export const decodeEscapes = (code) => code
+  .replace(/\\x([0-9a-f]{2})/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
   .replace(/\\(?:u\{?)?([0-9a-f]{4,6})\}?/gi, (raw, hex) => (parseInt(hex, 16) <= 0x10FFFF ? String.fromCodePoint(parseInt(hex, 16)) : raw))
   .replaceAll('\\/', '/');
 
-/** コードの中で、ファイルを指していそうな文字。引用符と url( ) の中身は、空白を含んでいてもそのまま候補にする。 */
+/** 中身が UTF-8 のテキストなら文字、画像や書体などなら undefined。 */
+export function textOf(buffer) {
+  if (buffer.includes(0)) return undefined;
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buffer); } catch { return undefined; }
+}
+
+/** コードの中で、ファイルを指していそうな文字。引用符と url( ) の中身は、拡張子が無くても、空白を含んでいても候補にする。 */
 function referencesIn(code) {
-  const text = decodeEscapes(code);
+  const text = decodeEscapes(code).replace(/\$\{[^{}]*\}/g, '`');
   const quoted = [/["'`]/, '"', "'", '`'].flatMap((mark) => text.split(mark));
   const urls = [...text.matchAll(/url\(\s*["']?([^"')]+)/g)].map(([, url]) => url);
-  return [...quoted, ...urls, ...(text.match(NAME) ?? [])].filter((item) => item.length <= 300 && item.includes('.') && !item.includes('\n'));
+  return [...quoted, ...urls, ...(text.match(/[\w./@-]+\.\w+/g) ?? [])].filter((item) => item && item.length <= 300 && !item.includes('\n'));
 }
 
 function referencesInHtml(html) {
   const document = new DOMParser().parseFromString(html, 'text/html');
   return [...document.querySelectorAll('*')].flatMap((element) => [
-    // <a> の行き先は読み込まれない。
-    ...[...element.attributes].filter(({ name }) => !(element.nodeName === 'A' && name === 'href')).flatMap(({ name, value }) =>
+    ...[...element.attributes].flatMap(({ name, value }) =>
       (name === 'srcset' || name === 'imagesrcset' ? value.split(',').map((item) => item.trim().split(/\s+/)[0]) : [value, ...referencesIn(value)])),
     ...(element.nodeName === 'SCRIPT' || element.nodeName === 'STYLE' ? referencesIn(element.textContent) : []),
   ]);
 }
 
-/** route のページから、読み込みをたどって着くファイル。 */
-function reachable(dist, base, route) {
-  const page = join(dist, route, 'index.html');
-  const html = readFileSync(page, 'utf8');
+/** route のページから、参照をたどって着くファイルの名前。参照は URL として解決し、files にあるかどうかで見る。 */
+function reachable(files, dist, base, route) {
+  const html = readFileSync(join(dist, route, 'index.html'), 'utf8');
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   const origin = canonical ? new URL(canonical).origin : 'https://site.invalid';
   const pageUrl = `${origin}${base}/${route}/`;
@@ -49,10 +54,10 @@ function reachable(dist, base, route) {
         let path;
         try { path = decodeURIComponent(url.pathname); } catch { continue; }
         for (const local of new Set([path, path.startsWith(`${base}/`) ? path.slice(base.length) : path])) {
-          const target = join(dist, local);
-          if (found.has(target) || target === page || target.includes('\0') || BINARY.test(target) || !existsSync(target) || !statSync(target).isFile()) continue;
-          found.add(target);
-          visit(referencesIn(readFileSync(target, 'utf8')), url.href);
+          const name = local.slice(1);
+          if (found.has(name) || !files.has(name)) continue;
+          found.add(name);
+          visit(referencesIn(files.get(name)), url.href);
         }
       }
     }
@@ -61,12 +66,14 @@ function reachable(dist, base, route) {
   return found;
 }
 
-/** 特設が読むファイルと、特設のフォルダーに置かれたファイル。shared は、年一覧も読む共通のもの。 */
 export function yearlyAssets(dist, base, year = '2026') {
-  const shared = reachable(dist, base, `years/${year}`);
-  const beside = readdirSync(join(dist, year), { recursive: true })
-    .map((name) => join(dist, year, name))
-    .filter((file) => statSync(file).isFile() && !BINARY.test(file) && file !== join(dist, year, 'index.html'));
-  return [...new Set([...reachable(dist, base, year), ...beside])]
-    .map((file) => ({ name: relative(dist, file), text: readFileSync(file, 'utf8'), shared: shared.has(file) }));
+  const files = new Map(readdirSync(dist, { recursive: true })
+    .filter((name) => !name.endsWith('.html') && statSync(join(dist, name)).isFile())
+    .map((name) => [name.split(sep).join('/'), textOf(readFileSync(join(dist, name)))])
+    .filter(([, text]) => text !== undefined));
+  const shared = reachable(files, dist, base, `years/${year}`);
+  const own = reachable(files, dist, base, year);
+  return [...files].map(([name, text]) => ({
+    name, text, scope: shared.has(name) ? 'shared' : own.has(name) || name.startsWith(`${year}/`) ? 'own' : 'other',
+  }));
 }

@@ -8,8 +8,10 @@
  */
 import assert from 'node:assert/strict';
 import { DOMParser } from 'linkedom';
-import { noticeIsOpen, visiblePeople } from '../src/lib/yearly.ts';
-import { loadInputs, verifyYearly } from './verify-yearly.mjs';
+import { renderCard } from '../src/lib/og.ts';
+import { noticeIsOpen, summarizeYear, visiblePeople } from '../src/lib/yearly.ts';
+import { loadInputs, verifyCard, verifyYearly } from './verify-yearly.mjs';
+import { pageCopy } from './yearly-copy.mjs';
 
 const inputs = loadInputs();
 /** 選んだ要素を書き換えた HTML。要素が無ければ undefined。 */
@@ -30,7 +32,15 @@ const append = (selector, value) => change(selector, (element, document) => {
 /** 数字や年は、いま載っている値を読んで、違う値に変える。取り直しても試験が古くならない。 */
 const lastYear = (element) => { element.textContent = element.textContent.replace(/\d{4}(?=年)/, (year) => Number(year) - 1); };
 const script = (source) => ({ html: inputs.html.replace('</body>', () => `<script>${source}</script></body>`) });
-const asset = (source, { name = '_astro/extra.js', shared = false } = {}) => ({ assets: [...inputs.assets, { name, text: source, shared }] });
+const asset = (source, { name = '_astro/extra.js', scope = 'own' } = {}) => ({ assets: [...inputs.assets, { name, text: source, scope }] });
+/** 全ページ共通の部分を書き換えた HTML（特設と年一覧の両方を、同じように直したもの）。 */
+const shared = (edit) => {
+  const pages = ['html', 'yearHtml'].map((key) => [key, edit(inputs[key])]);
+  for (const [key, html] of pages) assert.notEqual(html, inputs[key], '共通の部分が書き換わっていません');
+  return Object.fromEntries(pages);
+};
+const footer = (html) => shared((page) => page.replace('</footer>', () => `${html}</footer>`));
+const sharedScript = (source) => shared((page) => page.replace('</body>', () => `<script>${source}</script></body>`));
 const insert = (selector, html) => change(selector, (element) => element.insertAdjacentHTML('beforeend', html));
 
 /** 混ぜる短いセリフ。実際の記事にあった文だが、試験は記事に頼らない（記事をあとで校正しても動くように、ここに固定する）。 */
@@ -74,7 +84,11 @@ const cases = [
   ['8桁の ID を名簿の属性に混ぜる', /HTML: 長い数字/, attribute('.people > li', 'data-id', '12345678')],
   ['19桁の ID を script に混ぜる', /HTML: 長い数字/, script('const u="1234567890123456789"')],
   ['19桁の ID を外部の JS に混ぜる', /extra\.js: 長い数字/, asset('const u="1234567890123456789"')],
-  ['19桁の ID を共通の JS に混ぜる', /common\.js: 長い数字/, asset('const u="1234567890123456789"', { name: 'common.js', shared: true })],
+  ['19桁の ID を共通の JS に混ぜる', /common\.js: 長い数字/, asset('const u="1234567890123456789"', { name: 'common.js', scope: 'shared' })],
+  ['19桁の ID を、拡張子のないファイルに置く', /speaker-notes: 長い数字/, asset('1234567890123456789', { name: 'speaker-notes' })],
+  ['古い形の user ID を、共通の JS に名前付きで置く', /common\.js: 長い数字/, asset('const u={user_id:"12345678"}', { name: 'common.js', scope: 'shared' })],
+  ['集計の元データを、共通の JS に混ぜる', /common\.js: 集計の元データ/, asset('const u={"twitter_screen_name":"someone"}', { name: 'common.js', scope: 'shared' })],
+  ['記事の原文を、特設の JS に混ぜる', /extra\.js: 集計の元データか記事の原文/, asset('const a=":::line A"')],
   ['19桁の ID を小数の形で外部の JS に混ぜる', /extra\.js: 長い数字/, asset('const u=0.1234567890123456789')],
   ['未採用の短いセリフを </html> の後に置く', /文書の外: P/, { html: inputs.html.replace('</html>', () => `</html><p>${UNUSED}</p>`) }],
   ['未採用の短いセリフを、要素なしで </html> の後に置く', /文書の外: #text/, { html: inputs.html.replace('</html>', () => `</html>${UNUSED}`) }],
@@ -89,7 +103,7 @@ const cases = [
   ['画像を置く', /要素 IMG/, insert('#numbers', '<img src="/og.png">')],
   ['照合していない写真を足す', /照合していない写真/, insert('.people', '<span class="y-avatar-image" style="background-image:url(/og.png)"></span>')],
   ['ヘッダーに iframe を置く', /本文の外/, insert('.site-header', '<iframe src="/digests/2026-03-11/"></iframe>')],
-  ['検索の候補をすべて消す', /属性 value（#find-people option）/, change('#find-people', (list) => list.replaceChildren())],
+  ['検索の候補をすべて消す', /属性 value（#find-people option）/, change('#find-people option', (option) => option.parentElement.replaceChildren())],
   ['検索の候補を1件消す', /属性 value（#find-people option）/, change('#find-people option', (option) => option.remove())],
   ['検索の候補の表示を足す', /属性 label/, attribute('#find-people option', 'label', 'Off the record')],
   ['AI注記を hidden にする', /属性 hidden/, attribute('#ai-note', 'hidden', '')],
@@ -120,17 +134,31 @@ const cases = [
     intro.textContent = `${intro.textContent.replace(/ホストは.*$/, '')}ホストは別の人（@someone_else）。`;
   })],
   ['出た日を1つ減らす', /登壇者 .*文字/, change('.people details li', (item) => item.remove())],
-  ['外す設定にした方が、ページに残っている', /./, { hidden: [...inputs.hidden, shown[0].handle] }],
+  ['外す設定にした方が、ページに残っている', /./, shown.length > 0 ? { hidden: [...inputs.hidden, shown[0].handle] } : undefined],
+  ['未採用のセリフを、全ページ共通のフッターに書く', /共通の部分: 記事のセリフ/, footer(`<p>お知らせ：${UNUSED}</p>`)],
+  ['未採用のセリフを、要素で分けて共通のフッターに書く', /共通の部分: 記事のセリフ/, footer('<p><b>なんかきつ</b>そうですよね。</p>')],
+  ['未採用のセリフを、共通のフッターの読み上げ名に書く', /共通の部分: 記事のセリフ/, footer(`<i aria-label="${UNUSED}"></i>`)],
+  ['共通の JS から、未採用のセリフを数字の見出しに足す', /共通の部分: 記事のセリフ/, sharedScript(`document.querySelector('#numbers-title')?.append('${UNUSED}')`)],
+  ['共通の外部の JS から、未採用のセリフを文字コードで足す', /共通の部分: 記事のセリフ/, asset(`document.body.append("${[...UNUSED].map((c) => `\\u${c.charCodeAt(0).toString(16)}`).join('')}")`, { name: 'common.js', scope: 'shared' })],
+  ['未採用のセリフを、共通のスタイルに書く', /共通の部分: 記事のセリフ/, asset(`.site-footer::after{content:"${UNUSED}"}`, { name: 'common.css', scope: 'shared' })],
+  ['未採用のセリフを、共有画像を作るコードに書く', /共通の部分: 記事のセリフ/, { cardSource: `${inputs.cardSource}\nconst memo = '${UNUSED}';` }],
+  ['特設の JS から、英数字だけの文を見出しに足す', /控えに無い文字です.*「Off the record」/, script("document.querySelector('#timeline').append('Off the record')")],
+  ['特設の JS で、文字を番号から組み立てる', /控えに無い文字です.*「fromCharCode\(\)」/, script('document.body.append(String.fromCharCode(79,102,102))')],
+  ['AI注記の中身を、閉じた折りたたみに入れる', /決めた場所の外|AI注記の見た目/, change('#ai-note', (note) => { note.innerHTML = `<details><summary>AI要約</summary>${note.innerHTML}</details>`; })],
+  ['AI注記を、JS の無いときだけの表示に入れる', /決めた場所の外/, change('#ai-note', (note) => { note.innerHTML = `<noscript>${note.innerHTML}</noscript>`; })],
+  ['AI注記を、入れ子のスタイルで隠す', /隠すスタイル/, asset('.yearly{color:red;& .ai-notice{color:red;visibility:hidden}}', { name: '_astro/extra.css' })],
+  ['一年の数字を、閉じた折りたたみに入れる', /決めた場所の外/, change('#numbers', (section) => { section.innerHTML = section.innerHTML.replace('<dl class="numbers">', '<details><dl class="numbers">').replace('</dl>', '</dl></details>'); })],
   ['トップの案内の有無が、期限と合わない', /トップの案内の期限/, { noticeUntil: noticeIsOpen(inputs.noticeUntil) ? '2000-01-31' : '2999-01-31' }],
 ];
 
 // 書き換えの道具を通しただけなら、検査は通る（落ちるのが道具のせいでないことの確認）。
 const untouched = change('body', () => {});
 verifyYearly({ ...inputs, ...untouched });
+await verifyCard(inputs);
 
 // 記事が増えても、特設が変わらなければ通る。特設の地の文・名前・テーマと同じことばを書いた記事でも。
 const everyWord = [
-  shown[0].name, '今年もありがとうございました。', '一年の数字', adoptedLine,
+  'かねこつよし', '今年もありがとうございました。', '一年の数字', adoptedLine,
   ...inputs.data.weeks.map((week) => week.theme).filter(Boolean),
 ].map((words) => `:::line 新しい人\n${words}\n:::`).join('\n\n');
 for (const date of ['2022-08-03', '2027-01-06', '2028-01-05']) {
@@ -138,12 +166,39 @@ for (const date of ['2022-08-03', '2027-01-06', '2028-01-05']) {
   console.log(`通過: ${date} の記事を足す`);
 }
 
-// 長い数字でも、ID でないものでは止まらない。
-for (const [name, asset] of [
-  ['小数・色・整数の上限のある共通のファイル', { name: 'common.css', text: 'a{line-height:1.23456789;opacity:.12345678;color:#12345678}/*2147483647*/', shared: true }],
+// 正当な直し。通ること、確かめてほしいものは知らせることの両方を見る。warns が undefined なら、何も知らせない。
+const ICON = 'https://pbs.twimg.com/profile_images/1999999999999999999/x_200x200.jpg';
+const common = (text, name = 'common.js') => asset(text, { name, scope: 'shared' });
+for (const [name, changed, warns] of [
+  ['小数・色・整数の上限のある共通のファイル', common('a{line-height:1.23456789;opacity:.12345678;color:#12345678}/*2147483647*/', 'common.css')],
+  ['1日や1週間を表す数字のある共通の JS', common('const DAY=86400000,WEEK=604800000,SEED=1103515245,MASK=0xffffffff,F=14695981039346656037n')],
+  ['計測の番号や16進の印のある共通の JS', common('f("init","123456789012345");t="1234567890abcdef1234567890123456";g({user_id:u.id});h={hjid:1234567}')],
+  ['投稿へのリンクと、記事と同じ写真のある共通の JS', common(`const a="https://x.com/someone/status/1234567890123456789",b="${ICON}"`)],
+  ['記事の番号と同じ数字のある共通の JS', { ...common('const id="1888888888888888888"'), articles: [...inputs.articles, { id: 'x', date: '2027-01-06', body: '1888888888888888888', speakers: [] }] }],
+  ['どこからも読まれていないファイルの、19桁の数字', asset('{"id":"1234567890123456789"}', { name: 'data.json', scope: 'other' }), /data\.json: 長い数字/],
+  ['共通のフッターの文を直す', footer('<p>お問い合わせは、Xのダイレクトメッセージへ。</p>'), /お問い合わせは/],
+  ['共通のフッターの文を、短いものに替える', shared((page) => page.replace(/(<footer[\s\S]*<p>)[^<]*(<\/p>)/, (_, before, after) => `${before}音声はXで聴けます。${after}`)), /音声はXで聴けます/],
+  ['共通の JS から、文を出す', sharedScript("window.toast='リンクをコピーしました'"), /リンクをコピーしました/],
+  ['共通の JS に、記事の検索索引が入っている', common(`const index=${JSON.stringify(inputs.articles)}`), /common\.js: 記事のセリフがいくつも入っています/],
+  ['共通の部分に、コメントと動画を置く', footer('<!-- memo --><iframe src="https://www.youtube.com/embed/x"></iframe>'), /IFRAME/],
+  ['共通のヘッダーに、いまいる場所の印を付ける', { yearHtml: inputs.yearHtml.replace('class="brand"', 'class="brand is-here" aria-current="page"') }],
+  ['共通のフッターに、そのページを共有するリンクを置く', shared((page) => page.replace('</footer>', () => `<a href="https://x.com/intent/post?url=${encodeURIComponent(page.match(/rel="canonical" href="([^"]+)"/)[1])}">#インハウスデザイナー朝会</a></footer>`))],
+  ['印刷のときと、表示の始まりの一瞬だけ隠すスタイル', common('@media print{.ai-notice{display:none}}@starting-style{main{opacity:0}}@keyframes a{0%{opacity:0}}', 'common.css')],
 ]) {
-  verifyYearly({ ...inputs, assets: [...inputs.assets, asset] });
+  const { warnings } = verifyYearly({ ...inputs, ...changed });
+  const before = verifyYearly(inputs).warnings;
+  const added = warnings.filter((warning) => !before.includes(warning));
+  if (warns) assert.ok(warnings.some((warning) => warns.test(warning)), `${name}: 知らせていません\n${warnings.join('\n')}`);
+  else assert.deepEqual(added, [], `${name}: 知らせなくてよいことを知らせました`);
   console.log(`通過: ${name}`);
+}
+
+// 共有画像に焼き込む文。1か所でも違えば見つける。
+const { card } = pageCopy({ data: inputs.data, year: summarizeYear(inputs.data), people: [], base: '', quoted: [] });
+for (const [key, words] of [['title', '2025年の振り返り'], ['dateline', card.dateline.replace(/\d+回$/, '999回')], ['footer', UNUSED], ['footer', `${card.footer}。`]]) {
+  const image = Buffer.from(await (await renderCard({ ...card, [key]: words })).arrayBuffer());
+  await assert.rejects(verifyCard(inputs, image), /共有画像/, `共有画像の ${key} の違いを見つけられません`);
+  console.log(`検出: 共有画像の ${key} を「${words}」にする`);
 }
 
 let tried = 0;
