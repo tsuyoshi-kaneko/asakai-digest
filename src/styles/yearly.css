@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------
    特設ページ /2026/。global.css の変数だけで組む。
-   祝いの色は、題字・月の見出し・開催の印・締めの帯の4か所に絞る。
+   祝いの色は、題字・開催の印・ランキングの1位・月の見出し・締めの帯の5か所に絞る。
    ------------------------------------------------------------------ */
 body:has(.yearly) {
   overflow-x: clip; /* 締めの帯だけが画面幅いっぱいに出る */
@@ -314,6 +314,275 @@ body:has(.yearly) {
   font-size: var(--fs-note);
   color: var(--muted);
 }
+
+/* ---- ランキング ----
+   このページの主役。1位だけを朱の面にし、2・3位、4位からと、順に静かにする。 */
+.ranking h2 {
+  font-size: var(--fs-h1);
+}
+
+.ranking .y-note {
+  margin-top: var(--s-2);
+}
+
+.rank-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: var(--s-6);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+}
+
+.rank-tabs button {
+  min-width: 0;
+  min-height: 56px;
+  padding: var(--s-2) var(--s-1);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.rank-tabs button + button {
+  border-left: 1px solid var(--accent);
+}
+
+.rank-tabs span {
+  display: inline-block;
+}
+
+.rank-tabs button:hover {
+  background: var(--accent-wash);
+}
+
+.rank-tabs [aria-selected="true"],
+.rank-tabs [aria-selected="true"]:hover {
+  background: var(--accent);
+  color: var(--paper);
+  font-weight: 500;
+}
+
+/* 色を置き換える表示でも、選んだタブが分かるように。 */
+@media (forced-colors: active) {
+  .rank-tabs [aria-selected="true"] {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.3em;
+  }
+}
+
+.rank-panels {
+  margin-top: var(--s-4);
+}
+
+.ranking:not(.is-tabbed) .rank-panels > section + section {
+  margin-top: var(--s-8);
+}
+
+.rank-panels h3 {
+  margin: var(--s-6) 0 var(--s-4);
+  font-size: var(--fs-quote);
+  font-weight: 500;
+}
+
+/* タブが動くときは、同じ名前がタブに見えている。見出しは読み上げにだけ残す。 */
+.is-tabbed .rank-panels h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.rank-panels ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rank-panels li {
+  border-bottom: var(--rule);
+}
+
+.rank-panels a {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) auto;
+  column-gap: var(--s-4);
+  align-items: center;
+  padding: var(--s-4) 0;
+  text-decoration: none;
+}
+
+.rank-no,
+.rank-value {
+  font-family: var(--serif);
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  text-autospace: no-autospace; /* 大きな数字と単位の間は small の余白で決める */
+  white-space: nowrap;
+}
+
+.rank-no {
+  grid-row: 1 / 4;
+  font-size: var(--fs-title);
+}
+
+.rank-no small {
+  margin-left: 0.15em;
+}
+
+.rank-when,
+.rank-go {
+  grid-column: 2;
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-body);
+  color: var(--muted);
+}
+
+.rank-theme {
+  grid-column: 2;
+  font-family: var(--serif);
+  font-size: var(--fs-body);
+  font-feature-settings: "palt" 1;
+  line-height: 1.5;
+  line-break: strict;
+  word-break: auto-phrase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.rank-value {
+  grid-column: 3;
+  grid-row: 1 / 4;
+  font-size: var(--fs-title);
+  text-align: right;
+}
+
+.rank-value small {
+  margin-inline: 0.15em;
+}
+
+.rank-value small:last-child {
+  margin-inline-end: 0;
+}
+
+.is-upper .rank-no {
+  color: var(--accent);
+}
+
+.is-upper .rank-no,
+.is-upper .rank-value {
+  font-size: var(--fs-display);
+}
+
+.is-upper .rank-theme {
+  font-size: var(--fs-title);
+  font-weight: 500;
+  line-height: var(--lh-head);
+}
+
+.rank-panels .is-first {
+  border: 0;
+}
+
+.is-first a {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--s-6);
+  padding: var(--s-6);
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.is-first a,
+.is-first a:hover,
+.is-first a > span {
+  color: var(--paper);
+}
+
+.is-first a > span {
+  grid-column: 1;
+}
+
+.is-first .rank-no {
+  grid-row: auto;
+  margin-bottom: var(--s-5);
+  font-size: var(--fs-hero);
+}
+
+.is-first .rank-when,
+.is-first .rank-go {
+  font-size: var(--fs-note);
+}
+
+.is-first .rank-theme {
+  margin: var(--s-1) 0 var(--s-3);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: var(--lh-head);
+}
+
+.is-first a > .rank-value {
+  grid-column: 2;
+  grid-row: 2 / 5;
+  align-self: end;
+  font-size: clamp(5rem, 3.5rem + 5vw, 7.5rem);
+}
+
+.is-first small {
+  font-size: var(--fs-quote);
+}
+
+.rank-panels a:hover .rank-theme,
+.rank-go {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+/* 紙片は「1位」の右の、文字の無いところだけ。動かさない。 */
+.is-first a > .rank-confetti {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 55%;
+  height: 88px;
+  overflow: hidden;
+}
+
+.rank-confetti i {
+  position: absolute;
+  width: 10px;
+  height: 14px;
+  background: var(--paper);
+}
+
+.rank-confetti i:nth-child(3n + 2) {
+  width: 14px;
+  height: 7px;
+  background: var(--accent-wash);
+  opacity: 0.6;
+}
+
+.rank-confetti i:nth-child(3n) {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--paper);
+  background: none;
+}
+
+.rank-confetti i:nth-child(1) { left: 4%; top: 52%; rotate: -18deg; }
+.rank-confetti i:nth-child(2) { left: 17%; top: 22%; rotate: 32deg; }
+.rank-confetti i:nth-child(3) { left: 31%; top: 62%; rotate: 64deg; }
+.rank-confetti i:nth-child(4) { left: 44%; top: 26%; rotate: -40deg; }
+.rank-confetti i:nth-child(5) { left: 57%; top: 66%; rotate: 14deg; }
+.rank-confetti i:nth-child(6) { left: 68%; top: 30%; rotate: 48deg; }
+.rank-confetti i:nth-child(7) { left: 80%; top: 58%; rotate: 24deg; }
+.rank-confetti i:nth-child(8) { left: 87%; top: 20%; rotate: -28deg; }
 
 /* ---- 一年の数字 ---- */
 .numbers {
@@ -801,77 +1070,6 @@ body:has(.yearly) {
   color: var(--muted);
 }
 
-/* ---- 上位の回 ---- */
-.rankings {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--s-6);
-  margin-top: var(--s-6);
-}
-
-.rankings h3 {
-  margin: 0;
-  padding-bottom: var(--s-3);
-  border-bottom: 1px solid var(--accent);
-  font-size: var(--fs-small);
-  font-weight: 500;
-}
-
-.rankings ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  counter-reset: rank;
-}
-
-.rankings li {
-  counter-increment: rank;
-}
-
-.rankings li + li {
-  border-top: var(--rule);
-}
-
-.rankings a {
-  display: grid;
-  grid-template-columns: 1.5em minmax(0, 1fr);
-  padding: var(--s-4) 0;
-  text-decoration: none;
-}
-
-.rankings a::before {
-  content: counter(rank);
-  grid-row: 1 / 4;
-  padding-top: 0.6em;
-  font-size: var(--fs-note);
-  color: var(--faint);
-}
-
-.rank-value {
-  font-family: var(--serif);
-  font-size: var(--fs-display);
-  line-height: var(--lh-display);
-  font-variant-numeric: lining-nums;
-}
-
-.rank-value small {
-  margin-inline: 0.15em;
-}
-
-.rank-when {
-  margin-top: var(--s-1);
-  font-size: var(--fs-meta);
-  color: var(--muted);
-}
-
-.rank-theme {
-  grid-column: 2;
-  font-family: var(--serif);
-  font-size: var(--fs-body);
-  line-height: 1.5;
-  word-break: auto-phrase;
-}
-
 /* ---- 締めの帯 ---- */
 .closing {
   --confetti: 112px;
@@ -1066,6 +1264,39 @@ body:has(.yearly) {
     height: 14px;
   }
 
+  .cover-toc {
+    column-gap: var(--s-4);
+  }
+
+  .rank-tabs button {
+    font-size: var(--fs-note);
+  }
+
+  .rank-tabs span {
+    display: block;
+  }
+
+  .rank-panels a {
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    column-gap: var(--s-3);
+  }
+
+  .is-upper .rank-theme {
+    font-size: var(--fs-quote);
+  }
+
+  .is-first a {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s-5);
+  }
+
+  .is-first a > .rank-value {
+    grid-column: 1;
+    grid-row: auto;
+    margin: var(--s-3) 0 var(--s-4);
+    text-align: left;
+  }
+
   .numbers {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: var(--s-4);
@@ -1096,8 +1327,7 @@ body:has(.yearly) {
     font-size: var(--fs-title);
   }
 
-  .people,
-  .rankings {
+  .people {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1124,10 +1354,35 @@ body:has(.yearly) {
   }
 }
 
+@media (max-width: 16em) {
+  .rank-panels li:not(.is-first) a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rank-panels li:not(.is-first) a > span {
+    grid-column: 1;
+    grid-row: auto;
+    text-align: left;
+  }
+}
+
 @media print {
   .find,
   .month-nav,
+  .rank-tabs,
   .confetti {
     display: none;
+  }
+
+  /* 紙では切り替えられないので、3つとも見出しつきで出す。 */
+  .yearly .rank-panels > section[hidden] {
+    display: block !important;
+  }
+
+  .is-tabbed .rank-panels h3 {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
   }
 }

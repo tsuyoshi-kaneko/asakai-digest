@@ -151,18 +151,21 @@ export function yearCopy(data: YearlyData, people: Person[]) {
     until,
     term: `${data.year}年${monthDay(data.period.from)}から${until}まで`,
     heldRange: `${monthDay(first.date)}・第${first.session}回から${monthDay(last.date)}・第${last.session}回まで`,
-    description: `水曜朝の${held.length}回を、テーマと、登壇した人と、記事のことばから振り返ります。`,
+    description: `水曜朝の${held.length}回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。`,
     intro: `毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。${host ? `ホストは${personLabel(host)}。` : ''}`,
     people: `ありがとうございました。${host ? 'ホストを含めて' : ''}${people.length}名。回数は、登壇者として記録された日の数です。`,
   };
 }
 
-/** 大きい順。同じ値なら早い回から。 */
-export function topWeeks(data: YearlyData, key: 'live' | 'replay' | 'participants', limit = 3) {
-  return data.weeks
-    .filter(isHeld)
-    .sort((a, b) => b[key] - a[key] || a.date.localeCompare(b.date))
-    .slice(0, limit);
+/**
+ * 大きい順の順位（競技順位）。同じ値は同じ順位で、中では早い回から。次の順位は、その回数ぶん飛ぶ。
+ * 件数ではなく順位で区切る。境目に同じ値が並んだら、片方だけ落とさず全部載せる。
+ */
+export function rankWeeks(data: YearlyData, key: 'live' | 'replay' | 'participants', lowest = 10) {
+  const sorted = data.weeks.filter(isHeld).sort((a, b) => b[key] - a[key] || a.date.localeCompare(b.date));
+  return sorted
+    .map((week) => ({ week, rank: sorted.findIndex((other) => other[key] === week[key]) + 1 }))
+    .filter(({ rank }) => rank <= lowest);
 }
 
 export function groupByMonth(weeks: Week[]): { month: number; weeks: Week[] }[] {

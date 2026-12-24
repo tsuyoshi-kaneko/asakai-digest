@@ -34,7 +34,7 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
 
   return {
     /** <head> に出る、このページだけの文。題名、画像の代替文、説明の順。 */
-    head: [title, `${title}（${until}まで）`, `水曜朝の${held.length}回を、テーマと、登壇した人と、記事のことばから振り返ります。`],
+    head: [title, `${title}（${until}まで）`, `水曜朝の${held.length}回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。`],
 
     /** 共有画像（/2026/og.png）に焼き込む文。 */
     card: {
@@ -53,17 +53,25 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
     ],
     frameElements: ['A', 'HEADER', 'DIV', 'NAV', 'MAIN', 'FOOTER', 'P'],
 
-    /** 区画の並びと、部品（一言、あいさつ、年表の行、名簿、上位の回）を除いて残る文字とリンク。 */
+    /** 区画の並びと、部品（一言、あいさつ、年表の行、名簿、ランキングの行）を除いて残る文字とリンク。 */
     regions: [
       ['.cover', [
         term, siteName, `${data.year}年の振り返り`,
-        '水曜の朝、どんな話をしましたっけ。覚えている回から、めくってみてください。',
-        '覚えている回を探す', '一年の数字', 'ことばの年表', '記事の一言',
+        'いちばん聴かれた回、覚えていますか。まずはランキングから、めくってみてください。',
+        'ランキングを見る', '一年の数字', '回を探す', 'ことばの年表', '記事の一言',
         '水曜の帯を読み飛ばす', ...monthNames,
         `塗り＝開催（${held.length}回）`, `輪郭＝お休み・未確認（${data.weeks.length - held.length}週）`,
         `第${first.session}回`, '→', 'から', `第${last.session}回`,
         '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。', host ? `ホストは${personLabel(host)}。` : '',
-      ], ['#find', '#numbers', '#timeline', '#voices', '#numbers', ...data.weeks.map((week) => `#week-${week.date}`)]],
+      ], ['#ranking', '#numbers', '#find', '#timeline', '#voices', '#ranking', ...data.weeks.map((week) => `#week-${week.date}`)]],
+
+      ['#ranking', [
+        `${data.year}年の朝会ランキング`, `今年の${held.length}回を、3つの数字でそれぞれ10位まで。`, '気になる回から、開いてみてください。',
+        `数字はXの集計値で、${fetched}に取得した時点のものです。`,
+        // タブ、続けて、それぞれの見出し。
+        'ライブで聴いた人', '再生（リプレイ）', '参加人数（Xの集計値）',
+        'ライブで聴いた人', '再生（リプレイ）', '参加人数（Xの集計値）',
+      ], []],
 
       ['#numbers', [
         '一年の数字', `${until}まで。${fetched}に取得した値です。`,
@@ -75,7 +83,7 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
         `テーマのことばを数えると、「？」がつく回が${year.themesWith('？')}回、`,
         `「デザイナー」が${year.themesWith('デザイナー')}回、「AI」が${year.themesWith('AI')}回。`,
         '集計について', '上位の回を見る',
-      ], ['#data-notes', '#top3']],
+      ], ['#data-notes', '#ranking']],
 
       ['#find', [
         '回を探す', '話した方はお名前で、聴いていた方は覚えていることばや月で探せます。',
@@ -98,11 +106,6 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
         'ありがとうございました。', host ? 'ホストを含めて' : '', `${people.length}名。`, '回数は、登壇者として記録された日の数です。',
       ], []],
 
-      ['#top3', [
-        '数字で振り返る、あの回', `${until}まで。${fetched}に取得した値です。`,
-        'ライブで聴いた人', '再生（リプレイ）', '参加人数（Xの集計値）',
-      ], []],
-
       ['#closing', [
         '水曜の朝に話してくださった方、', '耳を傾けてくださった方、', '記事で立ち寄ってくださった方、', '今年もありがとうございました。',
         '覚えている回があれば、', `#${siteName}`, 'で教えてください。', 'もう一度、回を探す', `${data.year}年の記事一覧`,
@@ -118,6 +121,7 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
         '延べ', '各回の値の合計です。同じ人が別の回を聴けば、その回ごとに数えます。',
         '再生', '人数か回数か確かめられていないため、単位を付けていません。',
         '参加人数', 'Xが返した値をそのまま使っています。ライブと再生を足した値とは、少しずれる回があります。',
+        '順位', '値の大きい順です。同じ値の回は同じ順位にし、10位までの回をすべて載せています。',
         '登壇者', 'Xにホスト・共同ホスト・スピーカーとして記録された方です。',
         '4月22日', '部屋を作り直したため、作り直した部屋の値です。',
         '5月20日', '途中で部屋を作り直して再開したため、再開した部屋だけの値です。',
@@ -132,6 +136,14 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
       ['.band-months', 'aria-label', [`${data.year}年の水曜`]],
       ['.mark', 'aria-label', data.weeks.map(weekName)],
       ['.mark', 'title', data.weeks.map(weekName)],
+      // ランキングのタブ。JS が動くまでは隠しておき、3つとも縦に並べて見せる。
+      ['.rank-tabs', 'role', ['tablist']],
+      ['.rank-tabs', 'aria-label', ['ランキングの数字を選ぶ']],
+      ['.rank-tabs', 'hidden', ['']],
+      ['.rank-tabs > button', 'role', ['tab', 'tab', 'tab']],
+      ['.rank-tabs > button', 'aria-controls', ['ranking-live', 'ranking-replay', 'ranking-participants']],
+      ['.rank-tabs > button', 'aria-selected', ['true', 'false', 'false']],
+      ['.rank-tabs > button', 'tabindex', ['0', '-1', '-1']],
       ['input', 'type', ['text', 'text']],
       ['#find-person', 'placeholder', ['お名前か @ハンドル']],
       ['#find-word', 'placeholder', ['例：若い頃']],
@@ -151,7 +163,7 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
       name: 'input, select', type: 'button, script', src: 'script', list: '#find-person', autocomplete: '#find-form',
       hidden: '#find-form, #find-actions, #timeline-filter',
       role: '#find-status, #ai-note', 'aria-live': '#find-status',
-      'aria-hidden': '.cover-arrow, .week-go > span, .y-avatar, .confetti',
+      'aria-hidden': '.cover-arrow, .week-go > span, .rank-go > span, .rank-confetti, .y-avatar, .confetti',
       style: '.mark, .confetti > i',
       'data-clear': 'button', 'data-date': '.week', 'data-held': '.week', 'data-quote': '.voice, .greeting',
     },
@@ -168,20 +180,22 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
     /** 使ってよい場所の決まっている要素。閉じた折りたたみや、JS の無いときだけの表示に、見せるはずのものが入らないように。 */
     places: { details: '.people > li > details', summary: '.people > li > details > summary', noscript: '#find > noscript', datalist: '#find-form datalist' },
 
-    /** スタイルの content で画面に出すもの。順位の数字だけ。 */
-    cssContent: ['""', 'counter(rank)'],
+    /** スタイルの content で画面に出すもの。文字は出さない。 */
+    cssContent: ['""'],
 
     /** スクリプトとスタイルの中の、日本語のひと続き。HTML に残る説明も含む。 */
     code: [
       '帯が灯るのは、この閲覧で最初に目に入った一度だけ。動きを減らす設定では何もしない。',
       '開いたあとで設定が変わっていることもあるので、灯す直前にもう一度見る。',
       '灯り終えたら外す。設定を切り替えたときに、もう一度灯らないように。',
+      'タブにするのは', 'が動くときだけ。動かなければ、', 'つとも見出しつきで縦に並んだまま読める。',
       '﨑', '崎', '該当する開催回　', '回', '該当する回がありません',
     ],
 
     /** 特設のスクリプトに書いてある文字の全部（セレクター、イベント名、画面に出す文）。英数字だけの文も、ここに無ければ止まる。 */
     strings: [
       'band', 'yearly-2026-lit', '(prefers-reduced-motion: reduce)', 'IntersectionObserver', 'is-lighting', '1',
+      'ranking', '.rank-tabs', 'aria-selected', 'aria-controls', 'role', 'tabpanel', 'keydown', 'is-tabbed',
       '/[\\u{E000}-\\u{F8FF}\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}]/', '', '/\\s+/', ' ', 'NFKC', '﨑', '崎', '/^@/',
       '#find-form', '#find-status', '#find-actions', '#find-jump', '#timeline-filter', '.month', '.week', 'held', '.week-theme', '\n',
       '.week:not([hidden])', '#timeline', 'is-filtered', '該当する開催回　', '回', '該当する回がありません', 'span', '[hidden]',

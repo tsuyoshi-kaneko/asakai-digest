@@ -9,8 +9,8 @@ import { noticeUntil } from '../src/data/yearly-2026-settings.ts';
 import { parseBlocks } from '../src/lib/blocks.ts';
 import { displayName, hasConditions, matchesWeek, normalizeQuery, type Conditions } from '../src/lib/yearly-search.ts';
 import {
-  fetchedCopy, groupByMonth, iconOf, isHeld, noticeEnd, noticeIsOpen, peopleOn, personLabel, resolveQuote, resolveQuotes, sameTheme, sha256,
-  summarizeYear, topWeeks, visiblePeople, yearCopy, type Article, type VoicesData, type YearlyData,
+  fetchedCopy, groupByMonth, iconOf, isHeld, noticeEnd, noticeIsOpen, peopleOn, personLabel, rankWeeks, resolveQuote, resolveQuotes, sameTheme, sha256,
+  summarizeYear, visiblePeople, yearCopy, type Article, type VoicesData, type YearlyData,
 } from '../src/lib/yearly.ts';
 
 const json = (name: string) => JSON.parse(readFileSync(new URL(`../src/data/${name}`, import.meta.url), 'utf8'));
@@ -36,10 +36,26 @@ test('the year adds up to the fetched totals', () => {
   assert.deepEqual([year.weeks, year.held.length, year.live, year.replay, year.participants], [51, 44, 1014, 2113, 3134]);
   assert.deepEqual([year.first.session, year.last.session], [289, 332]);
   assert.deepEqual(['？', 'デザイナー', 'AI'].map(year.themesWith), [32, 13, 10]);
-  assert.deepEqual(topWeeks(data, 'live').map((week) => [week.date, week.live]), [['2026-04-08', 58], ['2026-06-17', 51], ['2026-01-28', 41]]);
-  assert.deepEqual(topWeeks(data, 'replay').map((week) => week.replay), [157, 137, 132]);
-  assert.deepEqual(topWeeks(data, 'participants').map((week) => week.participants), [188, 179, 173]);
   assert.equal(groupByMonth(data.weeks).length, 12);
+});
+
+test('the rankings match the fetched values, and ties share a rank', () => {
+  const rows = (key: 'live' | 'replay' | 'participants') => rankWeeks(data, key).map(({ rank, week }) => [rank, week.date.slice(5), week.session, week[key]]);
+  // 28人が3回あり、どれも10位。境目で切らずに12行になる。
+  assert.deepEqual(rows('live'), [
+    [1, '04-08', 299, 58], [2, '06-17', 308, 51], [3, '01-28', 291, 41], [4, '04-22', 301, 40], [5, '03-18', 298, 38], [6, '07-01', 310, 37],
+    [7, '05-13', 303, 34], [8, '10-14', 323, 33], [9, '02-18', 294, 30], [10, '02-04', 292, 28], [10, '03-04', 296, 28], [10, '05-20', 304, 28],
+  ]);
+  assert.deepEqual(rows('replay'), [
+    [1, '03-11', 297, 157], [2, '06-17', 308, 137], [3, '01-28', 291, 132], [4, '05-27', 305, 116], [5, '04-08', 299, 97],
+    [6, '03-04', 296, 91], [7, '07-08', 311, 80], [8, '10-14', 323, 78], [9, '05-20', 304, 62], [10, '06-03', 306, 61],
+  ]);
+  assert.deepEqual(rows('participants'), [
+    [1, '06-17', 308, 188], [2, '03-11', 297, 179], [3, '01-28', 291, 173], [4, '04-08', 299, 155], [5, '05-27', 305, 140],
+    [6, '03-04', 296, 119], [7, '10-14', 323, 111], [8, '07-08', 311, 99], [9, '05-13', 303, 94], [9, '07-01', 310, 94],
+  ]);
+  // 同じ順位の次は、その回数ぶん飛ぶ。
+  assert.deepEqual(rankWeeks(data, 'participants', 11).at(-1)!.rank, 11);
 });
 
 test('search follows the examples in the spec', () => {
@@ -254,7 +270,7 @@ test('a 52nd week that was held changes the period, counts and copy', () => {
   assert.equal(copy.until, '12月30日');
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
   assert.equal(copy.heldRange, '1月7日・第289回から12月30日・第333回まで');
-  assert.equal(copy.description, '水曜朝の45回を、テーマと、登壇した人と、記事のことばから振り返ります。');
+  assert.equal(copy.description, '水曜朝の45回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。');
 });
 
 test('a 52nd week that could not be confirmed only extends the period', () => {
@@ -266,7 +282,7 @@ test('a 52nd week that could not be confirmed only extends the period', () => {
   const copy = yearCopy(next, next.people);
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
   assert.equal(copy.heldRange, '1月7日・第289回から12月23日・第332回まで');
-  assert.equal(copy.description, '水曜朝の44回を、テーマと、登壇した人と、記事のことばから振り返ります。');
+  assert.equal(copy.description, '水曜朝の44回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。');
 });
 
 test('the home notice closes at the end of January 2027 in Japan', () => {

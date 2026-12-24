@@ -68,7 +68,7 @@ const cases = [
   })],
   ['未採用の短いセリフを年表の行に混ぜる', /年表 .*文字/, append('#week-2026-03-11', UNUSED)],
   ['未採用の短いセリフを一言のカードに混ぜる', /一言 .*文字/, append('.voice header', UNUSED)],
-  ...['.cover', '#numbers', '#find', '#timeline', '.month-head', '#voices', '#people', '#top3', '.closing-thanks', '#data-notes dd']
+  ...['.cover', '#numbers', '#find', '#timeline', '.month-head', '#voices', '#people', '#ranking', '.closing-thanks', '#data-notes dd']
     .map((selector) => [`未採用の短いセリフを地の文 ${selector} に混ぜる`, /地の文 .*控えと違います/, append(selector, UNUSED)]),
   ['未採用の短いセリフを区画の外に混ぜる', /区画の外/, append('.yearly', UNUSED)],
   ['未採用の短いセリフをフッターに混ぜる', /本文の外/, append('.site-footer', UNUSED)],
@@ -122,12 +122,20 @@ const cases = [
     element.setAttribute('src', 'https://example.com/x.js');
     section.append(element);
   })],
-  ['ライブ1位の値を変える', /ライブで聴いた人 1位: 値/, change('.rankings .rank-value', (value) => {
+  ['ライブ1位の値を変える', /ライブで聴いた人 1位.*: 値/, change('.rank-value', (value) => {
     value.innerHTML = value.innerHTML.replace(/\d+/, (count) => Number(count) + 1);
   })],
-  ['上位の回の順番を入れ替える', /1位/, change('.rankings ol', (list) => list.append(list.querySelector('li')))],
-  ['上位の回の日付を変える', /1位/, text('.rankings time', '1月1日')],
-  ['上位の回のリンクを別の記事へ', /1位: リンク/, attribute('.rankings li a', 'href', '/digests/2099-01-01/')],
+  ['ランキングの順番を入れ替える', /1位.*: 順位/, change('.rank-panels ol', (list) => list.append(list.querySelector('li')))],
+  ['ランキングの日付を変える', /1位.*: 文字/, text('.rank-panels time', '1月1日')],
+  ['ランキングのテーマを変える', /1位.*: テーマ/, text('.rank-theme', '別のテーマ')],
+  ['ランキングのリンクを別の記事へ', /1位.*: リンク/, attribute('.rank-panels li a', 'href', '/digests/2099-01-01/')],
+  ['ランキングの最後の回の順位を、1つずらす', /ライブで聴いた人 .*: 順位/, change('.rank-panels li:last-child .rank-no', (rank) => {
+    rank.innerHTML = rank.innerHTML.replace(/\d+/, (number) => Number(number) + 1);
+  })],
+  ['ランキングの最後の回を落とす', /ライブで聴いた人: 件数/, change('.rank-panels li:last-child', (item) => item.remove())],
+  ['ランキングに、10位より下の回を足す', /ライブで聴いた人: 件数/, change('.rank-panels ol', (list) => list.append(list.lastElementChild.cloneNode(true)))],
+  ['ランキングの1つを、初めから隠しておく', /属性 hidden/, attribute('#ranking-replay', 'hidden', '')],
+  ['ランキングを一年の数字の後ろへ移す', /区画の外/, change('#ranking', (section, document) => document.querySelector('#numbers').after(section))],
   ['数字の区画の取得年をずらす', /地の文 #numbers/, change('#numbers .y-note', lastYear)],
   ['末尾の取得年をずらす', /地の文 #data-notes/, change('#data-notes dl > div:nth-child(2) dd', lastYear)],
   ['紹介文のホストを別の人にする', /地の文 \.cover/, change('.cover-intro', (intro) => {

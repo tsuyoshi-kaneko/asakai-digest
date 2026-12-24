@@ -1,7 +1,7 @@
 /**
  * 特設ページ /2026/ の検査。ビルドの直後（postbuild）に、できた HTML を元の記事・データと照合する。
  *
- * 引用・年表・名簿・上位の回は、部品ごとに「画面に出てよい文字とリンク」を元データから組み立てる。
+ * 引用・年表・名簿・ランキングは、部品ごとに「画面に出てよい文字とリンク」を元データから組み立てる。
  * 残りの地の文・属性・スクリプトは、別に書いた控え（yearly-copy.mjs）と照合する。どちらも余分と不足を許さない。
  * 「記事の文が混ざっていないか」を探す方法は採らない。短い文を見逃し、特設と関係のない新しい記事で公開が止まるため。
  *
@@ -23,7 +23,7 @@ import { hiddenHandles, noticeUntil } from '../src/data/yearly-2026-settings.ts'
 import { displayName } from '../src/lib/yearly-search.ts';
 import {
   STATUS_LABEL, formatCount, iconOf, isHeld, monthDay, monthId, monthOf, noticeIsOpen, peopleOn, personLabel,
-  resolveQuotes, sameTheme, summarizeYear, topWeeks, visiblePeople, weekId,
+  resolveQuotes, sameTheme, summarizeYear, visiblePeople, weekId,
 } from '../src/lib/yearly.ts';
 import { readArticles } from './articles.mjs';
 import sharp from 'sharp';
@@ -212,23 +212,36 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     assert.equal(row.getAttribute('data-people'), peopleOn(people, week.date).map(personLabel).join('\n'), `${label}: 登壇者`);
   });
 
-  // 上位の回: 9項目の順番・値・日付・テーマ・リンク。
+  // ランキング: 順位・値・日付・テーマ・リンクと、件数・並び。順位はページのコードを使わず、データから別に数える（自分より大きい値の回の数＋1）。
   const rankings = [['live', 'ライブで聴いた人', '', '人'], ['replay', '再生（リプレイ）', '再生', ''], ['participants', '参加人数（Xの集計値）', '', '人']];
-  const lists = all('.rankings > section');
-  assert.equal(lists.length, rankings.length, '上位の回の指標');
-  lists.forEach((list, i) => {
+  const lists = all('.rank-panels > section');
+  assert.deepEqual(lists.map((list) => list.id), rankings.map(([key]) => `ranking-${key}`), 'ランキングの指標');
+  assert.deepEqual(all('.rank-tabs > button').map((tab) => squash(tab.textContent)), rankings.map(([, heading]) => heading), 'ランキングのタブ');
+  const ranked = lists.map((list, i) => {
     const [key, heading, prefix, unit] = rankings[i];
     assert.equal(one('h3', list).textContent, heading);
     const items = all('li', list);
-    const top = topWeeks(data, key);
-    assert.equal(items.length, top.length, `${heading}: 件数`);
-    items.forEach((item, rank) => {
-      const week = top[rank];
-      const label = `${heading} ${rank + 1}位`;
-      assert.equal(one('.rank-value', item).textContent, `${prefix}${formatCount(week[key])}${unit}`, `${label}: 値`);
+    const top = year.held.map((week) => ({ week, rank: year.held.filter((other) => other[key] > week[key]).length + 1 }))
+      .filter(({ rank }) => rank <= 10)
+      .sort((a, b) => a.rank - b.rank || (a.week.date < b.week.date ? -1 : 1));
+    items.forEach((item, at) => {
+      assert.ok(at < top.length, `${heading}: 件数（10位より下の回があります）`);
+      const { week, rank } = top[at];
+      const label = `${heading} ${rank}位（${week.date}）`;
+      const value = `${prefix}${formatCount(week[key])}${unit}`;
+      assert.equal(one('.rank-no', item).textContent, `${rank}位`, `${label}: 順位`);
+      assert.equal(one('.rank-value', item).textContent, value, `${label}: 値`);
       assert.equal(one('time', item).getAttribute('datetime'), week.date, `${label}: 日付`);
-      matches(item, `${prefix}${formatCount(week[key])}${unit}${monthDay(week.date)}・第${week.session}回${week.theme}`, [destination(week)], label);
+      assert.equal(one('.rank-theme', item).textContent, week.theme, `${label}: テーマ`);
+      matches(
+        item,
+        `${rank}位${monthDay(week.date)}・第${week.session}回${week.theme}${value}${articleOn(week.date) ? '記事を読む' : 'Xのスペースを開く↗'}`,
+        [destination(week)],
+        label,
+      );
     });
+    assert.equal(items.length, top.length, `${heading}: 件数`);
+    return items.length;
   });
 
   // 登壇者: 名前・回数・出た日・アイコン。
@@ -490,7 +503,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     if (!copy.frameElements.includes(element.nodeName)) warnings.push(`共通の部分に、控えに無い要素があります（${element.nodeName}）`);
   }
 
-  const summary = `検証成功: 特設 /${data.year}/ ${rows.length}週（記事 ${toArticle}、X ${year.held.length - toArticle}）、一言 ${voices.length}件、あいさつ ${greetings.length}件、登壇者 ${people.length}名、上位の回 ${lists.length}×3`;
+  const summary = `検証成功: 特設 /${data.year}/ ${rows.length}週（記事 ${toArticle}、X ${year.held.length - toArticle}）、一言 ${voices.length}件、あいさつ ${greetings.length}件、登壇者 ${people.length}名、ランキング ${ranked.join('・')}行`;
   return { summary, warnings: [...new Set(warnings)] };
 }
 
