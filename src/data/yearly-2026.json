@@ -1,0 +1,828 @@
+{
+  "year": 2026,
+  "period": {
+    "from": "2026-01-07",
+    "to": "2026-12-23"
+  },
+  "fetchedAt": {
+    "from": "2026-12-24T08:02:35+09:00",
+    "to": "2026-12-24T08:04:37+09:00"
+  },
+  "weeks": [
+    {
+      "date": "2026-01-07",
+      "status": "held",
+      "session": 289,
+      "theme": "2026の目標、ぶっちゃけどうします？",
+      "url": "https://x.com/i/spaces/1lPJqvLAeAWxb",
+      "live": 18,
+      "replay": 35,
+      "participants": 53
+    },
+    {
+      "date": "2026-01-14",
+      "status": "held",
+      "session": 290,
+      "theme": "このコミュニティって何なの？",
+      "url": "https://x.com/i/spaces/1mnxeNaYZlEKX",
+      "live": 13,
+      "replay": 50,
+      "participants": 63
+    },
+    {
+      "date": "2026-01-21",
+      "status": "off"
+    },
+    {
+      "date": "2026-01-28",
+      "status": "held",
+      "session": 291,
+      "theme": "デザイナー採用って、今どう？",
+      "url": "https://x.com/i/spaces/1YqGolApoLXJv",
+      "live": 41,
+      "replay": 132,
+      "participants": 173
+    },
+    {
+      "date": "2026-02-04",
+      "status": "held",
+      "session": 292,
+      "theme": "AIでものづくりしてる？",
+      "url": "https://x.com/i/spaces/1lDxLBlwjDRGm",
+      "live": 28,
+      "replay": 51,
+      "participants": 80
+    },
+    {
+      "date": "2026-02-11",
+      "status": "held",
+      "session": 293,
+      "theme": "デザインと政治",
+      "url": "https://x.com/i/spaces/1mnGeNgozrQJX",
+      "live": 9,
+      "replay": 35,
+      "participants": 44
+    },
+    {
+      "date": "2026-02-18",
+      "status": "held",
+      "session": 294,
+      "theme": "自然言語とは？",
+      "url": "https://x.com/i/spaces/1ynKOMMaoAwJR",
+      "live": 30,
+      "replay": 39,
+      "participants": 69
+    },
+    {
+      "date": "2026-02-25",
+      "status": "held",
+      "session": 295,
+      "theme": "ここだけのAI技共有会",
+      "url": "https://x.com/i/spaces/1YxNrZrQOQwxw",
+      "live": 22,
+      "replay": 57,
+      "participants": 79
+    },
+    {
+      "date": "2026-03-04",
+      "status": "held",
+      "session": 296,
+      "theme": "デザイナーの採用どうなる？",
+      "url": "https://x.com/i/spaces/1qxvvkeYDrzxB",
+      "live": 28,
+      "replay": 91,
+      "participants": 119
+    },
+    {
+      "date": "2026-03-11",
+      "status": "held",
+      "session": 297,
+      "theme": "Figma不要論どうおもう？",
+      "url": "https://x.com/i/spaces/1wxWjaRLwmWJQ",
+      "live": 22,
+      "replay": 157,
+      "participants": 179
+    },
+    {
+      "date": "2026-03-18",
+      "status": "held",
+      "session": 298,
+      "theme": "直感vsデータ",
+      "url": "https://x.com/i/spaces/1wxWjaZozPNJQ",
+      "live": 38,
+      "replay": 44,
+      "participants": 82
+    },
+    {
+      "date": "2026-03-25",
+      "status": "unconfirmed"
+    },
+    {
+      "date": "2026-04-01",
+      "status": "unconfirmed"
+    },
+    {
+      "date": "2026-04-08",
+      "status": "held",
+      "session": 299,
+      "theme": "デザイナーは不要なのか？",
+      "url": "https://x.com/i/spaces/1nGnRYWdYXdGO",
+      "live": 58,
+      "replay": 97,
+      "participants": 155
+    },
+    {
+      "date": "2026-04-15",
+      "status": "held",
+      "session": 300,
+      "theme": "御社の意思決定フローおしえて",
+      "url": "https://x.com/i/spaces/1pJkOypaPQYJj",
+      "live": 27,
+      "replay": 49,
+      "participants": 76
+    },
+    {
+      "date": "2026-04-22",
+      "status": "held",
+      "session": 301,
+      "theme": "AIにできない意思決定とは？",
+      "url": "https://x.com/i/spaces/1YGNrZzkYooGw",
+      "live": 40,
+      "replay": 30,
+      "participants": 70
+    },
+    {
+      "date": "2026-04-29",
+      "status": "unconfirmed"
+    },
+    {
+      "date": "2026-05-06",
+      "status": "held",
+      "session": 302,
+      "theme": "GWなにしてた？",
+      "url": "https://x.com/i/spaces/1jGXgedPVrzKZ",
+      "live": 15,
+      "replay": 20,
+      "participants": 35
+    },
+    {
+      "date": "2026-05-13",
+      "status": "held",
+      "session": 303,
+      "theme": "デザイナーはSNS発信必要？",
+      "url": "https://x.com/i/spaces/1YxNrZVXWWNxw",
+      "live": 34,
+      "replay": 60,
+      "participants": 94
+    },
+    {
+      "date": "2026-05-20",
+      "status": "held",
+      "session": 304,
+      "theme": "AI時代の採用と評価軸",
+      "url": "https://x.com/i/spaces/1qJDzPZMzevKV",
+      "live": 28,
+      "replay": 62,
+      "participants": 90
+    },
+    {
+      "date": "2026-05-27",
+      "status": "held",
+      "session": 305,
+      "theme": "AI時代に採用したい人とは？",
+      "url": "https://x.com/i/spaces/1oKMvvNlZojGQ",
+      "live": 24,
+      "replay": 116,
+      "participants": 140
+    },
+    {
+      "date": "2026-06-03",
+      "status": "held",
+      "session": 306,
+      "theme": "AI時代のデザイナーは「コードを書く」or「意思決定する」どっち？",
+      "url": "https://x.com/i/spaces/1dKrPPngwVeJX",
+      "live": 25,
+      "replay": 61,
+      "participants": 86
+    },
+    {
+      "date": "2026-06-10",
+      "status": "held",
+      "session": 307,
+      "theme": "デザイナー老人会 IE時代を振り返る",
+      "url": "https://x.com/i/spaces/1rGmqqbWddWGy",
+      "live": 7,
+      "replay": 45,
+      "participants": 52
+    },
+    {
+      "date": "2026-06-17",
+      "status": "held",
+      "session": 308,
+      "theme": "Design is Dead デザインは死んだのか？",
+      "url": "https://x.com/i/spaces/1mxPaanBAOXKN",
+      "live": 51,
+      "replay": 137,
+      "participants": 188
+    },
+    {
+      "date": "2026-06-24",
+      "status": "held",
+      "session": 309,
+      "theme": "デザイナーが「聞きにくいこと」",
+      "url": "https://x.com/i/spaces/1DGleeWERYqJL",
+      "live": 15,
+      "replay": 30,
+      "participants": 45
+    },
+    {
+      "date": "2026-07-01",
+      "status": "held",
+      "session": 310,
+      "theme": "プロダクト/UIUX/コミュニケーション、デザインの何が違うの？",
+      "url": "https://x.com/i/spaces/1AKEmmyLdnAKL",
+      "live": 37,
+      "replay": 57,
+      "participants": 94
+    },
+    {
+      "date": "2026-07-08",
+      "status": "held",
+      "session": 311,
+      "theme": "他部門との連携フローどうしてる？",
+      "url": "https://x.com/i/spaces/1nGnRRENyBXGO",
+      "live": 19,
+      "replay": 80,
+      "participants": 99
+    },
+    {
+      "date": "2026-07-15",
+      "status": "held",
+      "session": 312,
+      "theme": "これからのデザインは儲かる？",
+      "url": "https://x.com/i/spaces/1PKqrrLRppeGb",
+      "live": 27,
+      "replay": 40,
+      "participants": 67
+    },
+    {
+      "date": "2026-07-22",
+      "status": "held",
+      "session": 313,
+      "theme": "他部署からの依頼フローどうしてる？",
+      "url": "https://x.com/i/spaces/1NGarrYMjdQJj",
+      "live": 16,
+      "replay": 40,
+      "participants": 56
+    },
+    {
+      "date": "2026-07-29",
+      "status": "held",
+      "session": 314,
+      "theme": "AIのあるある一日をおしえて",
+      "url": "https://x.com/i/spaces/1qxoNNDPyRyJv",
+      "live": 12,
+      "replay": 20,
+      "participants": 32
+    },
+    {
+      "date": "2026-08-05",
+      "status": "held",
+      "session": 315,
+      "theme": "「デザイン業」倒産が14年ぶり高水準 。どう思う？",
+      "url": "https://x.com/i/spaces/1PJqrrMZEYQxb",
+      "live": 26,
+      "replay": 11,
+      "participants": 37
+    },
+    {
+      "date": "2026-08-12",
+      "status": "held",
+      "session": 316,
+      "theme": "若い頃にやってよかったこと",
+      "url": "https://x.com/i/spaces/1yKAPwPbzgrxb",
+      "live": 15,
+      "replay": 27,
+      "participants": 42
+    },
+    {
+      "date": "2026-08-19",
+      "status": "held",
+      "session": 317,
+      "theme": "デザイナーのバイブコーディング",
+      "url": "https://x.com/i/spaces/1RJZzBWNlbAJB",
+      "live": 13,
+      "replay": 58,
+      "participants": 71
+    },
+    {
+      "date": "2026-08-26",
+      "status": "held",
+      "session": 318,
+      "theme": "AIでやってる趣味・ものづくり教えて",
+      "url": "https://x.com/i/spaces/1dxYlabLaPlJX",
+      "live": 18,
+      "replay": 23,
+      "participants": 41
+    },
+    {
+      "date": "2026-09-02",
+      "status": "unconfirmed"
+    },
+    {
+      "date": "2026-09-09",
+      "status": "held",
+      "session": 319,
+      "theme": "デザイナー抜きでデザインが進むのは良いことか？",
+      "url": "https://x.com/i/spaces/1dGYladroVEKX",
+      "live": 20,
+      "replay": 41,
+      "participants": 61
+    },
+    {
+      "date": "2026-09-16",
+      "status": "held",
+      "session": 320,
+      "theme": "デザイナーの5年後のキャリア",
+      "url": "https://x.com/i/spaces/1DxLdZjzzjYxm",
+      "live": 23,
+      "replay": 34,
+      "participants": 57
+    },
+    {
+      "date": "2026-09-23",
+      "status": "held",
+      "session": 321,
+      "theme": "デザイナーの皆、いま何勉強してる？",
+      "url": "https://x.com/i/spaces/1RJjpbrYVveKw",
+      "live": 14,
+      "replay": 31,
+      "participants": 45
+    },
+    {
+      "date": "2026-09-30",
+      "status": "unconfirmed"
+    },
+    {
+      "date": "2026-10-07",
+      "status": "held",
+      "session": 322,
+      "theme": "デザイナーってどれくらい勉強してる？",
+      "url": "https://x.com/i/spaces/1lKQRWmLpWYGE",
+      "live": 12,
+      "replay": 38,
+      "participants": 50
+    },
+    {
+      "date": "2026-10-14",
+      "status": "held",
+      "session": 323,
+      "theme": "デザイナーは不要なのか？",
+      "url": "https://x.com/i/spaces/1dGYlawEoovKX",
+      "live": 33,
+      "replay": 78,
+      "participants": 111
+    },
+    {
+      "date": "2026-10-21",
+      "status": "held",
+      "session": 324,
+      "theme": "東大に「デザイン学部」、どう感じる？",
+      "url": "https://x.com/i/spaces/1OGwbnrbAWgKB",
+      "live": 25,
+      "replay": 9,
+      "participants": 34
+    },
+    {
+      "date": "2026-10-28",
+      "status": "held",
+      "session": 325,
+      "theme": "社内でいちばん顧客を理解してるのは？",
+      "url": "https://x.com/i/spaces/1YxNrblRjRRxw",
+      "live": 15,
+      "replay": 17,
+      "participants": 32
+    },
+    {
+      "date": "2026-11-04",
+      "status": "held",
+      "session": 326,
+      "theme": "どこまでが「それデザインの仕事」？",
+      "url": "https://x.com/i/spaces/1mdANBBaKWjbvZ",
+      "live": 12,
+      "replay": 20,
+      "participants": 32
+    },
+    {
+      "date": "2026-11-11",
+      "status": "held",
+      "session": 327,
+      "theme": "AIで早くなった時間、どこへ？",
+      "url": "https://x.com/i/spaces/1JQPYBnaypvVMn",
+      "live": 13,
+      "replay": 11,
+      "participants": 24
+    },
+    {
+      "date": "2026-11-18",
+      "status": "held",
+      "session": 328,
+      "theme": "UIデザインまだ楽しい？",
+      "url": "https://x.com/i/spaces/1dKORmJkWQBKmb",
+      "live": 20,
+      "replay": 11,
+      "participants": 31
+    },
+    {
+      "date": "2026-11-25",
+      "status": "held",
+      "session": 329,
+      "theme": "AI時代の差は顧客理解？",
+      "url": "https://x.com/i/spaces/1zkYXbrMpzdMzk",
+      "live": 23,
+      "replay": 16,
+      "participants": 39
+    },
+    {
+      "date": "2026-12-02",
+      "status": "held",
+      "session": 330,
+      "theme": "依頼が来る前に、動けてる？",
+      "url": "https://x.com/i/spaces/1jPmaWzKmldnkR",
+      "live": 27,
+      "replay": 29,
+      "participants": 57
+    },
+    {
+      "date": "2026-12-09",
+      "status": "held",
+      "session": 331,
+      "theme": "便利にしたら、つまらなくなった？",
+      "url": "https://x.com/i/spaces/1onKNgobONYNEm",
+      "live": 13,
+      "replay": 10,
+      "participants": 26
+    },
+    {
+      "date": "2026-12-16",
+      "status": "cancelled"
+    },
+    {
+      "date": "2026-12-23",
+      "status": "held",
+      "session": 332,
+      "theme": "そのフィードバック伝わってる？",
+      "url": "https://x.com/i/spaces/1MELnYeNlogynd",
+      "live": 8,
+      "replay": 14,
+      "participants": 24
+    }
+  ],
+  "people": [
+    {
+      "name": "かねこつよし",
+      "handle": "tsuyoshi_osiire",
+      "count": 44,
+      "roles": [
+        {
+          "role": "ホスト",
+          "count": 44
+        }
+      ],
+      "dates": [
+        "2026-01-07",
+        "2026-01-14",
+        "2026-01-28",
+        "2026-02-04",
+        "2026-02-11",
+        "2026-02-18",
+        "2026-02-25",
+        "2026-03-04",
+        "2026-03-11",
+        "2026-03-18",
+        "2026-04-08",
+        "2026-04-15",
+        "2026-04-22",
+        "2026-05-06",
+        "2026-05-13",
+        "2026-05-20",
+        "2026-05-27",
+        "2026-06-03",
+        "2026-06-10",
+        "2026-06-17",
+        "2026-06-24",
+        "2026-07-01",
+        "2026-07-08",
+        "2026-07-15",
+        "2026-07-22",
+        "2026-07-29",
+        "2026-08-05",
+        "2026-08-12",
+        "2026-08-19",
+        "2026-08-26",
+        "2026-09-09",
+        "2026-09-16",
+        "2026-09-23",
+        "2026-10-07",
+        "2026-10-14",
+        "2026-10-21",
+        "2026-10-28",
+        "2026-11-04",
+        "2026-11-11",
+        "2026-11-18",
+        "2026-11-25",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-23"
+      ]
+    },
+    {
+      "name": "岩﨑勝利｜AVITA 執行役員CDO",
+      "handle": "iwsk_designer",
+      "count": 43,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 38
+        },
+        {
+          "role": "共同ホスト",
+          "count": 5
+        }
+      ],
+      "dates": [
+        "2026-01-07",
+        "2026-01-14",
+        "2026-01-28",
+        "2026-02-04",
+        "2026-02-11",
+        "2026-02-18",
+        "2026-03-04",
+        "2026-03-11",
+        "2026-03-18",
+        "2026-04-08",
+        "2026-04-15",
+        "2026-04-22",
+        "2026-05-06",
+        "2026-05-13",
+        "2026-05-20",
+        "2026-05-27",
+        "2026-06-03",
+        "2026-06-10",
+        "2026-06-17",
+        "2026-06-24",
+        "2026-07-01",
+        "2026-07-08",
+        "2026-07-15",
+        "2026-07-22",
+        "2026-07-29",
+        "2026-08-05",
+        "2026-08-12",
+        "2026-08-19",
+        "2026-08-26",
+        "2026-09-09",
+        "2026-09-16",
+        "2026-09-23",
+        "2026-10-07",
+        "2026-10-14",
+        "2026-10-21",
+        "2026-10-28",
+        "2026-11-04",
+        "2026-11-11",
+        "2026-11-18",
+        "2026-11-25",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-23"
+      ]
+    },
+    {
+      "name": "クボスケ",
+      "handle": "kubo_shinsuke",
+      "count": 12,
+      "roles": [
+        {
+          "role": "共同ホスト",
+          "count": 1
+        },
+        {
+          "role": "スピーカー",
+          "count": 11
+        }
+      ],
+      "dates": [
+        "2026-02-25",
+        "2026-03-04",
+        "2026-03-11",
+        "2026-03-18",
+        "2026-04-08",
+        "2026-04-15",
+        "2026-05-06",
+        "2026-05-13",
+        "2026-05-20",
+        "2026-05-27",
+        "2026-06-03",
+        "2026-06-10"
+      ]
+    },
+    {
+      "name": "ボッコちゃん",
+      "handle": "t_aoironoall",
+      "count": 11,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 11
+        }
+      ],
+      "dates": [
+        "2026-03-04",
+        "2026-05-20",
+        "2026-05-27",
+        "2026-06-17",
+        "2026-07-08",
+        "2026-07-22",
+        "2026-08-05",
+        "2026-08-26",
+        "2026-11-11",
+        "2026-12-02",
+        "2026-12-09"
+      ]
+    },
+    {
+      "name": "Masato Suzuki / CASCA",
+      "handle": "masatosuzuki_",
+      "count": 10,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 10
+        }
+      ],
+      "dates": [
+        "2026-10-07",
+        "2026-10-14",
+        "2026-10-28",
+        "2026-11-04",
+        "2026-11-11",
+        "2026-11-18",
+        "2026-11-25",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-23"
+      ]
+    },
+    {
+      "name": "きれいないのうえ@UX/FDD",
+      "handle": "katsuki_inoue",
+      "count": 2,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 2
+        }
+      ],
+      "dates": [
+        "2026-01-28",
+        "2026-02-18"
+      ]
+    },
+    {
+      "name": "∀イーハトーバー",
+      "handle": "AKH38",
+      "count": 2,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 2
+        }
+      ],
+      "dates": [
+        "2026-02-18",
+        "2026-06-24"
+      ],
+      "icon": "https://pbs.twimg.com/profile_images/378800000632575442/a11561651931dc36819b3cf245d6ccc4_200x200.jpeg"
+    },
+    {
+      "name": "ノムジュン (nomura)",
+      "handle": "nomjic",
+      "count": 2,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 2
+        }
+      ],
+      "dates": [
+        "2026-03-04",
+        "2026-06-24"
+      ],
+      "icon": "https://pbs.twimg.com/profile_images/1901206059492261888/hXVruB-g_200x200.jpg"
+    },
+    {
+      "name": "mukAI / デザインマネージャー@ファインディ",
+      "handle": "osk_kamui",
+      "count": 2,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 2
+        }
+      ],
+      "dates": [
+        "2026-03-18",
+        "2026-04-22"
+      ],
+      "icon": "https://pbs.twimg.com/profile_images/1796340386199371778/mCUiqxL9_200x200.jpg"
+    },
+    {
+      "name": "Aya Sano(佐野 彩)| Designer",
+      "handle": "Aya_Furusawa",
+      "count": 1,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 1
+        }
+      ],
+      "dates": [
+        "2026-01-07"
+      ],
+      "icon": "https://pbs.twimg.com/profile_images/1021204210568740864/ZzG9b8sh_200x200.jpg"
+    },
+    {
+      "name": "カンジロウ",
+      "handle": "kantaro7538",
+      "count": 1,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 1
+        }
+      ],
+      "dates": [
+        "2026-01-14"
+      ],
+      "icon": "https://pbs.twimg.com/profile_images/2121198700789895168/GdLWXpHr_200x200.jpg"
+    },
+    {
+      "name": "ショウヘイ  アプリ作家",
+      "handle": "Perk_sh",
+      "count": 1,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 1
+        }
+      ],
+      "dates": [
+        "2026-04-15"
+      ],
+      "icon": "https://pbs.twimg.com/profile_images/1920860999453642752/BWTCGWDh_200x200.jpg"
+    },
+    {
+      "name": "まさよふ",
+      "handle": "masayofff",
+      "count": 1,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 1
+        }
+      ],
+      "dates": [
+        "2026-06-03"
+      ],
+      "icon": "https://pbs.twimg.com/profile_images/1285576280302215168/RrIRYhQ2_200x200.jpg"
+    },
+    {
+      "name": "こぎそ / Kogiso",
+      "handle": "kgsi",
+      "count": 1,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 1
+        }
+      ],
+      "dates": [
+        "2026-06-17"
+      ]
+    },
+    {
+      "name": "梅本 周作 / ㈱アジケ",
+      "handle": "dubhunter",
+      "count": 1,
+      "roles": [
+        {
+          "role": "スピーカー",
+          "count": 1
+        }
+      ],
+      "dates": [
+        "2026-07-15"
+      ],
+      "icon": "https://pbs.twimg.com/profile_images/1547039186087477248/9BbVWfqq_200x200.jpg"
+    }
+  ]
+}

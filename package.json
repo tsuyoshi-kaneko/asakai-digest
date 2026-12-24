@@ -13,7 +13,9 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "astro": "astro",
     "verify:meta": "node --experimental-strip-types scripts/verify-meta.mjs",
-    "postbuild": "npm run verify:meta"
+    "postbuild": "npm run verify:meta && npm run verify:yearly",
+    "yearly:data": "node --experimental-strip-types scripts/build-yearly.mjs",
+    "verify:yearly": "node --experimental-strip-types scripts/verify-yearly.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",

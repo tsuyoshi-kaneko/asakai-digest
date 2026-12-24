@@ -1,0 +1,41 @@
+---
+/**
+ * 特設ページ /2026/ への一行の入口（トップと年一覧）。
+ * スタイルは is:inline にして、案内を出すページにだけ書き出す（ほかのページの HTML を変えない）。
+ */
+import data from '../../data/yearly-2026.json';
+import { noticeEnd, summarizeYear, type YearlyData } from '../../lib/yearly';
+import { path } from '../../lib/url';
+
+interface Props {
+  /** 出す最後の日（日本時間）。過ぎたらビルドし直さなくても読み込み時に消える。 */
+  until?: string;
+}
+
+const { until } = Astro.props;
+const { held } = summarizeYear(data as YearlyData);
+---
+
+<p class="yearly-link" id="yearly-link">
+  <a href={path('/2026')}><span class="yearly-link-title">2026年の振り返り</span><span class="yearly-link-note">{held.length}回の水曜を、テーマでたどる</span></a>
+</p>
+{until && (
+  <script is:inline define:vars={{ end: noticeEnd(until) }}>
+    if (Date.now() >= end) document.getElementById('yearly-link')?.remove();
+  </script>
+)}
+<style is:inline>
+  .yearly-link { margin: 0 0 var(--s-6); }
+  .filters + .yearly-link { margin-top: calc(-1 * var(--s-5)); }
+  .hero + .yearly-link { margin: var(--s-6) 0 0; }
+  .yearly-link + .index, .yearly-link ~ .index { margin-top: var(--s-5); }
+  .yearly-link a {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-3);
+    padding: var(--s-3) 0; text-decoration: none;
+  }
+  .yearly-link-title {
+    font-family: var(--serif); font-size: var(--fs-body); font-feature-settings: "palt" 1;
+    color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.4em;
+  }
+  .yearly-link-note { font-size: var(--fs-meta); letter-spacing: var(--ls-body); color: var(--muted); }
+</style>

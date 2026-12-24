@@ -2,10 +2,13 @@
 import HeroBackdrop from '../components/HeroBackdrop.astro';
 import IndexList from '../components/IndexList.astro';
 import Pager from '../components/Pager.astro';
+import YearlyLink from '../components/yearly/YearlyLink.astro';
+import { noticeUntil } from '../data/yearly-2026-settings';
 import { getDigests } from '../lib/digests';
 import { path } from '../lib/url';
 import Base from '../layouts/Base.astro';
 import { resolveHeroBackground } from '../data/hero';
+import { noticeIsOpen } from '../lib/yearly';
 
 export async function getStaticPaths({ paginate }) {
   const digests = await getDigests();
@@ -15,6 +18,7 @@ export async function getStaticPaths({ paginate }) {
 const { page } = Astro.props;
 const hero = resolveHeroBackground(process.env.HERO_BACKGROUND);
 const description = '毎週水曜9時、Xスペース。インハウスデザイナー朝会のダイジェスト。';
+const showYearly = page.currentPage === 1 && noticeIsOpen(noticeUntil);
 ---
 
 <Base title="インハウスデザイナー朝会" description={description} wide>
@@ -27,6 +31,7 @@ const description = '毎週水曜9時、Xスペース。インハウスデザイ
     <h1 class="hero-title"><span class="hero-title-line">インハウス</span><span class="hero-title-line">デザイナ<span class="hero-title-choon">ー</span>朝会</span></h1>
     <p class="hero-note">聞くだけでも、話すのでも。</p>
   </header>
+  {showYearly && <YearlyLink until={noticeUntil} />}
   {
     page.data.length === 0 ? (
       <p class="empty">まだダイジェストがありません。</p>

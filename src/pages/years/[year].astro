@@ -1,6 +1,7 @@
 ---
 import EntryList from '../../components/EntryList.astro';
 import Filters from '../../components/Filters.astro';
+import YearlyLink from '../../components/yearly/YearlyLink.astro';
 import { getDigests, tagsOf, yearsOf } from '../../lib/digests';
 import Base from '../../layouts/Base.astro';
 
@@ -26,5 +27,6 @@ const all = await getDigests();
 >
   <h1>{year}年</h1>
   <Filters tags={tagsOf(all)} years={yearsOf(all)} currentYear={year} />
+  {year === '2026' && <YearlyLink />}
   <EntryList entries={entries} showYears={false} />
 </Base>

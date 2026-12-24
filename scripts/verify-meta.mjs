@@ -83,6 +83,10 @@ function verifyPage(file, root, route, article) {
     assert.equal(property('article:published_time'), article.date);
     imagePath = `og/${route.slice('digests/'.length, -1)}.png`;
   }
+  if (route === '2026/') {
+    imagePath = '2026/og.png';
+    assert.ok(property('og:image:alt').includes('2026年の振り返り'), `${file}: 特設の代替文`);
+  }
   const image = new URL(imagePath, root).href;
   assert.equal(property('og:image'), image);
   assert.equal(meta('twitter:image'), image);
@@ -123,7 +127,7 @@ async function main() {
     images.add(verifyPage(join(dist, file), root, route, article));
     if (!is404) pages.add(new URL(route, root).href);
   }
-  const expected = new Set(['', 'tags/']);
+  const expected = new Set(['', 'tags/', '2026/']);
   for (const [id, article] of articles) {
     expected.add(`digests/${id}/`);
     expected.add(`years/${article.date.slice(0, 4)}/`);

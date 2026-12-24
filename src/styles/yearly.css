@@ -1,0 +1,1126 @@
+/* ------------------------------------------------------------------
+   特設ページ /2026/。global.css の変数だけで組む。
+   祝いの色は、題字・月の見出し・開催の印・締めの帯の4か所に絞る。
+   ------------------------------------------------------------------ */
+body:has(.yearly) {
+  overflow-x: clip; /* 締めの帯だけが画面幅いっぱいに出る */
+}
+
+.yearly {
+  --rail: 8rem;
+}
+
+/* 絞り込みで隠した行が、行ごとの display の指定に負けないように。 */
+.yearly [hidden] {
+  display: none !important;
+}
+
+.yearly small {
+  font-family: var(--sans);
+  font-size: var(--fs-note);
+  letter-spacing: var(--ls-body);
+}
+
+.y-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- 表紙 ---- */
+.cover-term {
+  margin: 0 0 var(--s-6);
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-meta);
+  color: var(--muted);
+}
+
+.yearly h1 {
+  margin: 0;
+  font-weight: 500;
+  font-feature-settings: "palt" 1, "kern" 1;
+}
+
+.cover-site,
+.cover-title {
+  display: block;
+}
+
+.cover-site {
+  font-size: var(--fs-quote);
+  letter-spacing: 0.08em;
+}
+
+.cover-title {
+  margin-top: var(--s-2);
+  font-size: var(--fs-hero);
+  line-height: 1.28;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  word-break: keep-all;
+}
+
+.cover-lead {
+  margin: var(--s-5) 0 0;
+  font-family: var(--serif);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: var(--ls-body);
+  word-break: auto-phrase;
+}
+
+.cover-action {
+  margin: var(--s-5) 0 0;
+}
+
+.y-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--s-6);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: var(--fs-small);
+  letter-spacing: var(--ls-meta);
+  text-decoration: none;
+}
+
+.y-button:hover {
+  background: var(--paper);
+  color: var(--accent);
+}
+
+.cover-toc,
+.y-links,
+.closing-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-5);
+  margin: var(--s-3) 0 0;
+}
+
+.cover-toc a,
+.y-links a,
+.y-links button,
+.timeline-filter button,
+.voice-more a {
+  padding: var(--s-3) 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-note);
+  letter-spacing: var(--ls-body);
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.4em;
+  cursor: pointer;
+}
+
+.cover-toc a:hover,
+.y-links a:hover,
+.y-links button:hover,
+.timeline-filter button:hover,
+.voice-more a:hover {
+  color: var(--ink);
+}
+
+/* ---- 水曜の帯 ----
+   月の罫線から、その月の水曜を吊るす。12列なら390pxでも一つ24px以上取れる。 */
+.band {
+  position: relative;
+  margin-top: var(--s-5);
+}
+
+.band-skip {
+  position: absolute;
+  z-index: 1;
+  padding: var(--s-2) var(--s-3);
+  background: var(--paper);
+  font-size: var(--fs-note);
+  clip-path: inset(50%);
+}
+
+.band-skip:focus {
+  clip-path: none;
+}
+
+.band ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.band-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(24px, 1fr));
+  row-gap: var(--s-4);
+}
+
+.band-month {
+  display: block;
+  padding-bottom: var(--s-2);
+  border-bottom: 1px solid var(--accent);
+  font-family: var(--serif);
+  font-size: var(--fs-small);
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums;
+  color: var(--accent);
+}
+
+.band-month span {
+  font-size: var(--fs-meta);
+}
+
+.band-months ol {
+  padding-top: var(--s-1);
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 28px;
+  border-radius: 2px;
+}
+
+.mark i,
+.legend-dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--faint);
+  border-radius: 50%;
+}
+
+.mark.is-held i,
+.legend-dot.is-held {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.mark:hover i {
+  box-shadow: 0 0 0 3px var(--accent-wash);
+}
+
+.mark:focus-visible {
+  outline-color: var(--accent);
+  outline-offset: -1px;
+}
+
+/* 1つ目が灯り始めてから最後が灯り終わるまで 500 + 260 = 760ms。 */
+.band.is-lighting .mark.is-held i {
+  animation: mark-light 260ms ease-out backwards;
+  animation-delay: calc(var(--i) * 500ms);
+}
+
+@keyframes mark-light {
+  from {
+    background: transparent;
+    border-color: var(--faint);
+    transform: scale(0.7);
+  }
+}
+
+.band-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-5);
+  margin: var(--s-3) 0 0;
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-body);
+  color: var(--muted);
+}
+
+.band-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+}
+
+.cover-range {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-4);
+  margin: var(--s-7) 0 0;
+  font-family: var(--serif);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-head);
+  font-feature-settings: "palt" 1, "lnum" 1;
+}
+
+.cover-arrow {
+  color: var(--accent);
+}
+
+.cover-intro {
+  margin: var(--s-3) 0 0;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+/* ---- 区画 ---- */
+.y-section {
+  margin-top: var(--s-9);
+}
+
+.yearly h2 {
+  margin: 0 0 var(--s-4);
+  font-family: var(--serif);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  font-feature-settings: "palt" 1;
+  line-height: var(--lh-head);
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+
+/* 共有画像と同じ、短い朱の印。 */
+.yearly h2::before {
+  content: "";
+  display: block;
+  width: var(--s-6);
+  height: 3px;
+  margin-bottom: var(--s-4);
+  background: var(--accent);
+}
+
+.y-lead {
+  margin: 0;
+  text-wrap: pretty;
+  word-break: auto-phrase;
+  font-size: var(--fs-small);
+}
+
+.y-note {
+  margin: 0;
+  font-size: var(--fs-note);
+  color: var(--muted);
+}
+
+/* ---- 一年の数字 ---- */
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-5);
+  margin: var(--s-5) 0 0;
+}
+
+.numbers > div {
+  padding-top: var(--s-4);
+  border-top: var(--rule);
+}
+
+.numbers dt {
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-body);
+  color: var(--muted);
+}
+
+.numbers dd {
+  margin: 0;
+}
+
+.numbers-value {
+  padding: var(--s-2) 0;
+  font-family: var(--serif);
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+
+.numbers-value small {
+  margin-inline: 0 0.3em;
+}
+
+.numbers-value small:last-child:not(:first-child) {
+  margin-inline: 0.2em 0;
+}
+
+.numbers-note {
+  font-size: var(--fs-meta);
+  color: var(--muted);
+}
+
+.numbers-words {
+  margin: var(--s-6) 0 0;
+  font-family: var(--serif);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  word-break: auto-phrase;
+}
+
+/* ---- 回を探す ---- */
+.find {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-4);
+  margin-top: var(--s-5);
+}
+
+.find-field {
+  min-width: 0;
+}
+
+.find-field label {
+  display: block;
+  margin-bottom: var(--s-1);
+  font-size: var(--fs-note);
+  letter-spacing: var(--ls-body);
+  color: var(--muted);
+}
+
+.find-field input,
+.find-field select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--faint);
+  border-radius: 4px;
+  background-color: var(--paper);
+  color: var(--ink);
+  font: inherit; /* 16px。iPhone で押しても画面が拡大しない */
+}
+
+.find-field ::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+
+.find-field :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.find-result {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s-5);
+  min-height: 48px;
+}
+
+.find-result p {
+  margin: 0;
+}
+
+#find-status,
+.timeline-filter span {
+  font-family: var(--serif);
+  font-size: var(--fs-quote);
+}
+
+/* ---- ことばの年表 ---- */
+.month-nav {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  border-block: var(--rule);
+}
+
+.month-nav a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-size: var(--fs-note);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.month-nav a:hover {
+  color: var(--accent);
+}
+
+.is-filtered .month-nav,
+.is-filtered .greeting {
+  display: none;
+}
+
+.timeline-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s-5);
+  margin: 0;
+}
+
+.month {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  column-gap: var(--s-6);
+  padding-top: var(--s-8);
+}
+
+.is-filtered .month {
+  padding-top: var(--s-6);
+}
+
+.month h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: var(--fs-hero);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  color: var(--accent);
+}
+
+.month h3 span {
+  margin-left: 0.1em;
+  font-size: 0.5em;
+}
+
+.greeting {
+  margin: var(--s-4) 0 0;
+}
+
+.greeting blockquote {
+  margin: 0;
+}
+
+.greeting blockquote p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: var(--fs-small);
+  line-height: var(--lh-note);
+}
+
+.greeting figcaption {
+  margin-top: var(--s-1);
+  font-size: var(--fs-meta);
+  color: var(--muted);
+}
+
+.greeting figcaption a {
+  display: inline-block;
+  padding-block: var(--s-1);
+  margin-right: var(--s-3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+.weeks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.week {
+  border-top: var(--rule);
+}
+
+.week-link {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-4) 0 var(--s-5);
+  text-decoration: none;
+}
+
+.week-when,
+.week-go,
+.week.is-quiet,
+.week-same {
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-body);
+}
+
+.week-when {
+  display: flex;
+  gap: var(--s-3);
+  color: var(--muted);
+}
+
+.week-session.is-milestone {
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.week-theme {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-family: var(--serif);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  font-feature-settings: "palt" 1;
+  line-height: var(--lh-head);
+  color: var(--ink);
+  line-break: strict;
+  word-break: auto-phrase;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.week-link:hover .week-theme {
+  color: var(--accent);
+}
+
+.week-go {
+  color: var(--muted);
+}
+
+.week-go.is-article {
+  color: var(--accent);
+}
+
+.week.is-quiet {
+  display: flex;
+  gap: var(--s-3);
+  padding: var(--s-4) 0;
+  color: var(--faint);
+}
+
+.week-same {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s-3);
+  margin: calc(-1 * var(--s-3)) 0 var(--s-3);
+  color: var(--muted);
+}
+
+.week-same a {
+  padding-block: var(--s-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+/* 帯や「出た日」から来た行が、どれか分かるように。 */
+.week:target {
+  background: var(--accent-wash);
+  box-shadow: 0 0 0 var(--s-2) var(--accent-wash);
+}
+
+.week:target,
+.week.is-quiet:target {
+  color: var(--muted);
+}
+
+.week:focus,
+.month:focus,
+.y-section:focus,
+.ai-notice:focus {
+  outline: none;
+}
+
+.week:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--s-2);
+}
+
+/* ---- 一言 ---- */
+.yearly .ai-notice {
+  margin: var(--s-5) 0 0;
+}
+
+.voice {
+  padding: var(--s-7) 0 0;
+  margin-top: var(--s-7);
+  border-top: 1px solid var(--accent);
+}
+
+.ai-notice + .voice {
+  margin-top: var(--s-6);
+  border-top: 0;
+  padding-top: 0;
+}
+
+.voice header {
+  margin-bottom: var(--s-5);
+}
+
+.voice-when {
+  display: flex;
+  gap: var(--s-3);
+  margin: 0;
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-body);
+  color: var(--muted);
+}
+
+.voice h3 {
+  margin: var(--s-1) 0 0;
+  font-family: var(--serif);
+  font-size: var(--fs-title);
+  font-weight: 500;
+  font-feature-settings: "palt" 1;
+  line-height: var(--lh-head);
+  word-break: auto-phrase;
+}
+
+/* 記事の文ではないので、記事の地の文（中央・短い罫線）とは違う組み方にし、名札を付ける。 */
+.voice-note {
+  margin: var(--s-3) 0 0;
+  font-size: var(--fs-note);
+  color: var(--muted);
+}
+
+.voice-note span {
+  margin-right: var(--s-3);
+  font-size: var(--fs-meta);
+  color: var(--faint);
+}
+
+.voice .turn {
+  padding: var(--s-3) 0;
+}
+
+.voice .narration {
+  padding: 0 0 var(--s-5);
+}
+
+.voice-more {
+  margin: var(--s-4) 0 0;
+}
+
+.y-avatar {
+  position: relative;
+  display: block;
+}
+
+.y-avatar-initial {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: var(--fs-meta);
+  color: var(--muted);
+}
+
+.y-avatar-image {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
+}
+
+/* ---- 来てくれた人 ---- */
+.people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--s-6);
+  list-style: none;
+  margin: var(--s-6) 0 0;
+  padding: 0;
+}
+
+.people > li {
+  min-width: 0;
+  padding: var(--s-4) 0 var(--s-2);
+  border-top: var(--rule);
+}
+
+.person {
+  --face: 48px;
+  display: grid;
+  grid-template-columns: var(--face) minmax(0, 1fr) auto;
+  gap: var(--s-3);
+  align-items: center;
+}
+
+.person p {
+  margin: 0;
+}
+
+.person-name {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.person-name a {
+  text-decoration: none;
+}
+
+.person-name a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.person-name span {
+  display: block;
+  font-size: var(--fs-meta);
+  color: var(--faint);
+}
+
+.person-count {
+  font-family: var(--serif);
+  font-size: var(--fs-title);
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}
+
+.people details {
+  margin-left: calc(48px + var(--s-3));
+}
+
+.people summary {
+  width: fit-content;
+  padding: var(--s-2) 0;
+  font-size: var(--fs-note);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.people details ol {
+  list-style: none;
+  margin: 0 0 var(--s-3);
+  padding: 0;
+}
+
+.people details a {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr);
+  gap: var(--s-2);
+  padding: var(--s-1) 0;
+  font-size: var(--fs-note);
+  text-decoration: none;
+}
+
+.people details time {
+  color: var(--muted);
+}
+
+/* ---- 上位の回 ---- */
+.rankings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-6);
+  margin-top: var(--s-6);
+}
+
+.rankings h3 {
+  margin: 0;
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--accent);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.rankings ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: rank;
+}
+
+.rankings li {
+  counter-increment: rank;
+}
+
+.rankings li + li {
+  border-top: var(--rule);
+}
+
+.rankings a {
+  display: grid;
+  grid-template-columns: 1.5em minmax(0, 1fr);
+  padding: var(--s-4) 0;
+  text-decoration: none;
+}
+
+.rankings a::before {
+  content: counter(rank);
+  grid-row: 1 / 4;
+  padding-top: 0.6em;
+  font-size: var(--fs-note);
+  color: var(--faint);
+}
+
+.rank-value {
+  font-family: var(--serif);
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  font-variant-numeric: lining-nums;
+}
+
+.rank-value small {
+  margin-inline: 0.15em;
+}
+
+.rank-when {
+  margin-top: var(--s-1);
+  font-size: var(--fs-meta);
+  color: var(--muted);
+}
+
+.rank-theme {
+  grid-column: 2;
+  font-family: var(--serif);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  word-break: auto-phrase;
+}
+
+/* ---- 締めの帯 ---- */
+.closing {
+  --confetti: 112px;
+  position: relative;
+  width: 100vw;
+  margin: var(--s-9) 0 0 calc(50% - 50vw);
+  padding: var(--confetti) 0;
+  overflow: hidden;
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.closing-inner {
+  width: min(var(--measure), calc(100% - 2 * var(--gutter)));
+  margin: 0 auto;
+}
+
+.closing p {
+  margin: 0;
+}
+
+.closing .closing-thanks {
+  font-family: var(--serif);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  font-feature-settings: "palt" 1;
+  line-height: 1.6;
+  word-break: auto-phrase;
+}
+
+.closing-thanks span {
+  display: block;
+}
+
+.closing-tag a {
+  display: inline-block;
+}
+
+.closing .closing-tag {
+  margin-top: var(--s-6);
+  font-size: var(--fs-small);
+}
+
+.closing .closing-links {
+  margin-top: var(--s-3);
+}
+
+.closing a {
+  color: var(--paper);
+  font-size: var(--fs-small);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.4em;
+}
+
+.closing-links a {
+  padding: var(--s-3) 0;
+}
+
+.closing a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.closing :focus-visible {
+  outline-color: var(--paper);
+}
+
+/* 紙片は上下の余白の中だけ。文字の上には来ない。 */
+.confetti {
+  position: absolute;
+  inset-inline: 0;
+  height: var(--confetti);
+  overflow: hidden; /* 舞う版でも、落ちる途中で文字に重ならない */
+  pointer-events: none;
+}
+
+.confetti.is-top {
+  top: 0;
+}
+
+.confetti.is-bottom {
+  bottom: 0;
+}
+
+.confetti i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 10px;
+  height: 14px;
+  background: var(--paper);
+  transform: rotate(var(--r));
+}
+
+.confetti .is-b {
+  width: 14px;
+  height: 7px;
+  background: var(--accent-wash);
+  opacity: 0.6;
+}
+
+.confetti .is-c {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--paper);
+  background: none;
+}
+
+/* 「舞う」版。.closing--fall を付けたときだけ。全部で 220 + 560 = 780ms、一度だけ。 */
+@media (prefers-reduced-motion: no-preference) {
+  .closing--fall.is-falling .confetti i {
+    animation: confetti-fall 560ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+    animation-delay: calc(var(--d) * 20ms);
+  }
+}
+
+@keyframes confetti-fall {
+  from {
+    opacity: 0;
+    transform: translate(-24px, -96px) rotate(calc(var(--r) - 200deg));
+  }
+}
+
+/* ---- 注記 ---- */
+.data-notes h3 {
+  margin: var(--s-6) 0 var(--s-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.data-notes p,
+.data-notes dl {
+  margin: 0;
+  font-size: var(--fs-note);
+  line-height: var(--lh-note);
+  color: var(--muted);
+}
+
+.notice-copy {
+  margin: var(--s-2) 0 0;
+  padding-left: var(--s-4);
+  border-left: 1px solid var(--faint);
+}
+
+.data-notes dl > div {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  column-gap: var(--s-5);
+  padding: var(--s-2) 0;
+  border-top: var(--rule);
+}
+
+.data-notes dt {
+  color: var(--ink);
+}
+
+.data-notes dd {
+  margin: 0;
+}
+
+.data-notes .y-links {
+  margin-top: var(--s-5);
+}
+
+/* ---- スマホ。区切りは既存と同じ 640px。 ---- */
+@media (max-width: 640px) {
+  .y-section {
+    margin-top: var(--s-8);
+  }
+
+  .cover-term {
+    margin-bottom: var(--s-4);
+  }
+
+  .cover-lead {
+    margin-top: var(--s-4);
+  }
+
+  .band-month {
+    font-size: var(--fs-note);
+  }
+
+  .mark {
+    height: 26px;
+  }
+
+  .mark i {
+    width: 14px;
+    height: 14px;
+  }
+
+  .numbers {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: var(--s-4);
+  }
+
+  .find-field.is-wide {
+    grid-column: 1 / -1;
+  }
+
+  .month-nav {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .month {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: var(--s-7);
+  }
+
+  .month-head {
+    padding-bottom: var(--s-4);
+  }
+
+  .greeting {
+    margin-top: var(--s-3);
+  }
+
+  .week-theme {
+    font-size: var(--fs-title);
+  }
+
+  .people,
+  .rankings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .closing {
+    --confetti: 96px;
+    margin-top: var(--s-8);
+  }
+
+  .closing .closing-thanks {
+    font-size: var(--fs-title);
+    line-height: var(--lh-note);
+  }
+
+  .data-notes dl > div {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    column-gap: var(--s-4);
+  }
+}
+
+/* 文字を拡大したときや、とても狭い画面では、帯を二段に折り返す。 */
+@media (max-width: 21.1875em) {
+  .band-months {
+    grid-template-columns: repeat(6, minmax(24px, 1fr));
+  }
+
+  .find {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .find,
+  .month-nav,
+  .confetti {
+    display: none;
+  }
+}

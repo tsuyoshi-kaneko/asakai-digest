@@ -1,0 +1,52 @@
+---
+/** 年表の一週。開催した回は、記事の有無や人数に関係なく同じ組み方にする。引用は載せない。 */
+import { path } from '../../lib/url';
+import { digestPath } from '../../lib/digests';
+import { STATUS_LABEL, isHeld, monthDay, weekId, type HeldWeek, type Week } from '../../lib/yearly';
+
+interface Props {
+  week: Week;
+  /** その日の記事の ID。無ければ X のスペースへ。 */
+  article?: string;
+  /** 「表示名（@ハンドル）」の並び。検索の照合に使う。 */
+  people: string[];
+  same: HeldWeek[];
+}
+
+const { week, article, people, same } = Astro.props;
+---
+
+{
+  isHeld(week) ? (
+    <li class="week" id={weekId(week.date)} data-date={week.date} data-held data-people={people.join('\n')}>
+      <a
+        class="week-link"
+        href={article ? path(digestPath(article)) : week.url}
+        rel={article ? undefined : 'noopener noreferrer'}
+        target={article ? undefined : '_blank'}
+      >
+        <span class="week-when">
+          <time datetime={week.date}>{monthDay(week.date)}</time>
+          <span class:list={['week-session', { 'is-milestone': week.session % 100 === 0 }]}>第{week.session}回</span>
+        </span>
+        <span class="week-theme">{week.theme}</span>
+        <span class:list={['week-go', { 'is-article': article }]}>
+          {article ? '記事を読む' : <>Xのスペースを開く<span aria-hidden="true"> ↗</span></>}
+        </span>
+      </a>
+      {same.length > 0 && (
+        <p class="week-same">
+          同じお題の日
+          {same.map((other) => (
+            <a href={`#${weekId(other.date)}`}>{monthDay(other.date)}・第{other.session}回</a>
+          ))}
+        </p>
+      )}
+    </li>
+  ) : (
+    <li class="week is-quiet" id={weekId(week.date)} data-date={week.date}>
+      <time datetime={week.date}>{monthDay(week.date)}</time>
+      <span>{STATUS_LABEL[week.status as keyof typeof STATUS_LABEL]}</span>
+    </li>
+  )
+}

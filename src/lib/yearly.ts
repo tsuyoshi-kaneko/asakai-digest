@@ -1,0 +1,241 @@
+/**
+ * 特設ページ「2026年の振り返り」のデータの組み立て。
+ * Astro に頼らず書き、node --test と postbuild の検査からも同じものを使う。
+ */
+import { createHash } from 'node:crypto';
+import { parseBlocks, type Block } from './blocks.ts';
+import { displayName } from './yearly-search.ts';
+
+export type WeekStatus = 'held' | 'off' | 'cancelled' | 'unconfirmed';
+
+export interface Week {
+  date: string;
+  status: WeekStatus;
+  session?: number;
+  theme?: string;
+  url?: string;
+  live?: number;
+  replay?: number;
+  participants?: number;
+}
+
+export interface HeldWeek extends Week {
+  status: 'held';
+  session: number;
+  theme: string;
+  url: string;
+  live: number;
+  replay: number;
+  participants: number;
+}
+
+export interface Person {
+  name: string;
+  handle: string;
+  count: number;
+  roles: { role: string; count: number }[];
+  dates: string[];
+  /** 記事にアイコンが無い方だけ。ある方は記事のものを使う。 */
+  icon?: string;
+}
+
+export interface YearlyData {
+  year: number;
+  period: { from: string; to: string };
+  fetchedAt: { from: string; to: string };
+  weeks: Week[];
+  people: Person[];
+}
+
+export interface QuoteSpec {
+  article: string;
+  /** parseBlocks で分けたブロックの番号。両端を含む。 */
+  from: number;
+  to: number;
+  /** 照合用の全文。記事の改行のまま。 */
+  blocks: { type: 'line' | 'narration'; speaker?: string; text: string }[];
+}
+
+export interface VoiceSpec extends QuoteSpec {
+  /** 特設で書き足した短い説明。記事の文ではない。 */
+  note?: string;
+}
+
+export interface GreetingSpec extends QuoteSpec {
+  month: number;
+}
+
+export interface VoicesData {
+  voices: VoiceSpec[];
+  greetings: GreetingSpec[];
+  /** 載せないと決めたブロック（全文の SHA-256）。採用の一覧に入ると止まる。 */
+  excluded: { article: string; sha256: string }[];
+}
+
+/** 記事のうち、特設で使うところ。 */
+export interface Article {
+  id: string;
+  date: string;
+  body: string;
+  speakers: { name: string; handle?: string; role?: string; icon?: string }[];
+}
+
+export const STATUS_LABEL: Record<Exclude<WeekStatus, 'held'>, string> = {
+  off: 'お休み（ホスト告知）',
+  cancelled: '中止（ホスト告知）',
+  unconfirmed: '開催を確認できず',
+};
+
+export function isHeld(week: Week): week is HeldWeek {
+  return week.status === 'held';
+}
+
+export const weekId = (date: string) => `week-${date}`;
+export const monthId = (month: number) => `month-${String(month).padStart(2, '0')}`;
+export const monthOf = (date: string) => Number(date.slice(5, 7));
+export function monthDay(date: string): string {
+  const [, month, day] = date.split('-').map(Number);
+  return `${month}月${day}日`;
+}
+export const formatCount = (value: number) => value.toLocaleString('en-US');
+
+/** 「表示名（@ハンドル）」。検索の候補と、照合する文字の両方に使う。 */
+export const personLabel = (person: { name: string; handle: string }) =>
+  `${displayName(person.name)}（@${person.handle}）`;
+
+export function summarizeYear(data: YearlyData) {
+  const held = data.weeks.filter(isHeld);
+  if (held.length === 0) throw new Error('開催した回がありません');
+  const sum = (key: 'live' | 'replay' | 'participants') =>
+    held.reduce((total, week) => total + week[key], 0);
+  const themesWith = (word: string) =>
+    held.filter((week) => week.theme.normalize('NFKC').includes(word.normalize('NFKC'))).length;
+  return {
+    weeks: data.weeks.length,
+    held,
+    first: held[0],
+    last: held.at(-1)!,
+    live: sum('live'),
+    replay: sum('replay'),
+    participants: sum('participants'),
+    themesWith,
+  };
+}
+
+/** 大きい順。同じ値なら早い回から。 */
+export function topWeeks(data: YearlyData, key: 'live' | 'replay' | 'participants', limit = 3) {
+  return data.weeks
+    .filter(isHeld)
+    .sort((a, b) => b[key] - a[key] || a.date.localeCompare(b.date))
+    .slice(0, limit);
+}
+
+export function groupByMonth(weeks: Week[]): { month: number; weeks: Week[] }[] {
+  const months = new Map<number, Week[]>();
+  for (const week of weeks) {
+    const month = monthOf(week.date);
+    months.set(month, [...(months.get(month) ?? []), week]);
+  }
+  return [...months].map(([month, items]) => ({ month, weeks: items }));
+}
+
+/** 同じテーマだった、ほかの日。 */
+export function sameTheme(data: YearlyData, week: HeldWeek): HeldWeek[] {
+  return data.weeks.filter(isHeld).filter((other) => other.date !== week.date && other.theme === week.theme);
+}
+
+/** 外す設定を通した登壇者。ここから先に、外した方の情報は渡らない。 */
+export function visiblePeople(data: YearlyData, hidden: readonly string[]): Person[] {
+  const keys = new Set(hidden.map((handle) => handle.replace(/^@/, '').toLowerCase()));
+  return data.people.filter((person) => !keys.has(person.handle.toLowerCase()));
+}
+
+export function peopleOn(people: Person[], date: string): Person[] {
+  return people.filter((person) => person.dates.includes(date));
+}
+
+/** 記事にいる方は、いちばん新しい記事のアイコン。いない方は変換時に取り出したもの。 */
+export function iconOf(person: Person, articles: Article[]): string | undefined {
+  const icons = [...articles]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .flatMap((article) => article.speakers)
+    .filter((speaker) => speaker.handle?.toLowerCase() === person.handle.toLowerCase() && speaker.icon)
+    .map((speaker) => speaker.icon);
+  return icons[0] ?? person.icon;
+}
+
+export const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+
+export interface QuoteBlock {
+  type: 'line' | 'narration';
+  text: string;
+  speaker?: string;
+  handle?: string;
+  role?: string;
+  icon?: string;
+}
+
+/**
+ * 採用した引用を記事から取り出す。控えと1文字でも違えば止める。
+ * 自動で近い文に差し替えない。記事を直したら、人が前後を読み直して控えを更新する。
+ */
+export function resolveQuote(
+  spec: QuoteSpec,
+  articles: Article[],
+  excluded: VoicesData['excluded'] = [],
+): QuoteBlock[] {
+  const where = `引用 ${spec.article} #${spec.from}–${spec.to}`;
+  const article = articles.find((item) => item.id === spec.article);
+  if (!article) throw new Error(`${where}: 記事がありません`);
+  const range: Block[] = parseBlocks(article.body).slice(spec.from, spec.to + 1);
+  if (range.length !== spec.to - spec.from + 1 || range.length !== spec.blocks.length) {
+    throw new Error(`${where}: ブロックの数が控えと違います`);
+  }
+  return range.map((block, index) => {
+    const kept = spec.blocks[index];
+    if (block.type !== 'line' && block.type !== 'narration') {
+      throw new Error(`${where}: 載せられないブロック（${block.type}）が入っています`);
+    }
+    const speaker = block.type === 'line' ? block.speaker : undefined;
+    if (block.type !== kept.type || speaker !== kept.speaker || block.text !== kept.text) {
+      throw new Error(`${where}: 記事と控えが一致しません（${index + 1}番目）`);
+    }
+    const digest = sha256(block.text);
+    if (excluded.some((item) => item.article === spec.article && item.sha256 === digest)) {
+      throw new Error(`${where}: 載せないと決めたセリフが入っています`);
+    }
+    if (speaker === undefined) return { type: 'narration', text: block.text };
+    const person = article.speakers.find((item) => item.name === speaker);
+    if (!person) throw new Error(`${where}: 話者「${speaker}」が記事の登壇者にいません`);
+    return {
+      type: 'line',
+      text: block.text,
+      speaker,
+      handle: person.handle,
+      role: person.role,
+      icon: person.icon,
+    };
+  });
+}
+
+/** 採用した引用のうち、外した方のセリフを含むものはカードごと落とす。 */
+export function resolveQuotes<T extends QuoteSpec>(
+  specs: T[],
+  articles: Article[],
+  options: { hidden?: readonly string[]; excluded?: VoicesData['excluded'] } = {},
+): { spec: T; lines: QuoteBlock[] }[] {
+  const keys = new Set((options.hidden ?? []).map((handle) => handle.replace(/^@/, '').toLowerCase()));
+  return specs
+    .map((spec) => ({ spec, lines: resolveQuote(spec, articles, options.excluded) }))
+    .filter(({ lines }) => !lines.some((line) => line.handle && keys.has(line.handle.toLowerCase())));
+}
+
+/** 日本時間で、案内の最終日を過ぎていないか。 */
+export function noticeIsOpen(until: string, now: Date = new Date()): boolean {
+  return now.getTime() < noticeEnd(until);
+}
+
+/** 最終日の翌日 0:00（日本時間）。 */
+export function noticeEnd(until: string): number {
+  return Date.parse(`${until}T00:00:00+09:00`) + 24 * 60 * 60 * 1000;
+}

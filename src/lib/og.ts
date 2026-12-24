@@ -54,18 +54,29 @@ interface CardArticle {
   session?: number;
 }
 
-export async function renderCard(article?: CardArticle): Promise<Response> {
-  const dateline = article
-    ? [article.date, sessionLabel(article.session)].filter(Boolean).join('　')
-    : 'WEEKLY DIGEST';
-  const footer = article ? siteName : '毎週水曜 9:00、Xスペースのダイジェスト';
+/** 記事でも共通でもないページのカード。3か所の文字をそのまま渡す。 */
+interface CardText {
+  title: string;
+  dateline: string;
+  footer: string;
+}
+
+function cardText(card?: CardArticle | CardText): CardText {
+  if (!card) return { title: siteName, dateline: 'WEEKLY DIGEST', footer: '毎週水曜 9:00、Xスペースのダイジェスト' };
+  if ('dateline' in card) return card;
+  const dateline = [card.date, sessionLabel(card.session)].filter(Boolean).join('　');
+  return { title: card.title, dateline, footer: siteName };
+}
+
+export async function renderCard(card?: CardArticle | CardText): Promise<Response> {
+  const { title, dateline, footer } = cardText(card);
   const label = await textLayer(dateline, 30, '#55524d').png().toBuffer();
   const foot = await textLayer(footer, 34, '#55524d').png().toBuffer();
   const png = await sharp({ create: { width, height, channels: 3, background: '#fafbfb' } })
     .composite([
       { input: { create: { width: 54, height: 5, channels: 3, background: '#8d3b32' } }, left: inset, top: 115 },
       { input: label, left: inset + 78, top: 100 },
-      await headline((article?.title ?? siteName).replace(/\s+/gu, ' ').trim()),
+      await headline(title.replace(/\s+/gu, ' ').trim()),
       { input: foot, left: inset, top: 489 },
     ]).removeAlpha().png().toBuffer();
   return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } });

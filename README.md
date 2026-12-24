@@ -149,6 +149,18 @@ spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 
 画面には「この先の話は、ぜひスペースの音声で。」が出て、その回のアーカイブへリンクする。`:::hold` と `:::` のあいだに、省いた話そのものを書かない。ファイルに残ると、サイトに出なくても履歴に残ります。
 
+## 年間の振り返り（`/2026/`）
+
+2026年に開催した回を振り返る特設ページです。年一覧（`/years/2026/`）は記事の一覧、こちらは記事の無い回も含む開催の記録です。
+
+- **数字・テーマ・登壇者**: `src/data/yearly-2026.json`。集計の CSV から `npm run yearly:data -- <集計の場所>` で作ります。検査に通らなければ書き出しません。手では直しません。週を足して取り直すときは、`scripts/build-yearly.mjs` の `EXPECTED` も新しい値にします。
+- **引用**: 出せるのは `src/data/yearly-2026-voices.json` の `voices` と `greetings` だけ。記事のブロック番号と全文の控えを持ち、記事と1文字でも違えばビルドが止まります。止まったら、記事の前後を読み直してから控えを直します。`excluded` は載せないと決めたブロックです。
+- **設定**: `src/data/yearly-2026-settings.ts`。外してほしいと言われた方（`hiddenHandles`）、締めの帯の紙片（`closingConfetti`）、トップの案内を出す最後の日（`noticeUntil`）。
+- **記事の有無**: ビルドのたびに `src/content/digests/` と突き合わせます。記事を足すと、年表の行き先が X から記事へ切り替わります。
+- トップの一行案内は `noticeUntil` を過ぎると、ビルドで出力されなくなり、ビルドし直していないページでも読み込み時に消えます。
+
+`npm test` は公開時には動きません。push の前に手元で通してください。`npm run build` の最後に `scripts/verify-yearly.mjs` が、できたページを記事・データと照合します。
+
 ## 無料で公開する
 
 `npm run build` のあと、`dist/` を静的ファイルとして置きます。音声もデータベースも不要です。OGP の絶対 URL は、ビルド時の `SITE` と `BASE` から作ります。初期値のままなら `https://asakai.kaneko.work/` になります。

@@ -1,0 +1,37 @@
+---
+/** 記事から取り出したひとまとまりの掛け合い。組み方は記事ページのセリフ・地の文と同じ。 */
+import Narration from '../Narration.astro';
+import RichText from '../RichText.astro';
+import Avatar from './Avatar.astro';
+import type { QuoteBlock } from '../../lib/yearly';
+
+interface Props {
+  lines: QuoteBlock[];
+}
+
+const { lines } = Astro.props;
+---
+
+<div class="dialogue">
+  {
+    lines.map((line) =>
+      line.type === 'narration' ? (
+        <Narration text={line.text} />
+      ) : (
+        <div class="turn">
+          <a class="face" href={`https://x.com/${line.handle}`} target="_blank" rel="noopener noreferrer">
+            <Avatar name={line.speaker!} icon={line.icon} />
+            <span class="face-text">
+              <span class="face-name">{line.speaker}</span>
+              {line.role && <span class="face-role">{line.role}</span>}
+              <span class="face-handle">@{line.handle}</span>
+            </span>
+          </a>
+          <div class="speech">
+            <RichText text={line.text} />
+          </div>
+        </div>
+      ),
+    )
+  }
+</div>

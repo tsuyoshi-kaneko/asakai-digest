@@ -1,0 +1,475 @@
+---
+import Avatar from '../../components/yearly/Avatar.astro';
+import Voice from '../../components/yearly/Voice.astro';
+import WeekRow from '../../components/yearly/WeekRow.astro';
+import rawData from '../../data/yearly-2026.json';
+import rawVoices from '../../data/yearly-2026-voices.json';
+import { closingConfetti, hiddenHandles } from '../../data/yearly-2026-settings';
+import Base from '../../layouts/Base.astro';
+import { digestPath, getDigests } from '../../lib/digests';
+import { aiNotice, siteName } from '../../lib/meta';
+import { path } from '../../lib/url';
+import {
+  STATUS_LABEL, formatCount, groupByMonth, iconOf, isHeld, monthDay, monthId, monthOf, peopleOn, personLabel,
+  resolveQuotes, sameTheme, summarizeYear, topWeeks, visiblePeople, weekId,
+  type Article, type VoicesData, type Week, type YearlyData,
+} from '../../lib/yearly';
+import { displayName } from '../../lib/yearly-search';
+import '../../styles/yearly.css';
+
+const data = rawData as YearlyData;
+const { excluded, ...adopted } = rawVoices as VoicesData;
+const articles: Article[] = (await getDigests()).map((entry) => ({
+  id: entry.id,
+  date: entry.data.date,
+  body: entry.body ?? '',
+  speakers: entry.data.speakers ?? [],
+}));
+const articleOn = (date: string) => articles.find((article) => article.date === date)?.id;
+const weekOn = new Map(data.weeks.map((week) => [week.date, week]));
+
+const year = summarizeYear(data);
+const { held, first, last } = year;
+const months = groupByMonth(data.weeks);
+const people = visiblePeople(data, hiddenHandles).map((person) => ({
+  ...person,
+  label: displayName(person.name),
+  icon: iconOf(person, articles),
+}));
+const host = people[0];
+const quoteOptions = { hidden: hiddenHandles, excluded };
+const voices = resolveQuotes(adopted.voices, articles, quoteOptions);
+const greetings = resolveQuotes(adopted.greetings, articles, quoteOptions);
+
+const until = monthDay(data.period.to);
+const fetchedDate = data.fetchedAt.to.slice(0, 10);
+const fetchedHour = Number(data.fetchedAt.to.slice(11, 13));
+const clock = (iso: string) => `${Number(iso.slice(11, 13))}:${iso.slice(14, 16)}`;
+const fetchedLabel = `${fetchedDate.slice(0, 4)}年${monthDay(fetchedDate)} ${fetchedHour < 12 ? '朝' : ''}${fetchedHour}時台（日本時間）`;
+const markLabel = (week: Week) =>
+  `${monthDay(week.date)} ${week.status === 'held' ? `第${week.session}回` : STATUS_LABEL[week.status]}`;
+
+const numbers = [
+  {
+    label: '開催した朝会', prefix: '', value: formatCount(held.length), unit: '回',
+    note: `${monthDay(first.date)}・第${first.session}回から${monthDay(last.date)}・第${last.session}回まで`,
+  },
+  {
+    label: 'ライブで聴いた人', prefix: '延べ', value: formatCount(year.live), unit: '人',
+    note: '各回の人数の合計。同じ人も回ごとに数えます',
+  },
+  {
+    label: '再生（リプレイ）', prefix: '延べ', value: formatCount(year.replay), unit: '',
+    note: '各回の再生の値の合計。取得後も増えることがあります',
+  },
+  {
+    label: '参加人数（Xの集計値）', prefix: '延べ', value: formatCount(year.participants), unit: '人',
+    note: 'Xが返す参加人数の合計。年間の実人数ではありません',
+  },
+];
+const rankings = [
+  { key: 'live', label: 'ライブで聴いた人', prefix: '', unit: '人' },
+  { key: 'replay', label: '再生（リプレイ）', prefix: '再生', unit: '' },
+  { key: 'participants', label: '参加人数（Xの集計値）', prefix: '', unit: '人' },
+] as const;
+
+/** 締めの帯の紙片。文字に掛からない上下の余白だけに、12枚。[帯の上下, 左%, 縦%, 角度, 形] */
+const confetti = [
+  ['top', 4, 62, -18, 'a'], ['top', 17, 26, 32, 'b'], ['top', 33, 58, 64, 'c'],
+  ['top', 55, 20, -40, 'a'], ['top', 74, 54, 14, 'b'], ['top', 91, 28, 48, 'c'],
+  ['bottom', 9, 46, 52, 'b'], ['bottom', 24, 74, -28, 'c'], ['bottom', 46, 40, 18, 'a'],
+  ['bottom', 63, 72, -56, 'b'], ['bottom', 82, 38, 36, 'a'], ['bottom', 95, 70, -12, 'c'],
+] as const;
+const fall = (process.env.YEARLY_CONFETTI || closingConfetti) === 'fall';
+
+const pageTitle = `${siteName}　${data.year}年の振り返り`;
+const description = `水曜朝の${held.length}回を、テーマと、登壇した人と、記事のことばから振り返ります。`;
+const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
+---
+
+<Base title={pageTitle} description={description} imagePath="/2026/og.png" imageAlt={`${pageTitle}（${until}まで）`}>
+  <div class="yearly">
+    <header class="cover">
+      <p class="cover-term">{data.year}年{monthDay(data.period.from)}から{until}まで</p>
+      <h1><span class="cover-site">{siteName}</span> <span class="cover-title">{data.year}年の<wbr />振り返り</span></h1>
+      <p class="cover-lead">水曜の朝、どんな話をしましたっけ。覚えている回から、めくってみてください。</p>
+      <p class="cover-action"><a class="y-button" href="#find">覚えている回を探す</a></p>
+      <nav class="cover-toc" aria-label="このページの目次">
+        <a href="#numbers">一年の数字</a>
+        <a href="#timeline">ことばの年表</a>
+        <a href="#voices">記事の一言</a>
+      </nav>
+
+      <div class="band" id="band">
+        <a class="band-skip" href="#numbers">水曜の帯を読み飛ばす</a>
+        <ol class="band-months" aria-label={`${data.year}年の水曜`}>
+          {months.map(({ month, weeks }) => (
+            <li>
+              <span class="band-month">{month}<span>月</span></span>
+              <ol>
+                {weeks.map((week) => (
+                  <li>
+                    <a
+                      class:list={['mark', { 'is-held': isHeld(week) }]}
+                      href={`#${weekId(week.date)}`}
+                      aria-label={markLabel(week)}
+                      title={markLabel(week)}
+                      style={isHeld(week) ? `--i:${held.indexOf(week) / Math.max(held.length - 1, 1)}` : undefined}
+                    ><i></i></a>
+                  </li>
+                ))}
+              </ol>
+            </li>
+          ))}
+        </ol>
+        <p class="band-legend">
+          <span><i class="legend-dot is-held"></i>塗り＝開催（{held.length}回）</span>
+          <span><i class="legend-dot"></i>輪郭＝お休み・未確認（{year.weeks - held.length}週）</span>
+        </p>
+      </div>
+      <script is:inline>
+        // 帯が灯るのは、この閲覧で最初に目に入った一度だけ。動きを減らす設定では何もしない。
+        (() => {
+          const band = document.getElementById('band');
+          const key = 'yearly-2026-lit';
+          try {
+            if (sessionStorage.getItem(key)) return;
+          } catch {
+            return;
+          }
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+          const light = () => {
+            band.classList.add('is-lighting');
+            sessionStorage.setItem(key, '1');
+          };
+          const box = band.getBoundingClientRect();
+          if (!location.hash && box.top < innerHeight) return light();
+          const seen = new IntersectionObserver((entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            seen.disconnect();
+            light();
+          });
+          seen.observe(band);
+        })();
+      </script>
+
+      <p class="cover-range">
+        <span>第{first.session}回</span><span class="cover-arrow" aria-hidden="true">→</span><span class="y-sr">から</span><span>第{last.session}回</span>
+      </p>
+      <p class="cover-intro">毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。ホストは{host.label}（@{host.handle}）。</p>
+    </header>
+
+    <section class="y-section" id="numbers" aria-labelledby="numbers-title">
+      <h2 id="numbers-title">一年の数字</h2>
+      <p class="y-note">{until}まで。{fetchedLabel}に取得した値です。</p>
+      <dl class="numbers">
+        {numbers.map((item) => (
+          <div>
+            <dt>{item.label}</dt>
+            <dd class="numbers-value">{item.prefix && <small>{item.prefix}</small>}{item.value}{item.unit && <small>{item.unit}</small>}</dd>
+            <dd class="numbers-note">{item.note}</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="numbers-words">
+        テーマのことばを数えると、「？」がつく回が{year.themesWith('？')}回、「デザイナー」が{year.themesWith('デザイナー')}回、「AI」が{year.themesWith('AI')}回。
+      </p>
+      <p class="y-links"><a href="#data-notes">集計について</a><a href="#top3">上位の回を見る</a></p>
+    </section>
+
+    <section class="y-section" id="find" aria-labelledby="find-title">
+      <h2 id="find-title">回を探す</h2>
+      <p class="y-lead">話した方はお名前で、聴いていた方は覚えていることばや月で探せます。</p>
+      <noscript><p class="y-note">下の月の目次と、<a href="#people">登壇者ごとの「出た日」</a>から探せます。</p></noscript>
+      <form class="find" id="find-form" autocomplete="off" hidden>
+        <div class="find-field is-wide">
+          <label for="find-person">登壇者</label>
+          <input id="find-person" name="person" type="text" list="find-people" placeholder="お名前か @ハンドル" />
+          <datalist id="find-people">{people.map((person) => <option value={personLabel(person)}></option>)}</datalist>
+        </div>
+        <div class="find-field is-wide">
+          <label for="find-word">ことば（テーマ）</label>
+          <input id="find-word" name="word" type="text" placeholder="例：若い頃" />
+        </div>
+        <div class="find-field">
+          <label for="find-month">月</label>
+          <select id="find-month" name="month">
+            <option value="">すべて</option>
+            {months.map(({ month }) => <option value={month}>{month}月</option>)}
+          </select>
+        </div>
+        <div class="find-field">
+          <label for="find-date">日付</label>
+          <select id="find-date" name="date">
+            <option value="">すべて</option>
+            {held.map((week) => <option value={week.date}>{monthDay(week.date)}</option>)}
+          </select>
+        </div>
+        <div class="find-result">
+          <p id="find-status" role="status" aria-live="polite">開催回　{held.length}回</p>
+          <p class="y-links" id="find-actions" hidden>
+            <a href="#timeline" id="find-jump">結果を年表で見る</a><button type="button" data-clear>条件をすべて解除</button>
+          </p>
+        </div>
+      </form>
+    </section>
+
+    <section class="y-section" id="timeline" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">水曜の朝を、1月から</h2>
+      <nav class="month-nav" aria-label="月の目次">
+        {months.map(({ month }) => <a href={`#${monthId(month)}`}>{month}月</a>)}
+      </nav>
+      <p class="timeline-filter" id="timeline-filter" hidden><span></span><button type="button" data-clear>条件をすべて解除</button></p>
+      {months.map(({ month, weeks }) => (
+        <section class="month" id={monthId(month)} aria-labelledby={`${monthId(month)}-title`}>
+          <div class="month-head">
+            <h3 id={`${monthId(month)}-title`}>{month}<span>月</span></h3>
+            {greetings.filter(({ spec }) => spec.month === month).map(({ spec, lines }) => (
+              <figure class="greeting" data-quote={spec.article}>
+                {lines.map((line) => <blockquote data-type={line.type} data-speaker={line.speaker}><p>{line.text}</p></blockquote>)}
+                <figcaption>
+                  {lines[0].speaker}・<a href="#ai-note">記事のAI要約から</a><a href={path(digestPath(spec.article))}>{monthDay(spec.article)}の記事</a>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <ol class="weeks">
+            {weeks.map((week) => (
+              <WeekRow
+                week={week}
+                article={articleOn(week.date)}
+                people={peopleOn(people, week.date).map(personLabel)}
+                same={isHeld(week) ? sameTheme(data, week) : []}
+              />
+            ))}
+          </ol>
+        </section>
+      ))}
+    </section>
+
+    <section class="y-section" id="voices" aria-labelledby="voices-title">
+      <h2 id="voices-title">記事に載っている一言</h2>
+      <p class="y-lead">公開した記事から、当日のやりとりを紹介します。</p>
+      <div class="ai-notice" id="ai-note" role="note">
+        <span class="ai-notice-label">AI要約</span>
+        <span class="ai-notice-text">引用元の各記事には、次の注記があります。<br />{aiNotice}</span>
+      </div>
+      {voices.map(({ spec, lines }) => {
+        const week = weekOn.get(spec.article)!;
+        return (
+          <article class="voice" data-quote={spec.article}>
+            <header>
+              <p class="voice-when"><time datetime={week.date}>{monthDay(week.date)}</time><span>第{week.session}回</span></p>
+              <h3>{week.theme}</h3>
+              {spec.note && <p class="voice-note"><span>このページの補足</span>{spec.note}</p>}
+            </header>
+            <Voice lines={lines} />
+            <p class="voice-more"><a href={path(digestPath(spec.article))} aria-label={`${monthDay(week.date)}の回の記事を読む`}>この回の記事を読む</a></p>
+          </article>
+        );
+      })}
+    </section>
+
+    <section class="y-section" id="people" aria-labelledby="people-title">
+      <h2 id="people-title">今年、スピーカーに来てくれた人</h2>
+      <p class="y-lead">ありがとうございました。ホストを含めて{people.length}名。回数は、登壇者として記録された日の数です。</p>
+      <ul class="people">
+        {people.map((person) => (
+          <li>
+            <div class="person">
+              <Avatar name={person.label} icon={person.icon} />
+              <p class="person-name">
+                <a href={`https://x.com/${person.handle}`} target="_blank" rel="noopener noreferrer">{person.label}</a>
+                <span>@{person.handle}{person.roles.some(({ role }) => role === 'ホスト') && '・ホスト'}</span>
+              </p>
+              <p class="person-count">{person.count}<small>回</small></p>
+            </div>
+            <details>
+              <summary><span class="y-sr">{person.label}さんの</span>出た日</summary>
+              <ol>
+                {person.dates.map((date) => (
+                  <li><a href={`#${weekId(date)}`}><time datetime={date}>{monthDay(date)}</time><span>{weekOn.get(date)!.theme}</span></a></li>
+                ))}
+              </ol>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="y-section" id="top3" aria-labelledby="top3-title">
+      <h2 id="top3-title">数字で振り返る、あの回</h2>
+      <p class="y-note">{until}まで。{fetchedLabel}に取得した値です。</p>
+      <div class="rankings">
+        {rankings.map(({ key, label, prefix, unit }) => (
+          <section aria-labelledby={`top3-${key}`}>
+            <h3 id={`top3-${key}`}>{label}</h3>
+            <ol>
+              {topWeeks(data, key).map((week) => {
+                const article = articleOn(week.date);
+                return (
+                  <li>
+                    <a href={article ? path(digestPath(article)) : week.url}>
+                      <span class="rank-value">{prefix && <small>{prefix}</small>}{formatCount(week[key])}{unit && <small>{unit}</small>}</span>
+                      <span class="rank-when"><time datetime={week.date}>{monthDay(week.date)}</time>・第{week.session}回</span>
+                      <span class="rank-theme">{week.theme}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        ))}
+      </div>
+    </section>
+
+    <section class:list={['closing', { 'closing--fall': fall }]} id="closing" aria-label="お礼">
+      {(['top', 'bottom'] as const).map((edge) => (
+        <div class={`confetti is-${edge}`} aria-hidden="true">
+          {confetti.map(([side, x, y, turn, shape], i) => side === edge && (
+            <i class={`is-${shape}`} style={`--x:${x}%;--y:${y}%;--r:${turn}deg;--d:${(i * 5) % 12}`}></i>
+          ))}
+        </div>
+      ))}
+      <div class="closing-inner">
+        <p class="closing-thanks"><span>水曜の朝に話してくださった方、</span><span>耳を傾けてくださった方、</span><span>記事で立ち寄ってくださった方、</span><span>今年もありがとうございました。</span></p>
+        <p class="closing-tag">覚えている回があれば、<a href={hashtag} target="_blank" rel="noopener noreferrer">#{siteName}</a> で教えてください。</p>
+        <p class="closing-links"><a href="#find">もう一度、回を探す</a><a href={path('/years/2026')}>{data.year}年の記事一覧</a></p>
+      </div>
+    </section>
+
+    <section class="y-section data-notes" id="data-notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">このページの読み方</h2>
+      <h3>記事からの引用について</h3>
+      <p>引用元の各記事には、次の注記があります。</p>
+      <blockquote class="notice-copy"><p>{aiNotice}</p></blockquote>
+      <h3>このページについて</h3>
+      <p>このページの構成と地の文は、公開した記事とXの集計値をもとに、AIを使って作っています。</p>
+      <h3>集計について</h3>
+      <dl>
+        <div><dt>対象</dt><dd>{data.year}年{monthDay(data.period.from)}から{until}までの水曜、{year.weeks}週。</dd></div>
+        <div><dt>取得</dt><dd>{data.year}年{monthDay(fetchedDate)} {clock(data.fetchedAt.from)}〜{clock(data.fetchedAt.to)}（日本時間）にXから取得した値です。</dd></div>
+        <div><dt>延べ</dt><dd>各回の値の合計です。同じ人が別の回を聴けば、その回ごとに数えます。</dd></div>
+        <div><dt>再生</dt><dd>人数か回数か確かめられていないため、単位を付けていません。</dd></div>
+        <div><dt>参加人数</dt><dd>Xが返した値をそのまま使っています。ライブと再生を足した値とは、少しずれる回があります。</dd></div>
+        <div><dt>登壇者</dt><dd>Xにホスト・共同ホスト・スピーカーとして記録された方です。</dd></div>
+        <div><dt>4月22日</dt><dd>部屋を作り直したため、作り直した部屋の値です。</dd></div>
+        <div><dt>5月20日</dt><dd>途中で部屋を作り直して再開したため、再開した部屋だけの値です。</dd></div>
+        <div><dt>開催を確認できず</dt><dd>スペースも告知も見つからなかった週です。開かなかった、という意味ではありません。</dd></div>
+      </dl>
+      <p class="y-links"><a href={path('/years/2026')}>{data.year}年の記事一覧</a><a href={path('/')}>朝会ダイジェストのトップ</a></p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { hasConditions, matchesWeek, type Conditions } from '../../lib/yearly-search.ts';
+
+  const form = document.querySelector<HTMLFormElement>('#find-form')!;
+  const status = document.querySelector<HTMLElement>('#find-status')!;
+  const actions = document.querySelector<HTMLElement>('#find-actions')!;
+  const jump = document.querySelector<HTMLElement>('#find-jump')!;
+  const banner = document.querySelector<HTMLElement>('#timeline-filter')!;
+  const months = [...document.querySelectorAll<HTMLElement>('.month')];
+  const weeks = [...document.querySelectorAll<HTMLElement>('.week')].map((element) => ({
+    element,
+    date: element.dataset.date!,
+    held: 'held' in element.dataset,
+    theme: element.querySelector('.week-theme')?.textContent ?? '',
+    people: (element.dataset.people ?? '').split('\n').filter(Boolean),
+  }));
+  const total = status.textContent!;
+
+  const setText = (element: Element, text: string) => {
+    if (element.textContent !== text) element.textContent = text;
+  };
+
+  function apply() {
+    const conditions = Object.fromEntries(new FormData(form)) as Conditions;
+    const active = hasConditions(conditions);
+    let hits = 0;
+    for (const week of weeks) {
+      const hit = !active || matchesWeek(week, conditions);
+      week.element.hidden = !hit;
+      if (hit) hits += 1;
+    }
+    for (const month of months) month.hidden = !month.querySelector('.week:not([hidden])');
+    document.querySelector('#timeline')!.classList.toggle('is-filtered', active);
+    const message = !active ? total : hits > 0 ? `該当する開催回　${hits}回` : '該当する回がありません';
+    setText(status, message);
+    setText(banner.querySelector('span')!, message);
+    banner.hidden = !active;
+    actions.hidden = !active;
+    jump.hidden = hits === 0;
+  }
+
+  function clear() {
+    form.reset();
+    apply();
+  }
+
+  const targetOf = (hash: string) => (hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null);
+
+  /** 行き先が隠れていれば絞り込みを解く。見えていれば絞り込みは残す。 */
+  function reveal(target: HTMLElement) {
+    if (!target.closest('[hidden]')) return false;
+    clear();
+    return true;
+  }
+
+  function moveFocus(target: HTMLElement) {
+    if (!target.matches('a[href], button, input, select, [tabindex]')) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+  }
+
+  form.hidden = false;
+  form.addEventListener('input', apply);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!jump.hidden && !actions.hidden) jump.click();
+  });
+  for (const button of document.querySelectorAll('[data-clear]')) {
+    button.addEventListener('click', () => {
+      const inTimeline = banner.contains(button);
+      clear();
+      // 押したボタンは消えるので、次に使うところへ移す。
+      if (inTimeline) moveFocus(document.querySelector<HTMLElement>('#timeline')!);
+      else form.querySelector<HTMLElement>('input')!.focus();
+    });
+  }
+
+  // 帯、月の目次、出た日、同じお題の日。隠れた行き先は、ブラウザーが移動する前に見せておく。
+  document.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+    const target = link && targetOf(link.hash);
+    if (!target || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    reveal(target);
+    requestAnimationFrame(() => moveFocus(target));
+  });
+  // 戻る・進む・アドレス欄での直接の変更。
+  window.addEventListener('hashchange', () => {
+    const target = targetOf(location.hash);
+    if (!target) return;
+    if (reveal(target)) target.scrollIntoView();
+    moveFocus(target);
+  });
+  // 入力が残ったまま戻ってきたときも、画面と件数を入力に合わせる。
+  window.addEventListener('pageshow', () => {
+    apply();
+    const target = targetOf(location.hash);
+    if (target && reveal(target)) target.scrollIntoView();
+  });
+
+  const closing = document.querySelector<HTMLElement>('.closing')!;
+  if (closing.classList.contains('closing--fall') && 'IntersectionObserver' in window) {
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        seen.disconnect();
+        closing.classList.add('is-falling');
+      },
+      { threshold: 0.35 },
+    );
+    seen.observe(closing);
+  }
+</script>

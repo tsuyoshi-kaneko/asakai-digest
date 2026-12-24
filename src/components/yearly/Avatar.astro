@@ -1,0 +1,19 @@
+---
+/**
+ * 頭文字を先に置き、その上に画像を重ねる。
+ * <img> は読めないときに壊れた画像の印が出るので、背景画像にする。
+ * 読めなければ頭文字がそのまま見え、JavaScript に頼らない。
+ */
+interface Props {
+  name: string;
+  icon?: string;
+}
+
+const { name, icon } = Astro.props;
+const initial = [...name][0] ?? '・';
+---
+
+<span class="avatar y-avatar" aria-hidden="true">
+  <span class="y-avatar-initial">{initial}</span>
+  {icon && <span class="y-avatar-image" style={`background-image:url("${encodeURI(icon)}")`}></span>}
+</span>
