@@ -69,6 +69,8 @@ const appearances = parseCsv('appearances_2026.csv');
 const rooms = readdirSync(join(source, 'raw'))
   .filter((name) => name.endsWith('_AudioSpaceById.json'))
   .map((name) => JSON.parse(readFileSync(join(source, 'raw', name), 'utf8')).data.audioSpace);
+const spacesApi = ['spaces_api_by_ids.json', 'spaces_api_extra_ids.json']
+  .map((name) => JSON.parse(readFileSync(join(source, 'raw', name), 'utf8')));
 const articles = readArticles();
 
 const integer = (value, label) => {
@@ -125,6 +127,10 @@ for (const week of held) {
   assert.ok(room, `${week.date}: raw/ に部屋がありません`);
   assert.equal(room.metadata.total_live_listeners, week.live, `${week.date}: ライブ`);
   assert.equal(room.metadata.total_replay_watched, week.replay, `${week.date}: 再生`);
+  // 参加人数だけは AudioSpaceById に無く、Spaces API の値。
+  const api = spacesApi.flatMap((file) => file.data).filter((item) => item.id === room.metadata.rest_id);
+  assert.equal(api.length, 1, `${week.date}: Spaces API の記録が1件ではありません`);
+  assert.equal(api[0].participant_count, week.participants, `${week.date}: 参加人数`);
   const title = room.metadata.title.replaceAll('　', ' ').replace(/\s*#インハウスデザイナー朝会\s*$/, '').trim();
   assert.equal(title.replace(/（再開）$/, ''), week.theme, `${week.date}: テーマ`);
 }
@@ -196,6 +202,8 @@ const data = {
 };
 const json = `${JSON.stringify(data, null, 2)}\n`;
 for (const row of appearances) {
+  // postbuild は raw/ を読めないので、7桁以上の数字の並びを ID とみなして探す（verify-yearly.mjs）。
+  assert.match(row.user_id, /^\d{7,}$/, `${row['ハンドル']}: user_id の形`);
   assert.ok(!new RegExp(`(?<!\\d)${row.user_id}(?!\\d)`).test(json), `${row['ハンドル']}: user_id が入っています`);
 }
 writeFileSync(OUT, json);

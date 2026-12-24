@@ -131,7 +131,7 @@ body:has(.yearly) {
 }
 
 /* ---- 水曜の帯 ----
-   月の罫線から、その月の水曜を吊るす。12列なら390pxでも一つ24px以上取れる。 */
+   月の罫線から、その月の水曜を吊るす。PC は12か月を一列、スマホは6か月ずつ二段。 */
 .band {
   position: relative;
   margin-top: var(--s-5);
@@ -156,9 +156,12 @@ body:has(.yearly) {
   padding: 0;
 }
 
+/* 一列は「12月」が入る 2.75rem 以上。文字だけを大きくしたときは、列が減って折り返す。
+   0.5px は、ちょうど割り切れる幅で端数のために一列減るのを防ぐ。 */
 .band-months {
+  --cols: 12;
   display: grid;
-  grid-template-columns: repeat(12, minmax(24px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(100% / var(--cols) - 0.5px, 2.75rem), 1fr));
   row-gap: var(--s-4);
 }
 
@@ -216,9 +219,11 @@ body:has(.yearly) {
 }
 
 /* 1つ目が灯り始めてから最後が灯り終わるまで 500 + 260 = 760ms。 */
-.band.is-lighting .mark.is-held i {
-  animation: mark-light 260ms ease-out backwards;
-  animation-delay: calc(var(--i) * 500ms);
+@media (prefers-reduced-motion: no-preference) {
+  .band.is-lighting .mark.is-held i {
+    animation: mark-light 260ms ease-out backwards;
+    animation-delay: calc(var(--i) * 500ms);
+  }
 }
 
 @keyframes mark-light {
@@ -444,7 +449,6 @@ body:has(.yearly) {
   color: var(--accent);
 }
 
-.is-filtered .month-nav,
 .is-filtered .greeting {
   display: none;
 }
@@ -610,14 +614,17 @@ body:has(.yearly) {
   color: var(--muted);
 }
 
-.week:focus,
+/* リンクで移った先。押して移ったときは出さず、キーボードのときだけ目印を出す。
+   月と区画は長いので、囲むのは見出しだけにする。 */
 .month:focus,
-.y-section:focus,
-.ai-notice:focus {
+.y-section:focus {
   outline: none;
 }
 
-.week:focus-visible {
+.week:focus-visible,
+.yearly .ai-notice:focus-visible,
+.month:focus-visible h3,
+.y-section:focus-visible > h2 {
   outline: 2px solid var(--accent);
   outline-offset: var(--s-2);
 }
@@ -1042,6 +1049,10 @@ body:has(.yearly) {
     margin-top: var(--s-4);
   }
 
+  .band-months {
+    --cols: 6;
+  }
+
   .band-month {
     font-size: var(--fs-note);
   }
@@ -1106,12 +1117,8 @@ body:has(.yearly) {
   }
 }
 
-/* 文字を拡大したときや、とても狭い画面では、帯を二段に折り返す。 */
+/* 文字を拡大したときや、とても狭い画面。 */
 @media (max-width: 21.1875em) {
-  .band-months {
-    grid-template-columns: repeat(6, minmax(24px, 1fr));
-  }
-
   .find {
     grid-template-columns: minmax(0, 1fr);
   }

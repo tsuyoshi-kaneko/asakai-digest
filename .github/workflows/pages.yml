@@ -4,6 +4,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # 毎年2月1日 0:10（日本時間）。トップの「年の振り返り」の案内は1月31日まで（src/data/yearly-2026-settings.ts の noticeUntil）。
+  # JavaScript を使わない閲覧でも案内が消えるように、期限の直後に main を出し直す。
+  schedule:
+    - cron: "10 15 31 1 *"
   workflow_dispatch:
 
 permissions:

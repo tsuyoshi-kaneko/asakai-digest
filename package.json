@@ -15,7 +15,8 @@
     "verify:meta": "node --experimental-strip-types scripts/verify-meta.mjs",
     "postbuild": "npm run verify:meta && npm run verify:yearly",
     "yearly:data": "node --experimental-strip-types scripts/build-yearly.mjs",
-    "verify:yearly": "node --experimental-strip-types scripts/verify-yearly.mjs"
+    "verify:yearly": "node --experimental-strip-types scripts/verify-yearly.mjs",
+    "verify:yearly:mutations": "node --experimental-strip-types scripts/verify-yearly-mutations.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",

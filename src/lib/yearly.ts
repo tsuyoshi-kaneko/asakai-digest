@@ -122,6 +122,37 @@ export function summarizeYear(data: YearlyData) {
   };
 }
 
+const dayWithYear = (iso: string) => `${Number(iso.slice(0, 4))}年${monthDay(iso.slice(0, 10))}`;
+const clock = (iso: string) => `${Number(iso.slice(11, 13))}:${iso.slice(14, 16)}`;
+
+/** 取得日時の書き方。年明けに取り直すこともあるので、年は対象の年ではなく取得日時から出す。 */
+export function fetchedCopy({ from, to }: YearlyData['fetchedAt']) {
+  const hour = Number(to.slice(11, 13));
+  const end = from.slice(0, 10) === to.slice(0, 10) ? clock(to) : `${dayWithYear(to)} ${clock(to)}`;
+  return {
+    /** 数字のそばに置く短い書き方。 */
+    label: `${dayWithYear(to)} ${hour < 12 ? '朝' : ''}${hour}時台（日本時間）`,
+    /** 注記に置く、始まりと終わり。 */
+    range: `${dayWithYear(from)} ${clock(from)}〜${end}（日本時間）`,
+  };
+}
+
+/** 対象期間・回数・載せている人で変わる文。people は外す設定を通したもの。 */
+export function yearCopy(data: YearlyData, people: Person[]) {
+  const { held, first, last } = summarizeYear(data);
+  const until = monthDay(data.period.to);
+  // ホストは並び順ではなく役割で決める。外した方がホストなら、紹介もしない。
+  const host = people.find((person) => person.roles.some(({ role }) => role === 'ホスト'));
+  return {
+    until,
+    term: `${data.year}年${monthDay(data.period.from)}から${until}まで`,
+    heldRange: `${monthDay(first.date)}・第${first.session}回から${monthDay(last.date)}・第${last.session}回まで`,
+    description: `水曜朝の${held.length}回を、テーマと、登壇した人と、記事のことばから振り返ります。`,
+    intro: `毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。${host ? `ホストは${personLabel(host)}。` : ''}`,
+    people: `ありがとうございました。${host ? 'ホストを含めて' : ''}${people.length}名。回数は、登壇者として記録された日の数です。`,
+  };
+}
+
 /** 大きい順。同じ値なら早い回から。 */
 export function topWeeks(data: YearlyData, key: 'live' | 'replay' | 'participants', limit = 3) {
   return data.weeks

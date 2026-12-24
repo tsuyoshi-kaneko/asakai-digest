@@ -10,8 +10,8 @@ import { digestPath, getDigests } from '../../lib/digests';
 import { aiNotice, siteName } from '../../lib/meta';
 import { path } from '../../lib/url';
 import {
-  STATUS_LABEL, formatCount, groupByMonth, iconOf, isHeld, monthDay, monthId, monthOf, peopleOn, personLabel,
-  resolveQuotes, sameTheme, summarizeYear, topWeeks, visiblePeople, weekId,
+  STATUS_LABEL, fetchedCopy, formatCount, groupByMonth, iconOf, isHeld, monthDay, monthId, monthOf, peopleOn, personLabel,
+  resolveQuotes, sameTheme, summarizeYear, topWeeks, visiblePeople, weekId, yearCopy,
   type Article, type VoicesData, type Week, type YearlyData,
 } from '../../lib/yearly';
 import { displayName } from '../../lib/yearly-search';
@@ -36,23 +36,20 @@ const people = visiblePeople(data, hiddenHandles).map((person) => ({
   label: displayName(person.name),
   icon: iconOf(person, articles),
 }));
-const host = people[0];
 const quoteOptions = { hidden: hiddenHandles, excluded };
 const voices = resolveQuotes(adopted.voices, articles, quoteOptions);
 const greetings = resolveQuotes(adopted.greetings, articles, quoteOptions);
 
-const until = monthDay(data.period.to);
-const fetchedDate = data.fetchedAt.to.slice(0, 10);
-const fetchedHour = Number(data.fetchedAt.to.slice(11, 13));
-const clock = (iso: string) => `${Number(iso.slice(11, 13))}:${iso.slice(14, 16)}`;
-const fetchedLabel = `${fetchedDate.slice(0, 4)}年${monthDay(fetchedDate)} ${fetchedHour < 12 ? '朝' : ''}${fetchedHour}時台（日本時間）`;
+const copy = yearCopy(data, people);
+const { until } = copy;
+const fetched = fetchedCopy(data.fetchedAt);
 const markLabel = (week: Week) =>
   `${monthDay(week.date)} ${week.status === 'held' ? `第${week.session}回` : STATUS_LABEL[week.status]}`;
 
 const numbers = [
   {
     label: '開催した朝会', prefix: '', value: formatCount(held.length), unit: '回',
-    note: `${monthDay(first.date)}・第${first.session}回から${monthDay(last.date)}・第${last.session}回まで`,
+    note: copy.heldRange,
   },
   {
     label: 'ライブで聴いた人', prefix: '延べ', value: formatCount(year.live), unit: '人',
@@ -83,14 +80,13 @@ const confetti = [
 const fall = (process.env.YEARLY_CONFETTI || closingConfetti) === 'fall';
 
 const pageTitle = `${siteName}　${data.year}年の振り返り`;
-const description = `水曜朝の${held.length}回を、テーマと、登壇した人と、記事のことばから振り返ります。`;
 const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
 ---
 
-<Base title={pageTitle} description={description} imagePath="/2026/og.png" imageAlt={`${pageTitle}（${until}まで）`}>
+<Base title={pageTitle} description={copy.description} imagePath="/2026/og.png" imageAlt={`${pageTitle}（${until}まで）`}>
   <div class="yearly">
     <header class="cover">
-      <p class="cover-term">{data.year}年{monthDay(data.period.from)}から{until}まで</p>
+      <p class="cover-term">{copy.term}</p>
       <h1><span class="cover-site">{siteName}</span> <span class="cover-title">{data.year}年の<wbr />振り返り</span></h1>
       <p class="cover-lead">水曜の朝、どんな話をしましたっけ。覚えている回から、めくってみてください。</p>
       <p class="cover-action"><a class="y-button" href="#find">覚えている回を探す</a></p>
@@ -114,7 +110,7 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
                       href={`#${weekId(week.date)}`}
                       aria-label={markLabel(week)}
                       title={markLabel(week)}
-                      style={isHeld(week) ? `--i:${held.indexOf(week) / Math.max(held.length - 1, 1)}` : undefined}
+                      style={isHeld(week) ? `--i:${(held.indexOf(week) / Math.max(held.length - 1, 1)).toFixed(3)}` : undefined}
                     ><i></i></a>
                   </li>
                 ))}
@@ -137,10 +133,15 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
           } catch {
             return;
           }
-          if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+          const still = matchMedia('(prefers-reduced-motion: reduce)');
+          if (still.matches || !('IntersectionObserver' in window)) return;
           const light = () => {
+            // 開いたあとで設定が変わっていることもあるので、灯す直前にもう一度見る。
+            if (still.matches) return;
             band.classList.add('is-lighting');
             sessionStorage.setItem(key, '1');
+            // 灯り終えたら外す。設定を切り替えたときに、もう一度灯らないように。
+            setTimeout(() => band.classList.remove('is-lighting'), 1000);
           };
           const box = band.getBoundingClientRect();
           if (!location.hash && box.top < innerHeight) return light();
@@ -156,12 +157,12 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
       <p class="cover-range">
         <span>第{first.session}回</span><span class="cover-arrow" aria-hidden="true">→</span><span class="y-sr">から</span><span>第{last.session}回</span>
       </p>
-      <p class="cover-intro">毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。ホストは{host.label}（@{host.handle}）。</p>
+      <p class="cover-intro">{copy.intro}</p>
     </header>
 
     <section class="y-section" id="numbers" aria-labelledby="numbers-title">
       <h2 id="numbers-title">一年の数字</h2>
-      <p class="y-note">{until}まで。{fetchedLabel}に取得した値です。</p>
+      <p class="y-note">{until}まで。{fetched.label}に取得した値です。</p>
       <dl class="numbers">
         {numbers.map((item) => (
           <div>
@@ -226,9 +227,9 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
             <h3 id={`${monthId(month)}-title`}>{month}<span>月</span></h3>
             {greetings.filter(({ spec }) => spec.month === month).map(({ spec, lines }) => (
               <figure class="greeting" data-quote={spec.article}>
-                {lines.map((line) => <blockquote data-type={line.type} data-speaker={line.speaker}><p>{line.text}</p></blockquote>)}
+                {lines.map((line) => <blockquote><p>{line.text}</p></blockquote>)}
                 <figcaption>
-                  {lines[0].speaker}・<a href="#ai-note">記事のAI要約から</a><a href={path(digestPath(spec.article))}>{monthDay(spec.article)}の記事</a>
+                  <span class="greeting-speaker">{lines[0].speaker}</span>・<a href="#ai-note">記事のAI要約から</a><a href={path(digestPath(spec.article))}>{monthDay(spec.article)}の記事</a>
                 </figcaption>
               </figure>
             ))}
@@ -272,7 +273,7 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
 
     <section class="y-section" id="people" aria-labelledby="people-title">
       <h2 id="people-title">今年、スピーカーに来てくれた人</h2>
-      <p class="y-lead">ありがとうございました。ホストを含めて{people.length}名。回数は、登壇者として記録された日の数です。</p>
+      <p class="y-lead">{copy.people}</p>
       <ul class="people">
         {people.map((person) => (
           <li>
@@ -299,7 +300,7 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
 
     <section class="y-section" id="top3" aria-labelledby="top3-title">
       <h2 id="top3-title">数字で振り返る、あの回</h2>
-      <p class="y-note">{until}まで。{fetchedLabel}に取得した値です。</p>
+      <p class="y-note">{until}まで。{fetched.label}に取得した値です。</p>
       <div class="rankings">
         {rankings.map(({ key, label, prefix, unit }) => (
           <section aria-labelledby={`top3-${key}`}>
@@ -347,8 +348,8 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
       <p>このページの構成と地の文は、公開した記事とXの集計値をもとに、AIを使って作っています。</p>
       <h3>集計について</h3>
       <dl>
-        <div><dt>対象</dt><dd>{data.year}年{monthDay(data.period.from)}から{until}までの水曜、{year.weeks}週。</dd></div>
-        <div><dt>取得</dt><dd>{data.year}年{monthDay(fetchedDate)} {clock(data.fetchedAt.from)}〜{clock(data.fetchedAt.to)}（日本時間）にXから取得した値です。</dd></div>
+        <div><dt>対象</dt><dd>{copy.term}の水曜、{year.weeks}週。</dd></div>
+        <div><dt>取得</dt><dd>{fetched.range}にXから取得した値です。</dd></div>
         <div><dt>延べ</dt><dd>各回の値の合計です。同じ人が別の回を聴けば、その回ごとに数えます。</dd></div>
         <div><dt>再生</dt><dd>人数か回数か確かめられていないため、単位を付けていません。</dd></div>
         <div><dt>参加人数</dt><dd>Xが返した値をそのまま使っています。ライブと再生を足した値とは、少しずれる回があります。</dd></div>
@@ -454,10 +455,13 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
     moveFocus(target);
   });
   // 入力が残ったまま戻ってきたときも、画面と件数を入力に合わせる。
-  window.addEventListener('pageshow', () => {
+  window.addEventListener('pageshow', (event) => {
     apply();
     const target = targetOf(location.hash);
-    if (target && reveal(target)) target.scrollIntoView();
+    if (!target) return;
+    if (reveal(target)) target.scrollIntoView();
+    // 週や月への直リンクで開いたとき。元のページに戻っただけなら、いた場所をそのままにする。
+    if (!event.persisted) moveFocus(target);
   });
 
   const closing = document.querySelector<HTMLElement>('.closing')!;

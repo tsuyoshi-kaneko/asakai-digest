@@ -3,15 +3,19 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 // @ts-ignore
 import { readArticles } from '../scripts/yearly-articles.mjs';
+import { noticeUntil } from '../src/data/yearly-2026-settings.ts';
 import { parseBlocks } from '../src/lib/blocks.ts';
 import { displayName, hasConditions, matchesWeek, normalizeQuery, type Conditions } from '../src/lib/yearly-search.ts';
 import {
-  groupByMonth, iconOf, isHeld, noticeIsOpen, peopleOn, personLabel, resolveQuote, resolveQuotes, sameTheme, sha256,
-  summarizeYear, topWeeks, visiblePeople, type Article, type VoicesData, type YearlyData,
+  fetchedCopy, groupByMonth, iconOf, isHeld, noticeEnd, noticeIsOpen, peopleOn, personLabel, resolveQuote, resolveQuotes, sameTheme, sha256,
+  summarizeYear, topWeeks, visiblePeople, yearCopy, type Article, type VoicesData, type YearlyData,
 } from '../src/lib/yearly.ts';
 
 const json = (name: string) => JSON.parse(readFileSync(new URL(`../src/data/${name}`, import.meta.url), 'utf8'));
-const data: YearlyData = json('yearly-2026.json');
+/** いま公開に使うデータ。週を足したり取り直したりすると変わるので、固定の値とは比べない。 */
+const current: YearlyData = json('yearly-2026.json');
+/** 2026年12月24日に取得した版の控え。固定の値と、52週目を足す試験はこちらで行う。取り直しても更新しない。 */
+const data: YearlyData = json('../../tests/fixtures/yearly-2026-1224.json');
 const voices: VoicesData = json('yearly-2026-voices.json');
 const articles: Article[] = readArticles();
 const clone = <T>(value: T): T => structuredClone(value);
@@ -54,6 +58,20 @@ test('search ignores width, case, @, spaces and 﨑/崎', () => {
   for (const person of data.people) assert.deepEqual(search({ person: personLabel(person) }), person.dates, person.handle);
   assert.deepEqual(search({ word: 'figma' }), ['2026-03-11']);
   assert.equal(hasConditions({ person: '  ', word: '', month: '', date: '' }), false);
+});
+
+test('the data in use is well formed, whatever weeks it holds', () => {
+  const year = summarizeYear(current);
+  assert.deepEqual([current.weeks[0].date, current.weeks.at(-1)!.date], [current.period.from, current.period.to]);
+  assert.deepEqual(year.held.map((week) => week.session), year.held.map((_, i) => year.first.session + i));
+  for (const person of current.people) {
+    assert.equal(person.dates.length, person.count, person.handle);
+    for (const date of person.dates) assert.ok(year.held.some((week) => week.date === date), `${person.handle}: ${date}`);
+    assert.match(iconOf(person, articles) ?? '', /^https:\/\/pbs\.twimg\.com\/profile_images\//, person.handle);
+  }
+  // 12月24日の版にあった週は、取り直しても日付・状態・回番号・テーマが変わらない（数字は増えてよい）。
+  const fixed = ({ date, status, session, theme, url }: YearlyData['weeks'][number]) => ({ date, status, session, theme, url });
+  assert.deepEqual(current.weeks.slice(0, data.weeks.length).map(fixed), data.weeks.map(fixed));
 });
 
 test('only the private-use character is dropped from display names', () => {
@@ -136,14 +154,64 @@ test('the two days that shared a theme point at each other', () => {
   assert.deepEqual(pairs, [['2026-04-08', '2026-10-14'], ['2026-10-14', '2026-04-08']]);
 });
 
-test('a 52nd week changes the counts', () => {
+test('the host is introduced by role, and not at all when hidden', () => {
+  const shown = yearCopy(data, visiblePeople(data, []));
+  assert.equal(shown.intro, '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。ホストはかねこつよし（@tsuyoshi_osiire）。');
+  assert.match(shown.people, /。ホストを含めて15名。/);
+  const hostHidden = yearCopy(data, visiblePeople(data, ['tsuyoshi_osiire']));
+  assert.equal(hostHidden.intro, '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。');
+  assert.match(hostHidden.people, /^ありがとうございました。14名。/);
+  // 並び順が変わっても、別の人をホストにしない。
+  assert.equal(yearCopy(data, [...data.people].reverse()).intro, shown.intro);
+});
+
+test('the fetched date keeps its own year', () => {
+  assert.deepEqual(fetchedCopy(data.fetchedAt), {
+    label: '2026年12月24日 朝8時台（日本時間）', range: '2026年12月24日 8:02〜8:04（日本時間）',
+  });
+  assert.deepEqual(fetchedCopy({ from: '2027-01-02T08:02:35+09:00', to: '2027-01-02T08:04:37+09:00' }), {
+    label: '2027年1月2日 朝8時台（日本時間）', range: '2027年1月2日 8:02〜8:04（日本時間）',
+  });
+  assert.equal(
+    fetchedCopy({ from: '2026-12-31T23:58:00+09:00', to: '2027-01-01T00:03:00+09:00' }).range,
+    '2026年12月31日 23:58〜2027年1月1日 0:03（日本時間）',
+  );
+});
+
+test('a 52nd week that was held changes the period, counts and copy', () => {
   const next = clone(data);
+  next.period.to = '2026-12-30';
   next.weeks.push({ date: '2026-12-30', status: 'held', session: 333, theme: '仮？', url: 'https://x.com/i/spaces/x', live: 1, replay: 2, participants: 3 });
   const year = summarizeYear(next);
   assert.deepEqual([year.weeks, year.held.length, year.last.session, year.live, year.themesWith('？')], [52, 45, 333, 1015, 33]);
+  const copy = yearCopy(next, next.people);
+  assert.equal(copy.until, '12月30日');
+  assert.equal(copy.term, '2026年1月7日から12月30日まで');
+  assert.equal(copy.heldRange, '1月7日・第289回から12月30日・第333回まで');
+  assert.equal(copy.description, '水曜朝の45回を、テーマと、登壇した人と、記事のことばから振り返ります。');
+});
+
+test('a 52nd week that could not be confirmed only extends the period', () => {
+  const next = clone(data);
+  next.period.to = '2026-12-30';
+  next.weeks.push({ date: '2026-12-30', status: 'unconfirmed' });
+  const year = summarizeYear(next);
+  assert.deepEqual([year.weeks, year.held.length, year.last.session, year.live], [52, 44, 332, 1014]);
+  const copy = yearCopy(next, next.people);
+  assert.equal(copy.term, '2026年1月7日から12月30日まで');
+  assert.equal(copy.heldRange, '1月7日・第289回から12月23日・第332回まで');
+  assert.equal(copy.description, '水曜朝の44回を、テーマと、登壇した人と、記事のことばから振り返ります。');
 });
 
 test('the home notice closes at the end of January 2027 in Japan', () => {
   assert.equal(noticeIsOpen('2027-01-31', new Date('2027-01-31T14:59:59Z')), true);
   assert.equal(noticeIsOpen('2027-01-31', new Date('2027-01-31T15:00:00Z')), false);
+});
+
+test('the site is republished within a day after the home notice closes', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8');
+  const [, minute, hour, day, month] = workflow.match(/cron: "(\d+) (\d+) (\d+) (\d+) \*"/)!.map(Number);
+  const end = noticeEnd(noticeUntil);
+  const run = Date.UTC(new Date(end).getUTCFullYear(), month - 1, day, hour, minute);
+  assert.ok(run > end && run - end < 24 * 60 * 60 * 1000, '期限の直後に出し直す予定がありません');
 });

@@ -153,13 +153,13 @@ spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 
 2026年に開催した回を振り返る特設ページです。年一覧（`/years/2026/`）は記事の一覧、こちらは記事の無い回も含む開催の記録です。
 
-- **数字・テーマ・登壇者**: `src/data/yearly-2026.json`。集計の CSV から `npm run yearly:data -- <集計の場所>` で作ります。検査に通らなければ書き出しません。手では直しません。週を足して取り直すときは、`scripts/build-yearly.mjs` の `EXPECTED` も新しい値にします。
-- **引用**: 出せるのは `src/data/yearly-2026-voices.json` の `voices` と `greetings` だけ。記事のブロック番号と全文の控えを持ち、記事と1文字でも違えばビルドが止まります。止まったら、記事の前後を読み直してから控えを直します。`excluded` は載せないと決めたブロックです。
+- **数字・テーマ・登壇者**: `src/data/yearly-2026.json`。集計の CSV から `npm run yearly:data -- <集計の場所>` で作ります。検査に通らなければ書き出しません。手では直しません。週を足して取り直すときは、`scripts/build-yearly.mjs` の `EXPECTED` も新しい値にします。`tests/fixtures/yearly-2026-1224.json` は12月24日版の控えなので、取り直しても更新しません。
+- **引用**: 出せるのは `src/data/yearly-2026-voices.json` の `voices` と `greetings` だけ。記事のブロック番号と全文の控えを持ち、記事と1文字でも違えばビルドが止まります。止まったら、記事の前後を読み直してから控えを直します。`excluded` は載せないと決めたブロックです。フロントマターの `punchline` は採用できません（混ざるとビルドが止まります）。同じことばを載せたいときは、本文のセリフを採用します。
 - **設定**: `src/data/yearly-2026-settings.ts`。外してほしいと言われた方（`hiddenHandles`）、締めの帯の紙片（`closingConfetti`）、トップの案内を出す最後の日（`noticeUntil`）。
 - **記事の有無**: ビルドのたびに `src/content/digests/` と突き合わせます。記事を足すと、年表の行き先が X から記事へ切り替わります。
-- トップの一行案内は `noticeUntil` を過ぎると、ビルドで出力されなくなり、ビルドし直していないページでも読み込み時に消えます。
+- トップの一行案内は `noticeUntil` を過ぎると、ビルドで出力されなくなり、ビルドし直していないページでも読み込み時に消えます。JavaScript を使わない閲覧でも消えるように、`.github/workflows/pages.yml` が毎年2月1日 0:10（日本時間）に `main` を出し直します。`noticeUntil` を変えたら、この予定も合わせます。
 
-`npm test` は公開時には動きません。push の前に手元で通してください。`npm run build` の最後に `scripts/verify-yearly.mjs` が、できたページを記事・データと照合します。
+`npm test` は公開時には動きません。push の前に手元で通してください。`npm run build` の最後に `scripts/verify-yearly.mjs` が、できたページを記事・データと照合します。検査そのものを直したときは、`npm run verify:yearly:mutations` で、わざと壊した例を見つけられるかを確かめます。
 
 ## 無料で公開する
 
