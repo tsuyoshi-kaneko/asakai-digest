@@ -123,6 +123,12 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
         <p class="cover-term">{copy.term}</p>
         <p class="cover-lead">水曜の朝の{held.length}回を、<wbr />まるごと振り返ります。</p>
         <p class="cover-action"><a class="y-button" href="#totals">めくってみる</a></p>
+        <div class="cover-foot">
+          <p class="cover-range">
+            <span>第{first.session}回</span><span class="cover-arrow" aria-hidden="true">→</span><span class="y-sr">から</span><span>第{last.session}回</span>
+          </p>
+          <p class="cover-intro">{copy.intro}</p>
+        </div>
       </div>
       <div class="sunrise" aria-hidden="true"><i class="sunrise-sun"></i><i class="sunrise-land"></i></div>
     </header>

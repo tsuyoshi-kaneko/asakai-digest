@@ -275,10 +275,13 @@ test('the two days that shared a theme point at each other', () => {
 
 test('the host is introduced by role, and not at all when hidden', () => {
   const shown = yearCopy(data, visiblePeople(data, []));
+  assert.equal(shown.intro, '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。ホストはかねこつよし（@tsuyoshi_osiire）。');
   assert.match(shown.people, /。ホストを含めて15名。/);
   const hostHidden = yearCopy(data, visiblePeople(data, ['tsuyoshi_osiire']));
+  assert.equal(hostHidden.intro, '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。');
   assert.match(hostHidden.people, /^ありがとうございました。14名。/);
   // 並び順が変わっても、別の人をホストにしない。
+  assert.equal(yearCopy(data, [...data.people].reverse()).intro, shown.intro);
   assert.equal(yearCopy(data, [...data.people].reverse()).people, shown.people);
 });
 

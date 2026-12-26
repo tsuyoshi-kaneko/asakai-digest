@@ -156,7 +156,9 @@ const passes = [
   ['52週目を未確認として足す', () => week52({ status: 'unconfirmed' })],
   ['2027年1月2日に取り直す', () => editData((data) => { data.fetchedAt = { from: '2027-01-02T08:02:35+09:00', to: '2027-01-02T08:04:37+09:00' }; })],
   ['年をまたいで取り直す', () => editData((data) => { data.fetchedAt = { from: '2026-12-31T23:58:00+09:00', to: '2027-01-01T00:03:00+09:00' }; })],
-  ['ホストを外す設定にする', () => hide('tsuyoshi_osiire')],
+  ['ホストを外す設定にする', () => hide('tsuyoshi_osiire'), () => {
+    assert.match(read('dist/2026/index.html'), /<p class="cover-intro"[^>]*>毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。<\/p>/);
+  }],
   ['外す設定で、一言もあいさつも0件になる', () => hide('tsuyoshi_osiire', 'iwsk_designer')],
   ['トップの案内の期限が過ぎる', () => replace(SETTINGS, /noticeUntil = '[^']+'/, "noticeUntil = '2026-01-31'")],
 ];

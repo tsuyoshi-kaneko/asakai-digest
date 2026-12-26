@@ -453,7 +453,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   for (const section of all('[aria-labelledby]', main)) {
     assert.equal(section.querySelector('h2, h3')?.id, section.getAttribute('aria-labelledby'), '区画の読み上げ名が、その見出しではありません');
   }
-  assert.equal(all('.y-sr').length, all('.people summary > .y-sr').length, '読み上げ専用にする文が増えています');
+  assert.equal(all('.y-sr').length, all('.cover-range > .y-sr, .people summary > .y-sr').length, '読み上げ専用にする文が増えています');
 
   // 読者に必ず見せるもの（AI注記、その写し、あいさつの出どころ）が、属性でもスタイルでも隠れていない。
   // 折りたたみ・別窓・JS の無いときだけの表示の中も、開かないと読めないので隠れているとみなす（注記の中も外も）。

@@ -157,6 +157,7 @@ export function yearCopy(data: YearlyData, people: Person[]) {
   return {
     until,
     term: `${data.year}年${monthDay(data.period.from)}から${until}まで`,
+    intro: `毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。${host ? `ホストは${personLabel(host)}。` : ''}`,
     heldRange: `第${first.session}回から第${last.session}回`,
     description: `水曜朝の${held.length}回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。`,
     people: `ありがとうございました。${host ? 'ホストを含めて' : ''}${people.length}名。回数は、登壇者として記録された日の数です。`,

@@ -271,7 +271,7 @@ body:has(.yearly) .wrap {
 /* ---- 表紙 ---- */
 .cover {
   --bg: var(--sky);
-  --h: clamp(160px, 36svh, 400px);
+  --h: clamp(150px, 26svh, 320px);
   display: grid;
   grid-template-rows: 1fr auto;
   min-height: calc(100svh - var(--header) + var(--round));
@@ -339,6 +339,36 @@ body:has(.yearly) .wrap {
 
 .cover-action {
   margin: var(--s-5) 0 0;
+}
+
+/* 文が増えた分だけ帯を低くしたので、朝日は帯の高さいっぱいに描いて、小さくなりすぎないようにする。 */
+.cover .sunrise {
+  --sun-size: calc(2 * (var(--h) - var(--land)));
+}
+
+/* 回の範囲と、朝会の紹介。ボタンの下、朝日の帯より上の無地に置く。 */
+.cover-foot {
+  margin-top: var(--s-6);
+}
+
+.cover-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-3);
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--fs-title);
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.cover-intro {
+  max-width: 60rem;
+  margin: var(--s-1) 0 0;
+  font-size: 1rem;
+  text-wrap: pretty;
+  word-break: auto-phrase;
+  overflow-wrap: anywhere; /* ハンドルは長い1語なので、文字を拡大したときに折れるように */
 }
 
 /* ---- 一年の合計。1枚に数字を1つ。めくるごとに、朝日が左から昇っていく。 ---- */
@@ -1824,6 +1854,11 @@ body:has(.yearly) .wrap {
 
 /* ---- スマホ。区切りは既存と同じ 640px。 ---- */
 @media (max-width: 640px) {
+  /* 地平線までが、最初の画面に収まるように。 */
+  .cover {
+    --h: clamp(150px, 18svh, 320px);
+  }
+
   .cover-title {
     font-size: min(33.5vw, 30svh);
   }

@@ -115,7 +115,7 @@ try {
     await still.close();
     const page = await open(width, true);
     assert.deepEqual(await page.evaluate(words), before, `幅${width}: JavaScript が、画面の文を変えています`);
-    for (const selector of ['#ai-note', '#ai-note .ai-notice-label', '#ai-note .ai-notice-text', '.notice-copy p']) {
+    for (const selector of ['.cover-range', '.cover-intro', '#ai-note', '#ai-note .ai-notice-label', '#ai-note .ai-notice-text', '.notice-copy p']) {
       assert.ok(await page.evaluate(visible(selector)), `幅${width}: ${selector} が、開いてすぐに読める状態ではありません`);
     }
 
@@ -132,7 +132,7 @@ try {
     assert.deepEqual(await page.evaluate(state), start);
     assert.deepEqual(page.failures(), [], 'スクリプトが失敗しています');
     await page.close();
-    console.log(`確認: 幅${width}　JavaScript のあとも文 ${before.length}か所が同じ、AI注記は開いてすぐ読める、検索の表示も正しい`);
+    console.log(`確認: 幅${width}　JavaScript のあとも文 ${before.length}か所が同じ、表紙の紹介文とAI注記は開いてすぐ読める、検索の表示も正しい`);
   }
   socket.close();
 } finally {

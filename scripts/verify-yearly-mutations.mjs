@@ -179,6 +179,15 @@ const cases = [
   ['ランキングの取得年をずらす', /地の文 #ranking/, change('.rank-intro .y-note', lastYear)],
   ['参加人数とのずれの説明を変える', /地の文 #data-notes/, change('#data-notes dl', (list) => { list.innerHTML = list.innerHTML.replace(/\d+回だけ/, '99回だけ'); })],
   ['末尾の取得年をずらす', /地の文 #data-notes/, change('#data-notes dl > div:nth-child(2) dd', lastYear)],
+  ['紹介文のホストを別の人にする', /地の文 \.cover/, change('.cover-intro', (intro) => {
+    intro.textContent = `${intro.textContent.replace(/ホストは.*$/, '')}ホストは別の人（@someone_else）。`;
+  })],
+  ['紹介文を消す', /地の文 \.cover/, change('.cover-intro', (intro) => intro.remove())],
+  ['表紙の最初の回の番号を変える', /地の文 \.cover/, bump('.cover-range > span:first-child')],
+  ['表紙の最後の回の番号を変える', /地の文 \.cover/, bump('.cover-range > span:last-child')],
+  ['表紙の回の範囲から、読み上げ用の「から」を消す', /地の文 \.cover/, change('.cover-range > .y-sr', (word) => word.remove())],
+  ['表紙の回の範囲を、読み上げから外す', /属性 aria-hidden/, attribute('.cover-range', 'aria-hidden', 'true')],
+  ['紹介文を読み上げ専用にする', /読み上げ専用/, attribute('.cover-intro', 'class', 'cover-intro y-sr')],
   ['出た日を1つ減らす', /登壇者 .*文字/, change('.people details li', (item) => item.remove())],
   ['外す設定にした方が、ページに残っている', /./, shown.length > 0 ? { hidden: [...inputs.hidden, shown[0].handle] } : undefined],
   ['未採用のセリフを、全ページ共通のフッターに書く', /共通の部分: 記事のセリフ/, footer(`<p>お知らせ：${UNUSED}</p>`)],

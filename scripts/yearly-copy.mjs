@@ -63,6 +63,8 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
     regions: [
       ['.cover', [
         siteName, `${data.year}年の振り返り`, term, `水曜の朝の${held.length}回を、まるごと振り返ります。`, 'めくってみる',
+        `第${first.session}回`, '→', 'から', `第${last.session}回`,
+        '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。', host ? `ホストは${personLabel(host)}。` : '',
       ], ['#totals']],
 
       ['#totals', [
@@ -175,7 +177,7 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
       name: 'input, select', type: 'button, script', src: 'script', list: '#find-person', autocomplete: '#find-form',
       hidden: '#find-form, #find-actions, #timeline-filter',
       role: '#find-status, #ai-note', 'aria-live': '#find-status',
-      'aria-hidden': '.week-go > span, .rank-go > span, .rank-bar, .first-go > span, .sunrise, .cup, .y-avatar, .confetti',
+      'aria-hidden': '.cover-arrow, .week-go > span, .rank-go > span, .rank-bar, .first-go > span, .sunrise, .cup, .y-avatar, .confetti',
       style: '.mark, .confetti > i, .rank-bar',
       'data-clear': 'button', 'data-date': '.week', 'data-held': '.week', 'data-quote': '.voice, .greeting',
     },
