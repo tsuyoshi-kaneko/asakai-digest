@@ -125,6 +125,25 @@ const cases = [
   ['ライブ1位の値を変える', /ライブで聴いた人 1位.*: 値/, change('.rank-value', (value) => {
     value.innerHTML = value.innerHTML.replace(/\d+/, (count) => Number(count) + 1);
   })],
+  ['表紙の札の値を変える', /表紙の札 ライブで聴いた人: 値/, change('.ticket-value', (value) => {
+    value.innerHTML = value.innerHTML.replace(/\d+/, (count) => Number(count) + 1);
+  })],
+  ['表紙の札の指標名を入れ替える', /表紙の札 ライブで聴いた人: 文字/, text('.ticket-metric', '再生（リプレイ）')],
+  ['1位のカードの値を変える', /1位のカード ライブで聴いた人: 値/, change('.first-value', (value) => {
+    value.innerHTML = value.innerHTML.replace(/\d+/, (count) => Number(count) + 1);
+  })],
+  ['1位のカードの指標名を消す', /1位のカード ライブで聴いた人: 見出し/, text('.first-metric', '')],
+  ['1位のカードのテーマを変える', /1位のカード .*: テーマ/, text('.first-theme', '別のテーマ')],
+  ['1位のカードの日付を変える', /1位のカード .*: 文字/, text('.first time', '1月1日')],
+  ['1位のカードのリンクを別の記事へ', /1位のカード .*: リンク/, attribute('.first-answer', 'href', '/digests/2099-01-01/')],
+  ['1位のカードを1枚落とす', /1位のカードの指標/, change('#first-replay', (card) => card.remove())],
+  ['1位のカードに未採用のセリフを混ぜる', /1位のカード .*: 文字/, append('.first', UNUSED)],
+  ['参加人数の丸を1つ減らす', /丸の数/, change('#first-participants .first-art > i', (dot) => dot.remove())],
+  ['ランキングの棒の長さを変える', /棒の長さ/, attribute('.rank-panels li:last-child .rank-bar', 'style', '--w:99.9%')],
+  ['数えたことばの回数を変える', /地の文 #numbers/, change('.words-count', (count) => {
+    count.innerHTML = count.innerHTML.replace(/\d+/, (number) => Number(number) + 1);
+  })],
+  ['決めたもののほかの、外のスタイルを読む', /中身を確かめられない/, change('head', (head) => head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Other">'))],
   ['ランキングの順番を入れ替える', /1位.*: 順位/, change('.rank-panels ol', (list) => list.append(list.querySelector('li')))],
   ['ランキングの日付を変える', /1位.*: 文字/, text('.rank-panels time', '1月1日')],
   ['ランキングのテーマを変える', /1位.*: テーマ/, text('.rank-theme', '別のテーマ')],

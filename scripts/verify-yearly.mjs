@@ -214,6 +214,40 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
 
   // ランキング: 順位・値・日付・テーマ・リンクと、件数・並び。順位はページのコードを使わず、データから別に数える（自分より大きい値の回の数＋1）。
   const rankings = [['live', 'ライブで聴いた人', '', '人'], ['replay', '再生（リプレイ）', '再生', ''], ['participants', '参加人数（Xの集計値）', '', '人']];
+  // 1位は、表紙の札（指標と値）と、1枚ずつのカード（どの指標の1位か、テーマ・日付・値・リンク）にも出る。同じ値の1位が並べば全部。
+  const tickets = all('.tickets > li');
+  const firstCards = all('#ranking > .first');
+  assert.equal(tickets.length, rankings.length, '表紙の1位の札: 枚数');
+  assert.deepEqual(firstCards.map((card) => card.id), rankings.map(([key]) => `first-${key}`), '1位のカードの指標');
+  rankings.forEach(([key, heading, prefix, unit], i) => {
+    const firsts = year.held.filter((week) => year.held.every((other) => other[key] <= week[key]));
+    const value = `${prefix}${formatCount(firsts[0][key])}${unit}`;
+    assert.equal(one('.ticket-value', tickets[i]).textContent, value, `表紙の札 ${heading}: 値`);
+    matches(tickets[i], `${heading}1位${value}どの回？`, [`#first-${key}`], `表紙の札 ${heading}`);
+
+    const card = firstCards[i];
+    const label = `1位のカード ${heading}`;
+    assert.equal(one('h3', card).textContent, `${heading}${key === 'replay' ? 'の値がいちばん大きかった' : 'がいちばん多かった'}回は…`, `${label}: 見出し`);
+    const answers = all('.first-answer', card);
+    assert.equal(answers.length, firsts.length, `${label}: 件数`);
+    answers.forEach((answer, at) => {
+      assert.equal(one('.first-theme', answer).textContent, firsts[at].theme, `${label}: テーマ`);
+      assert.equal(one('.first-value', answer).textContent, value, `${label}: 値`);
+      assert.equal(one('time', answer).getAttribute('datetime'), firsts[at].date, `${label}: 日付`);
+    });
+    // 参加人数の丸は、値と同じ数だけ並べる決まり。
+    if (key === 'participants') assert.equal(all('.first-art > i', card).length, firsts[0][key], `${label}: 丸の数`);
+    matches(
+      card,
+      [
+        '1位', one('h3', card).textContent,
+        ...firsts.map((week) => `${week.theme}${monthDay(week.date)}・第${week.session}回${articleOn(week.date) ? '記事を読む' : 'Xのスペースを開く↗'}${value}`),
+        `${heading}のTOP10を見る`,
+      ].join(''),
+      [...firsts.map(destination), `#ranking-${key}`],
+      label,
+    );
+  });
   const lists = all('.rank-panels > section');
   assert.deepEqual(lists.map((list) => list.id), rankings.map(([key]) => `ranking-${key}`), 'ランキングの指標');
   assert.deepEqual(all('.rank-tabs > button').map((tab) => squash(tab.textContent)), rankings.map(([, heading]) => heading), 'ランキングのタブ');
@@ -233,6 +267,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
       assert.equal(one('.rank-value', item).textContent, value, `${label}: 値`);
       assert.equal(one('time', item).getAttribute('datetime'), week.date, `${label}: 日付`);
       assert.equal(one('.rank-theme', item).textContent, week.theme, `${label}: テーマ`);
+      assert.equal(one('.rank-bar', item).getAttribute('style'), `--w:${((week[key] / top[0].week[key]) * 100).toFixed(1)}%`, `${label}: 棒の長さ`);
       matches(
         item,
         `${rank}位${monthDay(week.date)}・第${week.session}回${week.theme}${value}${articleOn(week.date) ? '記事を読む' : 'Xのスペースを開く↗'}`,
@@ -272,7 +307,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     ...[...element.attributes].map(({ value }) => value),
     ...[...element.childNodes].filter((node) => node.nodeType === 3).map((node) => node.textContent),
   ]);
-  const rest = [...inMain, ...all('.week-theme, .rank-theme, .speech, blockquote').map((element) => element.textContent)]
+  const rest = [...inMain, ...all('.week-theme, .rank-theme, .first-theme, .speech, blockquote').map((element) => element.textContent)]
     .map((value) => kept.reduce((text, words) => text.replaceAll(words, ' '), squash(value))).join('\n').toLowerCase();
   const mentions = (words) => words !== '' && new RegExp(`(?<![a-z0-9_])${words.toLowerCase().replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')}(?![a-z0-9_])`, 'u').test(rest);
   for (const person of data.people.filter((item) => !people.includes(item))) {
@@ -436,7 +471,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   // 読み込むスクリプトとスタイルは、上で中身を見たものか、ほかのページと同じものだけ。
   const site = new URL(one('link[rel="canonical"]').getAttribute('href'));
   const loads = (root) => all('script[src], link[rel="stylesheet"]', root).map((element) => element.getAttribute('src') ?? element.getAttribute('href'));
-  for (const url of loads(document).filter((item) => !loads(yearPage).includes(item))) {
+  for (const url of loads(document).filter((item) => !loads(yearPage).includes(item) && !copy.stylesheets.includes(item))) {
     const { origin, pathname } = new URL(url, site);
     assert.ok(origin === site.origin && assets.some(({ name }) => `${base}/${name}` === decodeURIComponent(pathname)), `中身を確かめられない読み込みです: ${url}`);
   }
