@@ -17,6 +17,8 @@ export interface Week {
   live?: number;
   replay?: number;
   participants?: number;
+  /** 開始から終了までの長さ（秒）。 */
+  seconds?: number;
 }
 
 export interface HeldWeek extends Week {
@@ -27,6 +29,7 @@ export interface HeldWeek extends Week {
   live: number;
   replay: number;
   participants: number;
+  seconds: number;
 }
 
 export interface Person {
@@ -107,10 +110,11 @@ export const personLabel = (person: { name: string; handle: string }) =>
 export function summarizeYear(data: YearlyData) {
   const held = data.weeks.filter(isHeld);
   if (held.length === 0) throw new Error('開催した回がありません');
-  const sum = (key: 'live' | 'replay' | 'participants') =>
+  const sum = (key: 'live' | 'replay' | 'participants' | 'seconds') =>
     held.reduce((total, week) => total + week[key], 0);
   const themesWith = (word: string) =>
     held.filter((week) => week.theme.normalize('NFKC').includes(word.normalize('NFKC'))).length;
+  const seconds = sum('seconds');
   return {
     weeks: data.weeks.length,
     held,
@@ -119,6 +123,9 @@ export function summarizeYear(data: YearlyData) {
     live: sum('live'),
     replay: sum('replay'),
     participants: sum('participants'),
+    /** 話した時間。分は切り捨て、時間はいちばん近い数。 */
+    minutes: Math.floor(seconds / 60),
+    hours: Math.round(seconds / 3600),
     themesWith,
   };
 }
@@ -150,9 +157,8 @@ export function yearCopy(data: YearlyData, people: Person[]) {
   return {
     until,
     term: `${data.year}年${monthDay(data.period.from)}から${until}まで`,
-    heldRange: `${monthDay(first.date)}・第${first.session}回から${monthDay(last.date)}・第${last.session}回まで`,
+    heldRange: `第${first.session}回から第${last.session}回`,
     description: `水曜朝の${held.length}回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。`,
-    intro: `毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。${host ? `ホストは${personLabel(host)}。` : ''}`,
     people: `ありがとうございました。${host ? 'ホストを含めて' : ''}${people.length}名。回数は、登壇者として記録された日の数です。`,
   };
 }
@@ -161,11 +167,43 @@ export function yearCopy(data: YearlyData, people: Person[]) {
  * 大きい順の順位（競技順位）。同じ値は同じ順位で、中では早い回から。次の順位は、その回数ぶん飛ぶ。
  * 件数ではなく順位で区切る。境目に同じ値が並んだら、片方だけ落とさず全部載せる。
  */
-export function rankWeeks(data: YearlyData, key: 'live' | 'replay' | 'participants', lowest = 10) {
-  const sorted = data.weeks.filter(isHeld).sort((a, b) => b[key] - a[key] || a.date.localeCompare(b.date));
+export function rankWeeks(data: YearlyData, key: 'live' | 'replay' | 'participants' | ((week: HeldWeek) => number), lowest = 10) {
+  const valueOf = typeof key === 'function' ? key : (week: HeldWeek) => week[key];
+  const sorted = data.weeks.filter(isHeld).sort((a, b) => valueOf(b) - valueOf(a) || a.date.localeCompare(b.date));
   return sorted
-    .map((week) => ({ week, rank: sorted.findIndex((other) => other[key] === week[key]) + 1 }))
+    .map((week) => ({ week, rank: sorted.findIndex((other) => valueOf(other) === valueOf(week)) + 1, value: valueOf(week) }))
     .filter(({ rank }) => rank <= lowest);
+}
+
+/**
+ * 「ちがう角度で見ると」の3つ。順位は丸める前の値で決め、画面に出すときだけ丸める。
+ * 割る数が0の回は比べられないので、いちばん下に置く。
+ */
+export function rankAngles(data: YearlyData, lowest = 5) {
+  const ratio = (over: number, under: number) => (under > 0 ? over / under : 0);
+  const speakers = (week: HeldWeek) => data.people.filter((person) => person.dates.includes(week.date)).length;
+  return {
+    /** あとから伸びた回: リプレイ ÷ ライブ。 */
+    later: rankWeeks(data, (week) => ratio(week.replay, week.live), lowest)
+      .map((row) => ({ ...row, text: (Math.round(ratio(row.week.replay * 10, row.week.live)) / 10).toFixed(1) })),
+    /** その場で聴かれた回: ライブ ÷ 参加人数。 */
+    there: rankWeeks(data, (week) => ratio(week.live, week.participants), lowest)
+      .map((row) => ({ ...row, text: String(Math.round(ratio(row.week.live * 100, row.week.participants))) })),
+    /** にぎやかだった回: 登壇者の数。外す設定の方がいても、回の数字は変えない。 */
+    lively: rankWeeks(data, speakers, lowest).map((row) => ({ ...row, text: String(row.value) })),
+  };
+}
+
+/** テーマを、大きな文字で折り返すときに切ってよいところで分ける。つなげると元のテーマに戻る。 */
+export const themeParts = (theme: string): string[] =>
+  theme.split(/(?<=[ァ-ヶ]{2}ー)(?=\p{Script=Han})|(?<=\p{Script=Han})(?<!今)(?=どう)/u);
+
+/** 参加人数が、ライブとリプレイの合計とずれる回の数と、ずれの大きさ。 */
+export function listenerGaps(data: YearlyData) {
+  const gaps = data.weeks.filter(isHeld).map((week) => Math.abs(week.participants - week.live - week.replay)).filter((gap) => gap > 0);
+  if (gaps.length === 0) return 'ライブとリプレイの合計と一致します。';
+  const [least, most] = [Math.min(...gaps), Math.max(...gaps)];
+  return `ライブとリプレイの合計とほぼ一致し、${gaps.length}回だけ、${least === most ? least : `${least}〜${most}`}の差があります。`;
 }
 
 export function groupByMonth(weeks: Week[]): { month: number; weeks: Week[] }[] {

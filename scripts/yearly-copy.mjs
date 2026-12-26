@@ -30,6 +30,11 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
   const morning = hourOf(to) >= 5 && hourOf(to) < 12 ? '朝' : '';
   const fetched = sameDay && hourOf(from) === hourOf(to) ? `${day(to)} ${morning}${hourOf(to)}時台（日本時間）` : range;
 
+  // 参加人数が、ライブとリプレイの合計とずれる回。
+  const gaps = held.map((week) => Math.abs(week.participants - (week.live + week.replay))).filter(Boolean).sort((a, b) => a - b);
+  const gapRange = gaps[0] === gaps.at(-1) ? gaps[0] : `${gaps[0]}〜${gaps.at(-1)}`;
+  const seconds = held.reduce((sum, week) => sum + week.seconds, 0);
+
   const weekName = (week) => `${monthDay(week.date)} ${isHeld(week) ? `第${week.session}回` : STATUS_LABEL[week.status]}`;
   const title = `${siteName}　${data.year}年の振り返り`;
 
@@ -54,39 +59,35 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
     ],
     frameElements: ['A', 'HEADER', 'DIV', 'NAV', 'MAIN', 'FOOTER', 'P'],
 
-    /** 区画の並びと、部品（一言、あいさつ、年表の行、名簿、表紙の1位の札、1位のカード、ランキングの行）を除いて残る文字とリンク。 */
+    /** 区画の並びと、部品（一言、あいさつ、年表の行、名簿、順位を明かすカード、ランキングの行）を除いて残る文字とリンク。 */
     regions: [
       ['.cover', [
-        term, siteName, `${data.year}年の振り返り`,
-        `水曜の朝の${held.length}回を、まるごと振り返ります。`, 'まずは3つの数字の1位から、めくってみてください。',
-        'ランキングを見る', '一年の数字', '回を探す', 'ことばの年表', '記事の一言',
-        `第${first.session}回`, '→', 'から', `第${last.session}回`,
-        '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。', host ? `ホストは${personLabel(host)}。` : '',
-      ], ['#ranking', '#numbers', '#find', '#timeline', '#voices']],
+        siteName, `${data.year}年の振り返り`, term, `水曜の朝の${held.length}回を、まるごと振り返ります。`, 'めくってみる',
+      ], ['#totals']],
 
-      ['#ranking', [
-        `${data.year}年の朝会ランキング`, `今年の${held.length}回を、3つの数字で並べました。`, '1位を1つずつ、続けて10位までをどうぞ。',
-        `数字はXの集計値で、${fetched}に取得した時点のものです。`,
-        // ここに1位のカードが3枚入る（元データと照合する）。続けて、TOP10 の見出しと注記。
-        '3つの数字のTOP10', '気になる回から、開いてみてください。', '同じ値の回は同じ順位で、10位までを全部のせています。',
-        `数字はXの集計値で、${fetched}に取得した時点のものです。`,
-        '4月22日と5月20日は部屋を作り直したため、作り直した（再開した）部屋だけの値です。',
-        // タブ、続けて、それぞれの見出し。
-        'ライブで聴いた人', '再生（リプレイ）', '参加人数（Xの集計値）',
-        'ライブで聴いた人', '再生（リプレイ）', '参加人数（Xの集計値）',
+      ['#totals', [
+        '今年、聴いてくれた数（ライブ＋リプレイ）は…', `延べ${formatCount(year.participants)}`,
+        '今年、みんなで話した時間は…', `${formatCount((seconds - (seconds % 60)) / 60)}分`, `（約${(seconds / 3600).toFixed(0)}時間）`,
+        '水曜の朝は…', `${held.length}回`, `（第${first.session}回から第${last.session}回）`,
+        'スピーカーに来てくれた人は…', `${people.length}人`,
       ], []],
 
-      ['#numbers', [
-        '一年の数字', `${until}まで。${fetched}に取得した値です。`,
-        '開催した朝会', `${formatCount(held.length)}回`,
-        `${monthDay(first.date)}・第${first.session}回から${monthDay(last.date)}・第${last.session}回まで`,
-        'ライブで聴いた人', `延べ${formatCount(year.live)}人`, '各回の人数の合計。同じ人も回ごとに数えます',
-        '再生（リプレイ）', `延べ${formatCount(year.replay)}`, '各回の再生の値の合計。取得後も増えることがあります',
-        '参加人数（Xの集計値）', `延べ${formatCount(year.participants)}人`, 'Xが返す参加人数の合計。年間の実人数ではありません',
+      ['#ranking', [
+        `${data.year}年、よく聴かれたテーマは？`, `数字はXの集計値で、${fetched}に取得した時点のものです。`,
+        // ここに、聴いてくれた数の3位から1位のカード（元データと照合する）。
+        '聴いてくれた数（ライブ＋リプレイ）のTOP10', '気になる回から、開いてみてください。', '同じ値の回は同じ順位で、10位までを全部のせています。',
+        // ここに、内訳の1位のカード2枚。続けて、タブと、それぞれの見出し。
+        'ライブとリプレイのTOP10', 'ライブで聴いた人', '再生（リプレイ）', 'ライブで聴いた人', '再生（リプレイ）',
+      ], []],
+
+      ['#angles', [
+        'ちがう角度で見ると', '最近の回ほどリプレイがまだ伸びている途中なので、ライブの比率が高めに出ます。',
+      ], []],
+
+      ['#words', [
         `${held.length}回のテーマのことばを、数えてみました`,
         `「？」がつく回${year.themesWith('？')}回`, `「デザイナー」がつく回${year.themesWith('デザイナー')}回`, `「AI」がつく回${year.themesWith('AI')}回`,
-        '集計について', 'ランキングに戻る',
-      ], ['#data-notes', '#ranking']],
+      ], []],
 
       ['#find', [
         '回を探す', '話した方はお名前で、聴いていた方は覚えていることばや月で探せます。',
@@ -125,11 +126,16 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
         '対象', `${term}の水曜、${data.weeks.length}週。`,
         '取得', `${range}にXから取得した値です。`,
         '延べ', '各回の値の合計です。同じ人が別の回を聴けば、その回ごとに数えます。',
-        '再生', '人数か回数か確かめられていないため、単位を付けていません。',
-        '参加人数', 'Xが返した値をそのまま使っています。ライブと再生を足した値とは、少しずれる回があります。',
-        '順位', '値の大きい順です。同じ値の回は同じ順位にし、10位までの回をすべて載せています。',
+        '聴いてくれた数', 'Xが返す参加人数の値を、そのまま使っています。',
+        gaps.length > 0 ? `ライブとリプレイの合計とほぼ一致し、${gaps.length}回だけ、${gapRange}の差があります。` : 'ライブとリプレイの合計と一致します。',
+        'リプレイ', '取得したあとも増えます。', '人数か回数か確かめられていないため、単位を付けていません。',
+        '話した時間', '各回の開始から終了までの長さの合計です。', '1分に満たない分は切り捨てています。',
+        '順位', '値の大きい順です。', '同じ値の回は同じ順位にし、TOP10は10位まで、「ちがう角度で見ると」は5位までの回をすべて載せています。', '比率は、四捨五入する前の値で比べています。',
+        'あとから伸びた回', 'リプレイの値を、ライブで聴いた人数で割った値の順です。', '小数第1位までに四捨五入しています。',
+        'その場で聴かれた回', 'ライブで聴いた人数が、聴いてくれた数に占める割合の順です。', '小数点以下を四捨五入しています。',
+        'にぎやかだった回', '登壇者の数の順です。',
         '登壇者', 'Xにホスト・共同ホスト・スピーカーとして記録された方です。',
-        '4月22日', '部屋を作り直したため、作り直した部屋の値です。',
+        '4月22日', '部屋を作り直したため、作り直した部屋だけの値です。',
         '5月20日', '途中で部屋を作り直して再開したため、再開した部屋だけの値です。',
         '開催を確認できず', 'スペースも告知も見つからなかった週です。開かなかった、という意味ではありません。',
         `${data.year}年の記事一覧`, '朝会ダイジェストのトップ',
@@ -138,18 +144,18 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
 
     /** 画面や読み上げに出る属性。[要素, 属性, ページに出る順の値の全部] */
     attributes: [
-      ['.cover-toc', 'aria-label', ['このページの目次']],
+      ['#totals', 'aria-label', ['一年の合計']],
       ['.band-months', 'aria-label', [`${data.year}年の水曜`]],
       ['.mark', 'aria-label', data.weeks.map(weekName)],
       ['.mark', 'title', data.weeks.map(weekName)],
-      // ランキングのタブ。JS が動くまでは隠しておき、3つとも縦に並べて見せる。
+      // ランキングのタブ。JS が動くまでは隠しておき、2つとも縦に並べて見せる。
       ['.rank-tabs', 'role', ['tablist']],
       ['.rank-tabs', 'aria-label', ['ランキングの数字を選ぶ']],
       ['.rank-tabs', 'hidden', ['']],
-      ['.rank-tabs > button', 'role', ['tab', 'tab', 'tab']],
-      ['.rank-tabs > button', 'aria-controls', ['ranking-live', 'ranking-replay', 'ranking-participants']],
-      ['.rank-tabs > button', 'aria-selected', ['true', 'false', 'false']],
-      ['.rank-tabs > button', 'tabindex', ['0', '-1', '-1']],
+      ['.rank-tabs > button', 'role', ['tab', 'tab']],
+      ['.rank-tabs > button', 'aria-controls', ['ranking-live', 'ranking-replay']],
+      ['.rank-tabs > button', 'aria-selected', ['true', 'false']],
+      ['.rank-tabs > button', 'tabindex', ['0', '-1']],
       ['input', 'type', ['text', 'text']],
       ['#find-person', 'placeholder', ['お名前か @ハンドル']],
       ['#find-word', 'placeholder', ['例：若い頃']],
@@ -169,13 +175,13 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
       name: 'input, select', type: 'button, script', src: 'script', list: '#find-person', autocomplete: '#find-form',
       hidden: '#find-form, #find-actions, #timeline-filter',
       role: '#find-status, #ai-note', 'aria-live': '#find-status',
-      'aria-hidden': '.cover-arrow, .week-go > span, .rank-go > span, .rank-bar, .first-go > span, .first-art, .y-avatar, .confetti',
+      'aria-hidden': '.week-go > span, .rank-go > span, .rank-bar, .first-go > span, .sunrise, .cup, .y-avatar, .confetti',
       style: '.mark, .confetti > i, .rank-bar',
       'data-clear': 'button', 'data-date': '.week', 'data-held': '.week', 'data-quote': '.voice, .greeting',
     },
 
     /** ほかのページに無い、外の読み込み。見出しと大きな数字の書体だけ。1文字でも違う URL は止まる。 */
-    stylesheets: ['https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap'],
+    stylesheets: ['https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800;900&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap'],
 
     /** 特設で使う要素。 */
     elements: [
@@ -198,14 +204,14 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
       '開いたあとで設定が変わっていることもあるので、灯す直前にもう一度見る。',
       '灯り終えたら外す。設定を切り替えたときに、もう一度灯らないように。',
       'タブにするのは', 'が動くときだけ。動かなければ、', 'つとも見出しつきで縦に並んだまま読める。',
-      '位のカードから来たときと、', 'への直リンクで開いたときは、その数字のタブにする。',
+      '直リンクで開いたときは、その数字のタブにする。',
       '﨑', '崎', '該当する開催回　', '回', '該当する回がありません',
     ],
 
     /** 特設のスクリプトに書いてある文字の全部（セレクター、イベント名、画面に出す文）。英数字だけの文も、ここに無ければ止まる。 */
     strings: [
       'band', 'yearly-2026-lit', '(prefers-reduced-motion: reduce)', 'IntersectionObserver', 'is-lighting', '1',
-      'ranking', '.rank-tabs', 'aria-selected', 'aria-controls', 'role', 'tabpanel', 'keydown', 'is-tabbed', '#', '.first-more > a',
+      'breakdown', '.rank-tabs', 'aria-selected', 'aria-controls', 'role', 'tabpanel', 'keydown', 'is-tabbed', '#',
       '/[\\u{E000}-\\u{F8FF}\\u{F0000}-\\u{FFFFD}\\u{100000}-\\u{10FFFD}]/', '', '/\\s+/', ' ', 'NFKC', '﨑', '崎', '/^@/',
       '#find-form', '#find-status', '#find-actions', '#find-jump', '#timeline-filter', '.month', '.week', 'held', '.week-theme', '\n',
       '.week:not([hidden])', '#timeline', 'is-filtered', '該当する開催回　', '回', '該当する回がありません', 'span', '[hidden]',

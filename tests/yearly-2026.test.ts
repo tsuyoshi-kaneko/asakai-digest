@@ -9,8 +9,8 @@ import { noticeUntil } from '../src/data/yearly-2026-settings.ts';
 import { parseBlocks } from '../src/lib/blocks.ts';
 import { displayName, hasConditions, matchesWeek, normalizeQuery, type Conditions } from '../src/lib/yearly-search.ts';
 import {
-  fetchedCopy, groupByMonth, iconOf, isHeld, noticeEnd, noticeIsOpen, peopleOn, personLabel, rankWeeks, resolveQuote, resolveQuotes, sameTheme, sha256,
-  summarizeYear, visiblePeople, yearCopy, type Article, type VoicesData, type YearlyData,
+  fetchedCopy, groupByMonth, iconOf, isHeld, noticeEnd, noticeIsOpen, peopleOn, personLabel, listenerGaps, rankAngles, rankWeeks, resolveQuote, resolveQuotes, sameTheme, sha256,
+  summarizeYear, themeParts, visiblePeople, yearCopy, type Article, type VoicesData, type YearlyData,
 } from '../src/lib/yearly.ts';
 
 const json = (name: string) => JSON.parse(readFileSync(new URL(`../src/data/${name}`, import.meta.url), 'utf8'));
@@ -34,6 +34,8 @@ function search(conditions: Conditions, hidden: string[] = []): string[] {
 test('the year adds up to the fetched totals', () => {
   const year = summarizeYear(data);
   assert.deepEqual([year.weeks, year.held.length, year.live, year.replay, year.participants], [51, 44, 1014, 2113, 3134]);
+  // 80,707秒 = 1,345分7秒。分は切り捨て。
+  assert.deepEqual([year.minutes, year.hours], [1345, 22]);
   assert.deepEqual([year.first.session, year.last.session], [289, 332]);
   assert.deepEqual(['？', 'デザイナー', 'AI'].map(year.themesWith), [32, 13, 10]);
   assert.equal(groupByMonth(data.weeks).length, 12);
@@ -56,6 +58,45 @@ test('the rankings match the fetched values, and ties share a rank', () => {
   ]);
   // 同じ順位の次は、その回数ぶん飛ぶ。
   assert.deepEqual(rankWeeks(data, 'participants', 11).at(-1)!.rank, 11);
+});
+
+test('the other angles rank by ratio and by the number of speakers', () => {
+  const angles = rankAngles(data);
+  const rows = (key: keyof typeof angles) => angles[key].map(({ rank, week, text }) => [rank, week.date.slice(5), week.session, text]);
+  assert.deepEqual(rows('later'), [[1, '03-11', 297, '7.1'], [2, '06-10', 307, '6.4'], [3, '05-27', 305, '4.8'], [4, '08-19', 317, '4.5'], [5, '07-08', 311, '4.2']]);
+  assert.deepEqual(rows('there'), [[1, '10-21', 324, '74'], [2, '08-05', 315, '70'], [3, '11-18', 328, '65'], [4, '11-25', 329, '59'], [5, '04-22', 301, '57']]);
+  assert.deepEqual(rows('lively'), [
+    [1, '03-04', 296, '5'],
+    ...[['02-18', 294], ['03-18', 298], ['04-15', 300], ['05-20', 304], ['05-27', 305], ['06-03', 306], ['06-17', 308], ['06-24', 309], ['11-11', 327], ['12-02', 330], ['12-09', 331]]
+      .map(([date, session]) => [2, date, session, '4']),
+  ]);
+});
+
+test('ratios are rounded half up, tie before rounding, and never divide by zero', () => {
+  const next = clone(data);
+  const [a, b, c] = next.weeks.filter(isHeld);
+  Object.assign(a, { live: 20, replay: 201, participants: 221 }); // 10.05 → 10.1
+  Object.assign(b, { live: 40, replay: 402, participants: 442 }); // 同じ比率
+  Object.assign(c, { live: 0, replay: 500, participants: 0 });
+  const { later, there } = rankAngles(next);
+  assert.deepEqual(later.slice(0, 3).map(({ rank, text, week }) => [rank, text, week.date]), [[1, '10.1', a.date], [1, '10.1', b.date], [3, '7.1', '2026-03-11']]);
+  assert.ok([...later, ...there].every(({ week }) => week.date !== c.date));
+});
+
+test('the gap between listeners and live plus replay is described from the data', () => {
+  assert.equal(listenerGaps(data), 'ライブとリプレイの合計とほぼ一致し、4回だけ、1〜3の差があります。');
+  const next = clone(data);
+  for (const week of next.weeks.filter(isHeld)) week.participants = week.live + week.replay;
+  assert.equal(listenerGaps(next), 'ライブとリプレイの合計と一致します。');
+  next.weeks.filter(isHeld)[0].participants += 2;
+  assert.equal(listenerGaps(next), 'ライブとリプレイの合計とほぼ一致し、1回だけ、2の差があります。');
+});
+
+test('line breaks never change a theme', () => {
+  for (const { theme } of data.weeks.filter(isHeld)) assert.equal(themeParts(theme).join(''), theme);
+  assert.deepEqual(themeParts('Figma不要論どうおもう？'), ['Figma不要論', 'どうおもう？']);
+  assert.equal(themeParts('東大に「デザイン学部」、どう感じる？').length, 1);
+  assert.deepEqual(themeParts('デザイナー採用って、今どう？'), ['デザイナー', '採用って、今どう？']);
 });
 
 test('search follows the examples in the spec', () => {
@@ -234,13 +275,11 @@ test('the two days that shared a theme point at each other', () => {
 
 test('the host is introduced by role, and not at all when hidden', () => {
   const shown = yearCopy(data, visiblePeople(data, []));
-  assert.equal(shown.intro, '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。ホストはかねこつよし（@tsuyoshi_osiire）。');
   assert.match(shown.people, /。ホストを含めて15名。/);
   const hostHidden = yearCopy(data, visiblePeople(data, ['tsuyoshi_osiire']));
-  assert.equal(hostHidden.intro, '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。');
   assert.match(hostHidden.people, /^ありがとうございました。14名。/);
   // 並び順が変わっても、別の人をホストにしない。
-  assert.equal(yearCopy(data, [...data.people].reverse()).intro, shown.intro);
+  assert.equal(yearCopy(data, [...data.people].reverse()).people, shown.people);
 });
 
 test('the fetched date keeps its own year', () => {
@@ -263,13 +302,13 @@ test('the fetched date keeps its own year', () => {
 test('a 52nd week that was held changes the period, counts and copy', () => {
   const next = clone(data);
   next.period.to = '2026-12-30';
-  next.weeks.push({ date: '2026-12-30', status: 'held', session: 333, theme: '仮？', url: 'https://x.com/i/spaces/x', live: 1, replay: 2, participants: 3 });
+  next.weeks.push({ date: '2026-12-30', status: 'held', session: 333, theme: '仮？', url: 'https://x.com/i/spaces/x', live: 1, replay: 2, participants: 3, seconds: 1800 });
   const year = summarizeYear(next);
   assert.deepEqual([year.weeks, year.held.length, year.last.session, year.live, year.themesWith('？')], [52, 45, 333, 1015, 33]);
   const copy = yearCopy(next, next.people);
   assert.equal(copy.until, '12月30日');
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
-  assert.equal(copy.heldRange, '1月7日・第289回から12月30日・第333回まで');
+  assert.equal(copy.heldRange, '第289回から第333回');
   assert.equal(copy.description, '水曜朝の45回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。');
 });
 
@@ -281,7 +320,7 @@ test('a 52nd week that could not be confirmed only extends the period', () => {
   assert.deepEqual([year.weeks, year.held.length, year.last.session, year.live], [52, 44, 332, 1014]);
   const copy = yearCopy(next, next.people);
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
-  assert.equal(copy.heldRange, '1月7日・第289回から12月23日・第332回まで');
+  assert.equal(copy.heldRange, '第289回から第332回');
   assert.equal(copy.description, '水曜朝の44回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。');
 });
 

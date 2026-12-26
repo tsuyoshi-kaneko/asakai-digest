@@ -5,6 +5,8 @@
  *
  * 集計の CSV と raw/ を読み、検査に通ったときだけ src/data/yearly-2026.json を書く。
  * user_id、raw/ の中身、備考の文は JSON に入れない。
+ *
+ *   npm run yearly:data -- /path/to/yearly-2026 --check   書かずに、いまの JSON が CSV のとおりかだけを確かめる
  */
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -21,12 +23,20 @@ const EXPECTED = {
   period: { from: '2026-01-07', to: '2026-12-23' },
   sessions: [289, 332],
   counts: { held: 44, off: 1, cancelled: 1, unconfirmed: 5 },
-  totals: { live: 1014, replay: 2113, participants: 3134 },
+  /** seconds は、各回の開始から終了までの長さ（秒）。 */
+  totals: { live: 1014, replay: 2113, participants: 3134, seconds: 80707 },
   top: {
     live: [['2026-04-08', 58], ['2026-06-17', 51], ['2026-01-28', 41], ['2026-04-22', 40], ['2026-03-18', 38]],
     replay: [['2026-03-11', 157], ['2026-06-17', 137], ['2026-01-28', 132], ['2026-05-27', 116], ['2026-04-08', 97]],
     participants: [['2026-06-17', 188], ['2026-03-11', 179], ['2026-01-28', 173], ['2026-04-08', 155], ['2026-05-27', 140]],
   },
+  /** ちがう角度で見ると。比率は、丸める前の [分子, 分母]。 */
+  angles: {
+    later: [['2026-03-11', 157, 22], ['2026-06-10', 45, 7], ['2026-05-27', 116, 24], ['2026-08-19', 58, 13], ['2026-07-08', 80, 19]],
+    there: [['2026-10-21', 25, 34], ['2026-08-05', 26, 37], ['2026-11-18', 20, 31], ['2026-11-25', 23, 39], ['2026-04-22', 40, 70]],
+    lively: { 5: 1, 4: 11 },
+  },
+  words: { '？': 32, 'デザイナー': 13, 'AI': 10 },
   people: 15,
   appearances: 134,
 };
@@ -79,11 +89,20 @@ const integer = (value, label) => {
   return Number(value);
 };
 
+/** 「09:00:31–09:31:50」の長さ（秒）。日付をまたぐ回は無い。 */
+const lengthOf = (value, label) => {
+  const [, ...parts] = value.match(/^(\d\d):(\d\d):(\d\d)–(\d\d):(\d\d):(\d\d)$/) ?? assert.fail(`${label}: 開始–終了`);
+  const [h1, m1, s1, h2, m2, s2] = parts.map(Number);
+  const seconds = (h2 - h1) * 3600 + (m2 - m1) * 60 + (s2 - s1);
+  assert.ok(seconds > 0, `${label}: 終了が開始より前です`);
+  return seconds;
+};
+
 const weeks = sessions.map((row) => {
   const date = row['日付'];
   const status = statusOf(row);
   if (status !== 'held') {
-    for (const key of ['回番号', 'テーマ', 'URL', 'ライブ聴取', 'リプレイ再生', '参加人数', '登壇者']) {
+    for (const key of ['回番号', 'テーマ', 'URL', 'ライブ聴取', 'リプレイ再生', '参加人数', '登壇者', '開始–終了(JST)']) {
       assert.equal(row[key], '', `${date}: 開催していない週に ${key} があります`);
     }
     return { date, status };
@@ -98,6 +117,7 @@ const weeks = sessions.map((row) => {
     live: integer(row['ライブ聴取'], `${date}: ライブ聴取`),
     replay: integer(row['リプレイ再生'], `${date}: リプレイ再生`),
     participants: integer(row['参加人数'], `${date}: 参加人数`),
+    seconds: lengthOf(row['開始–終了(JST)'], date),
   };
 });
 const held = weeks.filter((week) => week.status === 'held');
@@ -118,6 +138,7 @@ assert.deepEqual(
 );
 for (const [key, total] of Object.entries(EXPECTED.totals)) {
   assert.equal(held.reduce((sum, week) => sum + week[key], 0), total, `${key} の合計`);
+  if (!EXPECTED.top[key]) continue;
   const top = [...held].sort((a, b) => b[key] - a[key]).slice(0, 5).map((week) => [week.date, week[key]]);
   assert.deepEqual(top, EXPECTED.top[key], `${key} の上位`);
 }
@@ -128,6 +149,9 @@ for (const week of held) {
   assert.ok(room, `${week.date}: raw/ に部屋がありません`);
   assert.equal(room.metadata.total_live_listeners, week.live, `${week.date}: ライブ`);
   assert.equal(room.metadata.total_replay_watched, week.replay, `${week.date}: 再生`);
+  // 秒より下は、開始と終了のそれぞれで切り捨てた値の差。
+  const [start, end] = [room.metadata.started_at, room.metadata.ended_at].map((ms) => Math.floor(Number(ms) / 1000));
+  assert.equal(end - start, week.seconds, `${week.date}: 開始から終了までの長さ`);
   // 参加人数だけは AudioSpaceById に無く、Spaces API の値。
   const api = spacesApi.flatMap((file) => file.data).filter((item) => item.id === room.metadata.rest_id);
   assert.equal(api.length, 1, `${week.date}: Spaces API の記録が1件ではありません`);
@@ -179,6 +203,16 @@ for (const row of sessions.filter((item) => item['回番号'])) {
   assert.equal(people.filter((person) => person.dates.includes(row['日付'])).length, Number(row['登壇者数']), `${row['日付']}: 登壇者数`);
 }
 
+// ちがう角度で見ると、テーマのことば。比率は割り算をせず、たすき掛けで比べる。
+const topRatio = (over, under) => [...held].sort((a, b) => b[over] * a[under] - a[over] * b[under]).slice(0, 5).map((week) => [week.date, week[over], week[under]]);
+assert.deepEqual(topRatio('replay', 'live'), EXPECTED.angles.later, 'あとから伸びた回');
+assert.deepEqual(topRatio('live', 'participants'), EXPECTED.angles.there, 'その場で聴かれた回');
+for (const [count, times] of Object.entries(EXPECTED.angles.lively)) {
+  assert.equal(sessions.filter((row) => row['登壇者数'] === count).length, times, `登壇者${count}人の回`);
+}
+assert.ok(sessions.every((row) => Number(row['登壇者数']) <= 5), '登壇者の最多');
+for (const [word, times] of Object.entries(EXPECTED.words)) assert.equal(held.filter((week) => week.theme.includes(word)).length, times, `「${word}」がつく回`);
+
 // 記事と、同じ日の CSV。
 let matched = 0;
 for (const article of articles) {
@@ -209,5 +243,7 @@ for (const row of appearances) {
   assert.match(row.user_id, /^\d{7,}$/, `${row['ハンドル']}: user_id の形`);
   assert.ok(!new RegExp(`(?<!\\d)${row.user_id}(?!\\d)`).test(json), `${row['ハンドル']}: user_id が入っています`);
 }
-writeFileSync(OUT, json);
-console.log(`変換成功: ${weeks.length}週（開催 ${held.length}）、登壇者 ${people.length}名・延べ ${EXPECTED.appearances}回、記事と一致 ${matched}本 → ${OUT}`);
+const check = process.argv.includes('--check');
+if (check) assert.equal(readFileSync(OUT, 'utf8'), json, `${OUT} が CSV と違います`);
+else writeFileSync(OUT, json);
+console.log(`${check ? '照合成功' : '変換成功'}: ${weeks.length}週（開催 ${held.length}）、登壇者 ${people.length}名・延べ ${EXPECTED.appearances}回、記事と一致 ${matched}本 → ${OUT}`);

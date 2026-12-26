@@ -212,70 +212,104 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     assert.equal(row.getAttribute('data-people'), peopleOn(people, week.date).map(personLabel).join('\n'), `${label}: 登壇者`);
   });
 
-  // ランキング: 順位・値・日付・テーマ・リンクと、件数・並び。順位はページのコードを使わず、データから別に数える（自分より大きい値の回の数＋1）。
-  const rankings = [['live', 'ライブで聴いた人', '', '人'], ['replay', '再生（リプレイ）', '再生', ''], ['participants', '参加人数（Xの集計値）', '', '人']];
-  // 1位は、表紙の札（指標と値）と、1枚ずつのカード（どの指標の1位か、テーマ・日付・値・リンク）にも出る。同じ値の1位が並べば全部。
-  const tickets = all('.tickets > li');
-  const firstCards = all('#ranking > .first');
-  assert.equal(tickets.length, rankings.length, '表紙の1位の札: 枚数');
-  assert.deepEqual(firstCards.map((card) => card.id), rankings.map(([key]) => `first-${key}`), '1位のカードの指標');
-  rankings.forEach(([key, heading, prefix, unit], i) => {
-    const firsts = year.held.filter((week) => year.held.every((other) => other[key] <= week[key]));
-    const value = `${prefix}${formatCount(firsts[0][key])}${unit}`;
-    assert.equal(one('.ticket-value', tickets[i]).textContent, value, `表紙の札 ${heading}: 値`);
-    matches(tickets[i], `${heading}1位${value}どの回？`, [`#first-${key}`], `表紙の札 ${heading}`);
+  // ランキング: 順位・値・日付・テーマ・リンクと、件数・並び。順位も比率も、ページのコードを使わず、データから別に数える（自分より大きい値の回の数＋1）。
+  // 大小は割り算をせず、[分子, 分母] のたすき掛けで比べる。丸めも整数の割り算で行う。
+  const larger = ([a, b], [c, d]) => a * d > c * b;
+  const rounded = (a, b) => Math.floor((2 * a + b) / (2 * b));
+  /** 割る数が0の回は、いちばん下。 */
+  const ratio = (a, b) => (b > 0 ? [a, b] : [0, 1]);
+  const speakersOn = (week) => data.people.reduce((count, person) => count + (person.dates.includes(week.date) ? 1 : 0), 0);
+  const tenths = (week) => String(rounded(week.replay * 10, week.live)).padStart(2, '0');
+  const count = (key) => (week) => [week[key], 1];
+  const rankings = {
+    listens: { name: '聴いてくれた数', size: count('participants'), show: (week) => formatCount(week.participants), lowest: 10 },
+    live: { name: 'ライブで聴いた人', size: count('live'), show: (week) => `${formatCount(week.live)}人`, lowest: 10 },
+    replay: { name: '再生（リプレイ）', size: count('replay'), show: (week) => `再生${formatCount(week.replay)}`, card: (week) => formatCount(week.replay), lowest: 10 },
+    later: {
+      name: 'あとから伸びた回', size: (week) => ratio(week.replay, week.live), lowest: 5,
+      show: (week) => `約${tenths(week).slice(0, -1)}.${tenths(week).slice(-1)}倍`, card: (week) => `リプレイがライブの${rankings.later.show(week)}`,
+      detail: (week) => `リプレイ${formatCount(week.replay)} ÷ ライブ${formatCount(week.live)}`,
+    },
+    there: {
+      name: 'その場で聴かれた回', size: (week) => ratio(week.live, week.participants), lowest: 5,
+      show: (week) => `約${rounded(week.live * 100, week.participants)}%`, card: (week) => `ライブが全体の${rankings.there.show(week)}`,
+      detail: (week) => `ライブ${formatCount(week.live)} ÷ 全体${formatCount(week.participants)}`,
+    },
+    lively: { name: 'にぎやかだった回', size: (week) => [speakersOn(week), 1], show: (week) => `${speakersOn(week)}人`, card: (week) => `登壇者${speakersOn(week)}人`, lowest: 5 },
+  };
+  for (const ranking of Object.values(rankings)) {
+    ranking.top = year.held
+      .map((week) => ({ week, rank: year.held.filter((other) => larger(ranking.size(other), ranking.size(week))).length + 1 }))
+      .filter(({ rank }) => rank <= ranking.lowest)
+      .sort((a, b) => a.rank - b.rank || (a.week.date < b.week.date ? -1 : 1));
+  }
+  const goTo = (week) => (articleOn(week.date) ? '記事を読む' : 'Xのスペースを開く↗');
 
-    const card = firstCards[i];
-    const label = `1位のカード ${heading}`;
-    assert.equal(one('h3', card).textContent, `${heading}${key === 'replay' ? 'の値がいちばん大きかった' : 'がいちばん多かった'}回は…`, `${label}: 見出し`);
+  // 一年の合計のカード。並びと、1枚に1つの大きな数字。文と数字の全部は、下で控えと照合する。
+  assert.deepEqual(all('#totals > *').map((card) => card.id), ['total-listens', 'total-minutes', 'total-sessions', 'total-people'], '一年の合計のカードの並び');
+  const seconds = year.held.reduce((sum, week) => sum + week.seconds, 0);
+  assert.deepEqual(
+    all('#totals .total-number').map((element) => element.textContent),
+    [year.held.reduce((sum, week) => sum + week.participants, 0), (seconds - (seconds % 60)) / 60, year.held.length, people.length].map(formatCount),
+    '一年の合計の数字',
+  );
+
+  // 順位を明かすカード: 聴いてくれた数の3位→1位、内訳の1位、ちがう角度の1位。同じ値で並べば、同じカードに全部。
+  const TITLE = '聴いてくれた数（ライブ＋リプレイ）';
+  const reveals = [
+    ...[3, 2, 1].map((rank) => ({ id: `place-${rank}`, key: 'listens', rank, title: TITLE })),
+    { id: 'first-live', key: 'live', rank: 1, title: 'ライブでいちばん聴かれた回は…' },
+    { id: 'first-replay', key: 'replay', rank: 1, title: 'リプレイでいちばん聴かれた回は…' },
+    ...['later', 'there', 'lively'].map((key) => ({ id: `angle-${key}`, key, rank: 1, title: rankings[key].name })),
+  ].map((card) => ({ ...card, weeks: rankings[card.key].top.filter(({ rank }) => rank === card.rank).map(({ week }) => week) }))
+    .filter(({ weeks }) => weeks.length > 0);
+  const firstCards = all('.first');
+  assert.deepEqual(firstCards.map((card) => card.id), reveals.map(({ id }) => id), '順位のカードの並び');
+  firstCards.forEach((card, i) => {
+    const { key, rank, title, weeks } = reveals[i];
+    const label = `${title} ${rank}位のカード`;
+    const show = rankings[key].card ?? rankings[key].show;
+    assert.equal(squash(one('h3', card).textContent), `${rank}位${title}`, `${label}: 見出し`);
     const answers = all('.first-answer', card);
-    assert.equal(answers.length, firsts.length, `${label}: 件数`);
+    assert.equal(answers.length, weeks.length, `${label}: 件数`);
     answers.forEach((answer, at) => {
-      assert.equal(one('.first-theme', answer).textContent, firsts[at].theme, `${label}: テーマ`);
-      assert.equal(one('.first-value', answer).textContent, value, `${label}: 値`);
-      assert.equal(one('time', answer).getAttribute('datetime'), firsts[at].date, `${label}: 日付`);
+      assert.equal(one('.first-theme', answer).textContent, weeks[at].theme, `${label}: テーマ`);
+      assert.equal(one('.first-value', answer).textContent, show(weeks[at]), `${label}: 値`);
+      assert.equal(one('time', answer).getAttribute('datetime'), weeks[at].date, `${label}: 日付`);
     });
-    // 参加人数の丸は、値と同じ数だけ並べる決まり。
-    if (key === 'participants') assert.equal(all('.first-art > i', card).length, firsts[0][key], `${label}: 丸の数`);
     matches(
       card,
-      [
-        '1位', one('h3', card).textContent,
-        ...firsts.map((week) => `${week.theme}${monthDay(week.date)}・第${week.session}回${articleOn(week.date) ? '記事を読む' : 'Xのスペースを開く↗'}${value}`),
-        `${heading}のTOP10を見る`,
-      ].join(''),
-      [...firsts.map(destination), `#ranking-${key}`],
+      `${rank}位${title}${weeks.map((week) => `${monthDay(week.date)}・第${week.session}回${week.theme}${show(week)}${goTo(week)}`).join('')}`,
+      weeks.map(destination),
       label,
     );
   });
-  const lists = all('.rank-panels > section');
-  assert.deepEqual(lists.map((list) => list.id), rankings.map(([key]) => `ranking-${key}`), 'ランキングの指標');
-  assert.deepEqual(all('.rank-tabs > button').map((tab) => squash(tab.textContent)), rankings.map(([, heading]) => heading), 'ランキングのタブ');
-  const ranked = lists.map((list, i) => {
-    const [key, heading, prefix, unit] = rankings[i];
-    assert.equal(one('h3', list).textContent, heading);
-    const items = all('li', list);
-    const top = year.held.map((week) => ({ week, rank: year.held.filter((other) => other[key] > week[key]).length + 1 }))
-      .filter(({ rank }) => rank <= 10)
-      .sort((a, b) => a.rank - b.rank || (a.week.date < b.week.date ? -1 : 1));
+
+  // 一覧。
+  const lists = [['#ranking-listens', 'listens'], ['#ranking-live', 'live'], ['#ranking-replay', 'replay'], ['.angle.is-later .angle-list', 'later'], ['.angle.is-there .angle-list', 'there'], ['.angle.is-lively .angle-list', 'lively']];
+  assert.deepEqual(all('.ranks'), lists.map(([selector]) => one(`${selector} > .ranks`)), 'ランキングの並び');
+  assert.deepEqual(all('.rank-panels > section').map((list) => [list.id, one('h3', list).textContent]), [['ranking-live', rankings.live.name], ['ranking-replay', rankings.replay.name]], '内訳のランキング');
+  assert.deepEqual(all('.rank-tabs > button').map((tab) => tab.textContent), [rankings.live.name, rankings.replay.name], 'ランキングのタブ');
+  assert.deepEqual(all('#angles > .angle').map((angle) => one('.first', angle).id), ['angle-later', 'angle-there', 'angle-lively'], 'ちがう角度の並び');
+  assert.ok(one('.angle.is-there .angle-list > .y-note'), 'その場で聴かれた回の注意書き');
+  const ranked = lists.map(([selector, key]) => {
+    const { name, top, size, show, detail } = rankings[key];
+    const items = all(`${selector} > .ranks > li`);
     items.forEach((item, at) => {
-      assert.ok(at < top.length, `${heading}: 件数（10位より下の回があります）`);
+      assert.ok(at < top.length, `${name}: 件数（${rankings[key].lowest}位より下の回があります）`);
       const { week, rank } = top[at];
-      const label = `${heading} ${rank}位（${week.date}）`;
-      const value = `${prefix}${formatCount(week[key])}${unit}`;
+      const label = `${name} ${rank}位（${week.date}）`;
       assert.equal(one('.rank-no', item).textContent, `${rank}位`, `${label}: 順位`);
-      assert.equal(one('.rank-value', item).textContent, value, `${label}: 値`);
+      assert.equal(one('.rank-value', item).textContent, show(week), `${label}: 値`);
       assert.equal(one('time', item).getAttribute('datetime'), week.date, `${label}: 日付`);
       assert.equal(one('.rank-theme', item).textContent, week.theme, `${label}: テーマ`);
-      assert.equal(one('.rank-bar', item).getAttribute('style'), `--w:${((week[key] / top[0].week[key]) * 100).toFixed(1)}%`, `${label}: 棒の長さ`);
-      matches(
-        item,
-        `${rank}位${monthDay(week.date)}・第${week.session}回${week.theme}${value}${articleOn(week.date) ? '記事を読む' : 'Xのスペースを開く↗'}`,
-        [destination(week)],
-        label,
-      );
+      const [a, b] = size(week);
+      const [c, d] = size(top[0].week);
+      const bar = Number(one('.rank-bar', item).getAttribute('style').match(/^--w:([\d.]+)%$/)?.[1]);
+      assert.ok(Math.abs(bar - (100 * a * d) / (b * c)) <= 0.051, `${label}: 棒の長さ`);
+      matches(item, `${rank}位${monthDay(week.date)}・第${week.session}回${week.theme}${show(week)}${detail?.(week) ?? ''}${goTo(week)}`, [destination(week)], label);
     });
-    assert.equal(items.length, top.length, `${heading}: 件数`);
+    assert.equal(items.length, top.length, `${name}: 件数`);
     return items.length;
   });
 
@@ -419,7 +453,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   for (const section of all('[aria-labelledby]', main)) {
     assert.equal(section.querySelector('h2, h3')?.id, section.getAttribute('aria-labelledby'), '区画の読み上げ名が、その見出しではありません');
   }
-  assert.equal(all('.y-sr').length, all('.cover-range > .y-sr, .people summary > .y-sr').length, '読み上げ専用にする文が増えています');
+  assert.equal(all('.y-sr').length, all('.people summary > .y-sr').length, '読み上げ専用にする文が増えています');
 
   // 読者に必ず見せるもの（AI注記、その写し、あいさつの出どころ）が、属性でもスタイルでも隠れていない。
   // 折りたたみ・別窓・JS の無いときだけの表示の中も、開かないと読めないので隠れているとみなす（注記の中も外も）。

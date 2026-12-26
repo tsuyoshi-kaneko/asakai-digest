@@ -1,0 +1,33 @@
+---
+/** ランキングの一覧。TOP10 と「ちがう角度で見ると」で同じ組み方にする。 */
+import { monthDay, themeParts } from '../../lib/yearly';
+import type { Answer } from './FirstCard.astro';
+
+interface Props {
+  rows: (Answer & {
+    rank: number;
+    /** 比率のもとの数字。 */
+    detail?: string;
+    /** 1位の値を100とした長さ。 */
+    bar: number;
+  })[];
+}
+
+const { rows } = Astro.props;
+---
+
+<ol class="ranks">
+  {rows.map(({ rank, week, link, prefix, value, unit, detail, bar }) => (
+    <li class={rank === 1 ? 'is-first' : rank <= 3 ? 'is-upper' : undefined}>
+      <a {...link}>
+        <span class="rank-no">{rank}<small>位</small></span>
+        <span class="rank-when"><time datetime={week.date}>{monthDay(week.date)}</time>・第{week.session}回</span>
+        <span class="rank-theme">{themeParts(week.theme).map((part, i) => <>{i > 0 && <wbr />}{part}</>)}</span>
+        <span class="rank-value">{prefix && <small>{prefix}</small>}{value}{unit && <small>{unit}</small>}</span>
+        {detail && <span class="rank-detail">{detail}</span>}
+        <span class="rank-go">{link.target ? <>Xのスペースを開く<span aria-hidden="true"> ↗</span></> : '記事を読む'}</span>
+        <span class="rank-bar" aria-hidden="true" style={`--w:${bar.toFixed(1)}%`}></span>
+      </a>
+    </li>
+  ))}
+</ol>

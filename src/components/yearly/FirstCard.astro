@@ -1,0 +1,41 @@
+---
+/** 順位を1つずつ明かす大きなカード。同じ値で並んだ回は、同じカードに全部出す。 */
+import { monthDay, themeParts, type HeldWeek } from '../../lib/yearly';
+
+export interface Answer {
+  week: HeldWeek;
+  /** 開いた先。記事があれば記事、無ければ X のスペース。 */
+  link: { href: string; rel?: string; target?: string };
+  /** 値の前の文、数字、単位。 */
+  prefix?: string;
+  value: string;
+  unit?: string;
+}
+
+interface Props {
+  id: string;
+  /** 見た目の種類。色と飾りは yearly.css で決める。 */
+  class?: string;
+  rank: number;
+  /** 見出し。改行してよいところで分けておく。 */
+  title: string[];
+  answers: Answer[];
+  art?: 'sun' | 'cup';
+}
+
+const { id, class: kind, rank, title, answers, art } = Astro.props;
+---
+
+<article class:list={['first', kind]} id={id}>
+  <h3><span class="first-no">{rank}<small>位</small></span> <span class="first-title">{title.map((part) => <span>{part}</span>)}</span></h3>
+  {answers.map(({ week, link, prefix, value, unit }) => (
+    <a class="first-answer" {...link}>
+      <span class="first-when"><time datetime={week.date}>{monthDay(week.date)}</time>・第{week.session}回</span>
+      <span class="first-theme">{themeParts(week.theme).map((part, i) => <>{i > 0 && <wbr />}{part}</>)}</span>
+      <span class="first-value">{prefix && <small class="first-prefix">{prefix}</small>}<span class="first-number">{value}{unit && <small>{unit}</small>}</span></span>
+      <span class="first-go">{link.target ? <>Xのスペースを開く<span aria-hidden="true"> ↗</span></> : '記事を読む'}</span>
+    </a>
+  ))}
+  {art === 'sun' && <div class="sunrise" aria-hidden="true"><i class="sunrise-sun"></i><i class="sunrise-land"></i></div>}
+  {art === 'cup' && <div class="cup" aria-hidden="true"></div>}
+</article>

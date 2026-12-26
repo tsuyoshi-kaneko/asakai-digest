@@ -31,6 +31,14 @@ const append = (selector, value) => change(selector, (element, document) => {
 });
 /** 数字や年は、いま載っている値を読んで、違う値に変える。取り直しても試験が古くならない。 */
 const lastYear = (element) => { element.textContent = element.textContent.replace(/\d{4}(?=年)/, (year) => Number(year) - 1); };
+/** 要素の中の最初の数字を、1つ増やす。 */
+const bump = (selector) => change(selector, (element) => { element.innerHTML = element.innerHTML.replace(/\d+/, (number) => Number(number) + 1); });
+/** 最初の開催回の値を変えたデータ。ページはそのまま。 */
+const edited = (edit) => {
+  const data = structuredClone(inputs.data);
+  edit(data.weeks.find((week) => week.status === 'held'));
+  return data;
+};
 const script = (source) => ({ html: inputs.html.replace('</body>', () => `<script>${source}</script></body>`) });
 const asset = (source, { name = '_astro/extra.js', scope = 'own' } = {}) => ({ assets: [...inputs.assets, { name, text: source, scope }] });
 /** 全ページ共通の部分を書き換えた HTML（特設と年一覧の両方を、同じように直したもの）。 */
@@ -68,14 +76,14 @@ const cases = [
   })],
   ['未採用の短いセリフを年表の行に混ぜる', /年表 .*文字/, append('#week-2026-03-11', UNUSED)],
   ['未採用の短いセリフを一言のカードに混ぜる', /一言 .*文字/, append('.voice header', UNUSED)],
-  ...['.cover', '#numbers', '#find', '#timeline', '.month-head', '#voices', '#people', '#ranking', '.closing-thanks', '#data-notes dd']
+  ...['.cover', '.total-main', '#words', '#angles', '.angle-list > .y-note', '#find', '#timeline', '.month-head', '#voices', '#people', '#ranking', '.closing-thanks', '#data-notes dd']
     .map((selector) => [`未採用の短いセリフを地の文 ${selector} に混ぜる`, /地の文 .*控えと違います/, append(selector, UNUSED)]),
   ['未採用の短いセリフを区画の外に混ぜる', /区画の外/, append('.yearly', UNUSED)],
   ['未採用の短いセリフをフッターに混ぜる', /本文の外/, append('.site-footer', UNUSED)],
-  ['5文字に満たない語を混ぜる', /地の文 #numbers/, append('#numbers', 'やば')],
+  ['5文字に満たない語を混ぜる', /地の文 #words/, append('#words', 'やば')],
   ['地の文を1文消す', /地の文 #data-notes/, text('#data-notes dd', '')],
   ['未採用の短いセリフを属性に混ぜる', /属性 data-memo/, attribute('#week-2026-03-11', 'data-memo', UNUSED)],
-  ['未採用の短いセリフを符号化して属性に混ぜる', /属性 data-memo/, attribute('#numbers', 'data-memo', encodeURIComponent(UNUSED))],
+  ['未採用の短いセリフを符号化して属性に混ぜる', /属性 data-memo/, attribute('#words', 'data-memo', encodeURIComponent(UNUSED))],
   ['未採用の短いセリフを説明文（meta）に混ぜる', /属性 content/, attribute('meta[name="description"]', 'content', UNUSED)],
   ['未採用の短いセリフを script に混ぜる', /SCRIPT: 控えに無い文/, script(`const a="${UNUSED}"`)],
   ['未採用の短いセリフを外部の JS に文字コードで混ぜる', /extra\.js: 控えに無い文/, asset(`const a="${[...UNUSED].map((c) => `\\u${c.charCodeAt(0).toString(16)}`).join('')}"`)],
@@ -95,12 +103,12 @@ const cases = [
   ['未採用の短いセリフを <html> の前に置く', /文書の外/, { html: inputs.html.replace('<html', () => `<p>${UNUSED}</p><html`) }],
   ['未採用の短いセリフを </body> の後に置く', /本文の外/, { html: inputs.html.replace('</body>', () => `</body><p>${UNUSED}</p>`) }],
   ['画像を </html> の後に置く', /文書の外: IMG/, { html: inputs.html.replace('</html>', () => '</html><img src="/og.png">') }],
-  ['英数字だけの表示をボタンの属性に書く', /属性 value/, insert('#numbers', '<button value="Off the record"></button>')],
-  ['英数字だけの表示を入力のボタンに書く', /属性 (?:type|value)/, insert('#numbers', '<input type="button" value="Off the record">')],
-  ['英数字だけの説明を title に書く', /属性 title/, attribute('#numbers', 'title', 'Off the record')],
-  ['英数字だけの表示をスタイルに書く', /控えに無い表示/, asset('#numbers::after{content:"Off the record"}', { name: '_astro/extra.css' })],
-  ['記事の iframe を置く', /要素 IFRAME/, insert('#numbers', '<iframe src="/digests/2026-03-11/"></iframe>')],
-  ['画像を置く', /要素 IMG/, insert('#numbers', '<img src="/og.png">')],
+  ['英数字だけの表示をボタンの属性に書く', /属性 value/, insert('#words', '<button value="Off the record"></button>')],
+  ['英数字だけの表示を入力のボタンに書く', /属性 (?:type|value)/, insert('#words', '<input type="button" value="Off the record">')],
+  ['英数字だけの説明を title に書く', /属性 title/, attribute('#words', 'title', 'Off the record')],
+  ['英数字だけの表示をスタイルに書く', /控えに無い表示/, asset('#words::after{content:"Off the record"}', { name: '_astro/extra.css' })],
+  ['記事の iframe を置く', /要素 IFRAME/, insert('#words', '<iframe src="/digests/2026-03-11/"></iframe>')],
+  ['画像を置く', /要素 IMG/, insert('#words', '<img src="/og.png">')],
   ['照合していない写真を足す', /照合していない写真/, insert('.people', '<span class="y-avatar-image" style="background-image:url(/og.png)"></span>')],
   ['ヘッダーに iframe を置く', /本文の外/, insert('.site-header', '<iframe src="/digests/2026-03-11/"></iframe>')],
   ['検索の候補をすべて消す', /属性 value（#find-people option）/, change('#find-people option', (option) => option.parentElement.replaceChildren())],
@@ -114,58 +122,69 @@ const cases = [
   ['AI注記をスタイルで隠す', /隠すスタイル/, asset('@media (width<600px){.x::before,#ai-note{color:red;display:none}}', { name: '_astro/extra.css' })],
   ['AI注記の文字をスタイルで透明にする', /隠すスタイル/, asset('.ai-notice .ai-notice-text{opacity:0}', { name: '_astro/extra.css' })],
   ['AI注記を一言のあとへ移す', /一言の区画/, inputs.html.includes('class="voice"') ? move('#ai-note', '#voices') : undefined],
-  ['一言を注記より前の数字の区画へ移す', /一言の区画/, move('.voice', '#numbers')],
+  ['一言を注記より前の数字の区画へ移す', /一言の区画/, move('.voice', '#words')],
   ['一言を表紙へ移す', /一言の区画/, move('.voice', '.cover')],
   ['あいさつを月の見出しの外へ移す', /あいさつが月の見出しの外/, change('.greeting', (figure) => figure.closest('.month').append(figure))],
-  ['中身を確かめられないスクリプトを読む', /中身を確かめられない/, change('#numbers', (section, document) => {
+  ['中身を確かめられないスクリプトを読む', /中身を確かめられない/, change('#words', (section, document) => {
     const element = document.createElement('script');
     element.setAttribute('src', 'https://example.com/x.js');
     section.append(element);
   })],
-  ['ライブ1位の値を変える', /ライブで聴いた人 1位.*: 値/, change('.rank-value', (value) => {
-    value.innerHTML = value.innerHTML.replace(/\d+/, (count) => Number(count) + 1);
-  })],
-  ['表紙の札の値を変える', /表紙の札 ライブで聴いた人: 値/, change('.ticket-value', (value) => {
-    value.innerHTML = value.innerHTML.replace(/\d+/, (count) => Number(count) + 1);
-  })],
-  ['表紙の札の指標名を入れ替える', /表紙の札 ライブで聴いた人: 文字/, text('.ticket-metric', '再生（リプレイ）')],
-  ['1位のカードの値を変える', /1位のカード ライブで聴いた人: 値/, change('.first-value', (value) => {
-    value.innerHTML = value.innerHTML.replace(/\d+/, (count) => Number(count) + 1);
-  })],
-  ['1位のカードの指標名を消す', /1位のカード ライブで聴いた人: 見出し/, text('.first-metric', '')],
-  ['1位のカードのテーマを変える', /1位のカード .*: テーマ/, text('.first-theme', '別のテーマ')],
-  ['1位のカードの日付を変える', /1位のカード .*: 文字/, text('.first time', '1月1日')],
-  ['1位のカードのリンクを別の記事へ', /1位のカード .*: リンク/, attribute('.first-answer', 'href', '/digests/2099-01-01/')],
-  ['1位のカードを1枚落とす', /1位のカードの指標/, change('#first-replay', (card) => card.remove())],
-  ['1位のカードに未採用のセリフを混ぜる', /1位のカード .*: 文字/, append('.first', UNUSED)],
-  ['参加人数の丸を1つ減らす', /丸の数/, change('#first-participants .first-art > i', (dot) => dot.remove())],
-  ['ランキングの棒の長さを変える', /棒の長さ/, attribute('.rank-panels li:last-child .rank-bar', 'style', '--w:99.9%')],
-  ['数えたことばの回数を変える', /地の文 #numbers/, change('.words-count', (count) => {
+  ['一覧の1位の値を変える', /聴いてくれた数 1位.*: 値/, bump('.rank-value')],
+  ['聴いてくれた数の合計を変える', /一年の合計の数字/, bump('.is-listens .total-number')],
+  ['話した時間を変える', /一年の合計の数字/, bump('.is-minutes .total-number')],
+  ['話した時間の「約○時間」を変える', /地の文 #totals/, bump('.is-minutes .total-note')],
+  ['開催の回数を変える', /一年の合計の数字/, bump('.is-sessions .total-number')],
+  ['スピーカーの人数を変える', /一年の合計の数字/, bump('.is-people .total-number')],
+  ['各回の長さのデータだけを変える', /一年の合計の数字/, { data: edited((week) => { week.seconds += 60; }) }],
+  ['合計のカードの順番を入れ替える', /合計のカードの並び/, change('#totals', (section) => section.append(section.firstElementChild))],
+  ['合計のカードから指標名を消す', /地の文 #totals/, text('.is-listens h2', '')],
+  ['3位のカードの値を変える', /3位のカード: 値/, bump('#place-3 .first-value')],
+  ['1位のカードの指標名を消す', /1位のカード: 見出し/, text('#place-1 .first-title', '')],
+  ['カードの順位を変える', /3位のカード: 見出し/, bump('#place-3 .first-no')],
+  ['3位と1位のカードを入れ替える', /順位のカードの並び/, change('#place-3', (card, document) => document.querySelector('#place-1').after(card))],
+  ['カードのテーマを変える', /位のカード: テーマ/, text('.first-theme', '別のテーマ')],
+  ['カードの日付を変える', /位のカード: 文字/, text('.first time', '1月1日')],
+  ['カードのリンクを別の記事へ', /位のカード: リンク/, attribute('.first-answer', 'href', '/digests/2099-01-01/')],
+  ['内訳の1位のカードを1枚落とす', /順位のカードの並び/, change('#first-replay', (card) => card.remove())],
+  ['カードに未採用のセリフを混ぜる', /位のカード: 文字/, append('.first', UNUSED)],
+  ['「約7.1倍」の値を変える', /あとから伸びた回 1位のカード: 値/, bump('#angle-later .first-value')],
+  ['「約74%」の値を変える', /その場で聴かれた回 1位のカード: 値/, bump('#angle-there .first-value')],
+  ['一覧の倍率を変える', /あとから伸びた回 .*: 値/, bump('.angle.is-later li:last-child .rank-value')],
+  ['一覧の割合を変える', /その場で聴かれた回 .*: 値/, bump('.angle.is-there li:last-child .rank-value')],
+  ['一覧の割り算のもとの数字を変える', /あとから伸びた回 .*: 文字/, bump('.angle.is-later .rank-detail')],
+  ['登壇者数の同率の回を1つ落とす', /にぎやかだった回.*: (?:件数|順位)/, change('.angle.is-lively li:last-child', (item) => item.remove())],
+  ['登壇者数の同率の2位を、3位にする', /にぎやかだった回.*: 順位/, bump('.angle.is-lively li:last-child .rank-no')],
+  ['にぎやかだった回に、登壇者の名前を足す', /にぎやかだった回.*: 文字/, append('.angle.is-lively li:last-child a', 'ボッコちゃん')],
+  ['ちがう角度の注意書きを消す', /注意書き|\.y-note/, change('.angle.is-there .y-note', (note) => note.remove())],
+  ['ちがう角度の順番を入れ替える', /順位のカードの並び/, change('.angle.is-later', (angle) => angle.parentElement.append(angle))],
+  ['ランキングの棒の長さを変える', /棒の長さ/, attribute('.ranks li:last-child .rank-bar', 'style', '--w:99.9%')],
+  ['数えたことばの回数を変える', /地の文 #words/, change('.words-count', (count) => {
     count.innerHTML = count.innerHTML.replace(/\d+/, (number) => Number(number) + 1);
   })],
   ['決めたもののほかの、外のスタイルを読む', /中身を確かめられない/, change('head', (head) => head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Other">'))],
-  ['ランキングの順番を入れ替える', /1位.*: 順位/, change('.rank-panels ol', (list) => list.append(list.querySelector('li')))],
-  ['ランキングの日付を変える', /1位.*: 文字/, text('.rank-panels time', '1月1日')],
+  ['ランキングの順番を入れ替える', /1位.*: 順位/, change('.ranks', (list) => list.append(list.querySelector('li')))],
+  ['ランキングの日付を変える', /1位.*: 文字/, text('.ranks time', '1月1日')],
   ['ランキングのテーマを変える', /1位.*: テーマ/, text('.rank-theme', '別のテーマ')],
-  ['ランキングのリンクを別の記事へ', /1位.*: リンク/, attribute('.rank-panels li a', 'href', '/digests/2099-01-01/')],
-  ['ランキングの最後の回の順位を、1つずらす', /ライブで聴いた人 .*: 順位/, change('.rank-panels li:last-child .rank-no', (rank) => {
+  ['ランキングのリンクを別の記事へ', /1位.*: リンク/, attribute('.ranks li a', 'href', '/digests/2099-01-01/')],
+  ['ランキングの最後の回の順位を、1つずらす', /聴いてくれた数 .*: 順位/, change('.ranks li:last-child .rank-no', (rank) => {
     rank.innerHTML = rank.innerHTML.replace(/\d+/, (number) => Number(number) + 1);
   })],
-  ['ランキングの最後の回を落とす', /ライブで聴いた人: 件数/, change('.rank-panels li:last-child', (item) => item.remove())],
-  ['ランキングに、10位より下の回を足す', /ライブで聴いた人: 件数/, change('.rank-panels ol', (list) => list.append(list.lastElementChild.cloneNode(true)))],
+  ['ランキングの最後の回を落とす', /聴いてくれた数: 件数/, change('.ranks li:last-child', (item) => item.remove())],
+  ['ランキングに、10位より下の回を足す', /聴いてくれた数: 件数/, change('.ranks', (list) => list.append(list.lastElementChild.cloneNode(true)))],
   ['ランキングの1つを、初めから隠しておく', /属性 hidden/, attribute('#ranking-replay', 'hidden', '')],
-  ['ランキングを一年の数字の後ろへ移す', /区画の外/, change('#ranking', (section, document) => document.querySelector('#numbers').after(section))],
-  ['数字の区画の取得年をずらす', /地の文 #numbers/, change('#numbers .y-note', lastYear)],
+  ['ランキングをことばの区画の後ろへ移す', /順位のカードの並び/, change('#ranking', (section, document) => document.querySelector('#words').after(section))],
+  ['一年の合計をランキングの後ろへ移す', /区画の外/, change('#totals', (section, document) => document.querySelector('#ranking').after(section))],
+  ['ことばの区画を、回を探すの後ろへ移す', /区画の外/, change('#words', (section, document) => document.querySelector('#find').after(section))],
+  ['ランキングの取得年をずらす', /地の文 #ranking/, change('.rank-intro .y-note', lastYear)],
+  ['参加人数とのずれの説明を変える', /地の文 #data-notes/, change('#data-notes dl', (list) => { list.innerHTML = list.innerHTML.replace(/\d+回だけ/, '99回だけ'); })],
   ['末尾の取得年をずらす', /地の文 #data-notes/, change('#data-notes dl > div:nth-child(2) dd', lastYear)],
-  ['紹介文のホストを別の人にする', /地の文 \.cover/, change('.cover-intro', (intro) => {
-    intro.textContent = `${intro.textContent.replace(/ホストは.*$/, '')}ホストは別の人（@someone_else）。`;
-  })],
   ['出た日を1つ減らす', /登壇者 .*文字/, change('.people details li', (item) => item.remove())],
   ['外す設定にした方が、ページに残っている', /./, shown.length > 0 ? { hidden: [...inputs.hidden, shown[0].handle] } : undefined],
   ['未採用のセリフを、全ページ共通のフッターに書く', /共通の部分: 記事のセリフ/, footer(`<p>お知らせ：${UNUSED}</p>`)],
   ['未採用のセリフを、要素で分けて共通のフッターに書く', /共通の部分: 記事のセリフ/, footer('<p><b>なんかきつ</b>そうですよね。</p>')],
   ['未採用のセリフを、共通のフッターの読み上げ名に書く', /共通の部分: 記事のセリフ/, footer(`<i aria-label="${UNUSED}"></i>`)],
-  ['共通の JS から、未採用のセリフを数字の見出しに足す', /共通の部分: 記事のセリフ/, sharedScript(`document.querySelector('#numbers-title')?.append('${UNUSED}')`)],
+  ['共通の JS から、未採用のセリフを数字の見出しに足す', /共通の部分: 記事のセリフ/, sharedScript(`document.querySelector('#words-title')?.append('${UNUSED}')`)],
   ['共通の外部の JS から、未採用のセリフを文字コードで足す', /共通の部分: 記事のセリフ/, asset(`document.body.append("${[...UNUSED].map((c) => `\\u${c.charCodeAt(0).toString(16)}`).join('')}")`, { name: 'common.js', scope: 'shared' })],
   ['未採用のセリフを、共通のスタイルに書く', /共通の部分: 記事のセリフ/, asset(`.site-footer::after{content:"${UNUSED}"}`, { name: 'common.css', scope: 'shared' })],
   ['未採用のセリフを、共有画像を作るコードに書く', /共通の部分: 記事のセリフ/, { cardSource: `${inputs.cardSource}\nconst memo = '${UNUSED}';` }],
@@ -174,7 +193,8 @@ const cases = [
   ['AI注記の中身を、閉じた折りたたみに入れる', /決めた場所の外|AI注記の見た目/, change('#ai-note', (note) => { note.innerHTML = `<details><summary>AI要約</summary>${note.innerHTML}</details>`; })],
   ['AI注記を、JS の無いときだけの表示に入れる', /決めた場所の外/, change('#ai-note', (note) => { note.innerHTML = `<noscript>${note.innerHTML}</noscript>`; })],
   ['AI注記を、入れ子のスタイルで隠す', /隠すスタイル/, asset('.yearly{color:red;& .ai-notice{color:red;visibility:hidden}}', { name: '_astro/extra.css' })],
-  ['一年の数字を、閉じた折りたたみに入れる', /決めた場所の外/, change('#numbers', (section) => { section.innerHTML = section.innerHTML.replace('<dl class="numbers">', '<details><dl class="numbers">').replace('</dl>', '</dl></details>'); })],
+  ['一年の合計を、閉じた折りたたみに入れる', /合計のカードの並び|決めた場所の外/, change('#totals', (section) => { section.innerHTML = `<details>${section.innerHTML}</details>`; })],
+  ['ことばの数を、閉じた折りたたみに入れる', /決めた場所の外/, change('#words', (section) => { section.innerHTML = section.innerHTML.replace('<ul class="words">', '<details><ul class="words">').replace('</ul>', '</ul></details>'); })],
   ['トップの案内の有無が、期限と合わない', /トップの案内の期限/, { noticeUntil: noticeIsOpen(inputs.noticeUntil) ? '2000-01-31' : '2999-01-31' }],
 ];
 
@@ -185,11 +205,11 @@ await verifyCard(inputs);
 
 // 記事が増えても、特設が変わらなければ通る。特設の地の文・名前・テーマと同じことばを書いた記事でも。
 const everyWord = [
-  'かねこつよし', '今年もありがとうございました。', '一年の数字', adoptedLine,
+  'かねこつよし', '今年もありがとうございました。', 'このページの読み方', adoptedLine,
   ...inputs.data.weeks.map((week) => week.theme).filter(Boolean),
 ].map((words) => `:::line 新しい人\n${words}\n:::`).join('\n\n');
 for (const date of ['2022-08-03', '2027-01-06', '2028-01-05']) {
-  verifyYearly({ ...inputs, articles: [...inputs.articles, { id: date, date, body: everyWord, speakers: [{ name: '新しい人' }], punchline: { text: '一年の数字' } }] });
+  verifyYearly({ ...inputs, articles: [...inputs.articles, { id: date, date, body: everyWord, speakers: [{ name: '新しい人' }], punchline: { text: 'このページの読み方' } }] });
   console.log(`通過: ${date} の記事を足す`);
 }
 

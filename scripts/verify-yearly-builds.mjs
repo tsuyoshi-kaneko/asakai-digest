@@ -62,7 +62,7 @@ date: "${date}"
 title: "${title}"
 lead: "仮の記事です。"
 punchline:
-  text: "一年の数字"
+  text: "このページの読み方"
   speaker: ボッコちゃん
 tags:
   - 組織
@@ -98,7 +98,7 @@ const week52 = (week, handles = []) => editData((data) => {
   }
 });
 const held52 = (theme) => week52({
-  status: 'held', session: 333, theme, url: 'https://x.com/i/spaces/1xxxxxxxxxxxx', live: 1, replay: 2, participants: 3,
+  status: 'held', session: 333, theme, url: 'https://x.com/i/spaces/1xxxxxxxxxxxx', live: 1, replay: 2, participants: 3, seconds: 1800,
 }, ['tsuyoshi_osiire', 'iwsk_designer']);
 /** 12月24日の時点で記事の無かった、開催した回。 */
 const withoutArticle = FIXTURE.weeks.find(({ date }) => date === '2026-02-18');
@@ -106,7 +106,7 @@ const NEW_ICON = 'https://pbs.twimg.com/profile_images/2099999999999999999/new_2
 const hide = (...handles) => replace(SETTINGS, /hiddenHandles: string\[\] = \[[^\]]*\]/, `hiddenHandles: string[] = ${JSON.stringify(handles)}`);
 const JANUARY = 'src/content/digests/2026-01-28.md';
 const BASE = 'src/layouts/Base.astro';
-const NUMBERS = '<dl class="numbers">';
+const WORDS = '<ul class="words">';
 /** 採用していない短いセリフ。 */
 const UNUSED = 'なんかきつそうですよね。';
 
@@ -162,11 +162,11 @@ const passes = [
 ];
 const stops = [
   ['未採用の短いセリフを、共通のフッターに直接書く', /共通の部分: 記事のセリフ/, () => replace(BASE, '</footer>', `<p>${UNUSED}</p></footer>`)],
-  ['未採用の短いセリフを、共通の JS から数字の見出しに足す', /共通の部分: 記事のセリフ/, () => {
-    write('public/common.js', `document.querySelector('#numbers-title')?.append('${UNUSED}')`);
+  ['未採用の短いセリフを、共通の JS からことばの見出しに足す', /共通の部分: 記事のセリフ/, () => {
+    write('public/common.js', `document.querySelector('#words-title')?.append('${UNUSED}')`);
     replace(BASE, '</body>', '<script is:inline src="/common.js"></script></body>');
   }],
-  ['特設の JS から、英数字だけの文を見出しに足す', /控えに無い文字です.*「Off the record」/, () => replace(PAGE, 'const total = status.textContent!;', "const total = status.textContent!; document.querySelector('#numbers-title')!.append('Off the record');")],
+  ['特設の JS から、英数字だけの文を見出しに足す', /控えに無い文字です.*「Off the record」/, () => replace(PAGE, 'const total = status.textContent!;', "const total = status.textContent!; document.querySelector('#words-title')!.append('Off the record');")],
   ['特設の JS が読む拡張子のないファイルに、19桁の ID を置く', /speaker-notes: 長い数字/, () => {
     write('public/speaker-notes', '1234567890123456789');
     replace(PAGE, 'const total = status.textContent!;', "const total = status.textContent!; fetch('/speaker-notes');");
@@ -178,12 +178,12 @@ const stops = [
   ['共有画像のフッターを、未採用のセリフにする', /共通の部分: 記事のセリフ/, () => replace('src/pages/2026/og.png.ts', 'footer: siteName', `footer: '${UNUSED}'`)],
   ['共有画像のフッターを、控えと違う文にする', /共有画像: 画像の文字/, () => replace('src/pages/2026/og.png.ts', 'footer: siteName', "footer: 'ダイジェスト'")],
   ['未採用の短いセリフを、</Base> の直後に書く', /文書の外: P/, () => replace(PAGE, /\n<\/Base>\n/, `\n</Base>\n<p>${UNUSED}</p>\n`)],
-  ['未採用の短いセリフを、数字の見出しの前に直接書く', /地の文 #numbers/, () => replace(PAGE, '<h2 id="numbers-title">', `<p>${UNUSED}</p><h2 id="numbers-title">`)],
+  ['未採用の短いセリフを、ことばの見出しの前に直接書く', /地の文 #words/, () => replace(PAGE, '<h2 id="words-title">', `<p>${UNUSED}</p><h2 id="words-title">`)],
   ['未採用の短いセリフを、属性に直接書く', /属性 title/, () => replace(PAGE, 'id="find-form"', `id="find-form" title="${UNUSED}"`)],
   ['未採用の短いセリフを、年表の行の部品に直接書く', /年表 .*文字/, () => replace('src/components/yearly/WeekRow.astro', '<span class="week-theme">', `<span>${UNUSED}</span><span class="week-theme">`)],
   ['未採用の短いセリフを、スクリプトに直接書く', /控えに無い文/, () => replace(PAGE, 'const total = status.textContent!;', `const total = status.textContent!; form.dataset.memo = '${UNUSED}';`)],
-  ['数字の区画に、英数字だけの表示のボタンを置く', /属性 value/, () => replace(PAGE, NUMBERS, `<button value="Off the record"></button>${NUMBERS}`)],
-  ['数字の区画に、記事の iframe を置く', /要素 IFRAME/, () => replace(PAGE, NUMBERS, `<iframe src="/digests/2026-03-11/"></iframe>${NUMBERS}`)],
+  ['ことばの区画に、英数字だけの表示のボタンを置く', /属性 value/, () => replace(PAGE, WORDS, `<button value="Off the record"></button>${WORDS}`)],
+  ['ことばの区画に、記事の iframe を置く', /要素 IFRAME/, () => replace(PAGE, WORDS, `<iframe src="/digests/2026-03-11/"></iframe>${WORDS}`)],
   ['検索の候補をすべて消す', /属性 value/, () => replace(PAGE, /<datalist id="find-people">.*?<\/datalist>/, '<datalist id="find-people"></datalist>')],
   ['AI注記を hidden にする', /属性 hidden/, () => replace(PAGE, 'id="ai-note"', 'id="ai-note" hidden')],
   ['AI注記をスタイルで隠す', /隠すスタイル/, () => write('src/styles/yearly.css', `${read('src/styles/yearly.css')}\n#ai-note { display: none; }\n`)],
@@ -193,11 +193,11 @@ const stops = [
   }],
   ['ファイル名に空白のある JS に、19桁の ID を置く', /cover notes\.js: 長い数字/, () => {
     write('public/cover notes.js', 'window.u="1234567890123456789"');
-    replace(PAGE, NUMBERS, `<script is:inline src="/cover%20notes.js"></script>${NUMBERS}`);
+    replace(PAGE, WORDS, `<script is:inline src="/cover%20notes.js"></script>${WORDS}`);
   }],
   ['特設だけが読む外部の JS に、19桁の ID を置く', /extra\.js: 長い数字/, () => {
     write('public/extra.js', 'window.u="1234567890123456789"');
-    replace(PAGE, '<section class="y-section" id="numbers"', '<script is:inline src="/extra.js"></script><section class="y-section" id="numbers"');
+    replace(PAGE, '<section class="y-section" id="words"', '<script is:inline src="/extra.js"></script><section class="y-section" id="words"');
   }],
 ];
 

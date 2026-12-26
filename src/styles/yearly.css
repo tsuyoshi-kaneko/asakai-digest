@@ -1,7 +1,9 @@
 /* ------------------------------------------------------------------
-   特設ページ /2026/。画面いっぱいの色のカードが、上から順に続く。
+   特設ページ /2026/。水曜の朝9時の空気。
+   画面いっぱいの朝の色のカードが、角を丸めて少しずつ重なりながら、上から順に続く。
    色は区画ごとに変数（--bg / --ink / --muted / --faint / --accent / --line）を差し替えて決める。
-   どの組み合わせも、文字と背景は 4.5:1 以上。文字の後ろは必ず無地で、飾りは文字と別の場所に置く。
+   文字は深い朝の紺。濃い面はランキングのはじまりの1か所だけ。
+   どの組み合わせも、文字と背景は 4.5:1 以上。文字の後ろは必ず無地で、朝日や湯気は文字と別の場所に置く。
    ------------------------------------------------------------------ */
 body:has(.yearly) {
   overflow-x: clip; /* 色の面だけが画面幅いっぱいに出る */
@@ -12,16 +14,16 @@ body:has(.yearly) .wrap {
 }
 
 .yearly {
-  --night: #1b1028;
-  --cobalt: #2a1fc7;
-  --tomato: #ff6242;
-  --forest: #004d3d;
-  --lemon: #ffd83d;
-  --pink: #ff9ccb;
-  --sky: #8fdcff;
-  --plum: #4a1059;
-  --cream: #fff6e6;
-  --white: #fff;
+  --navy: #1f2a4a;
+  --cream: #fff8ec;
+  --paper-white: #fffdf9;
+  --sky: #d6eaf7;
+  --mist: #e6ddf3;
+  --peach: #fbd6c6;
+  --apricot: #ffd2b3;
+  --butter: #ffe9a8;
+  --light: #fff1c1;
+  --sun: #ffb067;
 
   /* 文字は、記事ページの同じ役目のものより一回り大きくする。 */
   --fs-meta: 0.875rem;
@@ -31,10 +33,19 @@ body:has(.yearly) .wrap {
   --fs-title: clamp(1.5rem, 1.35rem + 0.7vw, 1.875rem);
   --fs-h2: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
   --fs-poster: clamp(2.25rem, 1.5rem + 3.6vw, 5rem); /* 区画の見出し */
-  --display: "Dela Gothic One", "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  --display: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
   --rail: 13rem;
   --width: 1120px;
   --side: max(var(--gutter), calc((100% - var(--width)) / 2));
+  --bleed: max(var(--gutter), calc((100vw - var(--width)) / 2));
+  --round: clamp(28px, 4vw, 56px); /* 面の上の角。この分だけ、前の面に重なる */
+
+  --ink: var(--navy);
+  --muted: #4d5672;
+  --faint: #5a627c;
+  --accent: #a3441a;
+  --accent-wash: #fff1c1;
+  --line: #e6dccb;
 
   margin-inline: calc(50% - 50vw);
   font-size: 1rem;
@@ -42,50 +53,59 @@ body:has(.yearly) .wrap {
 
 /* 色の面。 */
 .cover,
+.total,
 .rank-intro,
-.first,
+.ranking > .first,
 .top10,
-.yearly > .y-section:not(.ranking),
+.yearly > .y-section,
 .closing {
+  position: relative;
   padding: clamp(4rem, 9vw, 7.5rem) var(--side);
   overflow: clip;
   background: var(--bg);
   color: var(--ink);
 }
 
-.cover,
+/* 表紙のほかは、前の面に角を丸めて重なる。重なる分は、前の面が下に余白を持つ。 */
+.total,
 .rank-intro,
-.first.is-replay,
-#voices {
-  --ink: #fff;
-  --muted: #fff;
-  --faint: #fff;
-  --line: rgb(255 255 255 / 40%);
-}
-
-.first.is-live,
-.first.is-participants,
-#numbers,
-#people,
-.closing {
-  --ink: var(--night);
-  --muted: var(--night);
-  --faint: var(--night);
-  --accent: var(--night);
-  --line: rgb(27 16 40 / 35%);
-}
-
+.ranking > .first,
 .top10,
-#find,
-#timeline,
-#data-notes,
-.voice {
-  --ink: var(--night);
-  --muted: #54495f;
-  --faint: #6a5f75;
-  --accent: #2a1fc7;
-  --accent-wash: #fff0ae;
-  --line: #dcd3dc;
+.yearly > .y-section,
+.closing {
+  margin-top: calc(-1 * var(--round));
+  border-radius: var(--round) var(--round) 0 0;
+}
+
+.rank-intro,
+.ranking > .first,
+.top10,
+.yearly > .y-section:not(#data-notes) {
+  padding-bottom: calc(clamp(4rem, 9vw, 7.5rem) + var(--round));
+}
+
+/* 色のついた面では、補足の文字も紺にする。 */
+.cover,
+.total,
+.first,
+#angles,
+#words,
+#people,
+#voices,
+.closing {
+  --muted: var(--navy);
+  --faint: var(--navy);
+  --accent: var(--navy);
+  --line: rgb(31 42 74 / 28%);
+}
+
+/* 白い紙の上。 */
+.voice,
+.angle-list {
+  --muted: #4d5672;
+  --faint: #5a627c;
+  --accent: #a3441a;
+  --line: #e6dccb;
 }
 
 .yearly a {
@@ -97,7 +117,7 @@ body:has(.yearly) .wrap {
   display: none !important;
 }
 
-/* 数字に添える単位と「再生」「延べ」。太い書体は小さいとつぶれるので、本文の書体の太字にする。 */
+/* 数字に添える単位と「再生」「延べ」。小さいところは、本文の書体の太字にする。 */
 .yearly small {
   font-family: var(--sans);
   font-size: max(0.3em, 1rem);
@@ -119,14 +139,13 @@ body:has(.yearly) .wrap {
 }
 
 .yearly h2,
-.words h3,
 .top10-title {
   margin: 0 0 var(--s-5);
   font-family: var(--display);
   font-size: var(--fs-poster);
-  font-weight: 400; /* もともと太い1種類だけの書体 */
+  font-weight: 800;
   font-feature-settings: "palt" 1;
-  line-height: 1.25;
+  line-height: 1.3;
   text-wrap: balance;
   word-break: auto-phrase;
   overflow-wrap: anywhere;
@@ -156,21 +175,20 @@ body:has(.yearly) .wrap {
   min-height: 60px;
   padding: var(--s-2) var(--s-6);
   border-radius: 999px;
-  background: var(--lemon);
+  background: var(--navy);
   font-size: var(--fs-body);
   font-weight: 700;
   text-decoration: none;
 }
 
 .yearly .y-button {
-  color: var(--night);
+  color: var(--cream);
 }
 
 .y-button:hover {
-  background: var(--white);
+  background: #35436e;
 }
 
-.cover-toc,
 .y-links,
 .closing-links {
   display: flex;
@@ -179,12 +197,10 @@ body:has(.yearly) .wrap {
   margin: var(--s-4) 0 0;
 }
 
-.cover-toc a,
 .y-links a,
 .y-links button,
 .timeline-filter button,
-.voice-more a,
-.first-more a {
+.voice-more a {
   display: inline-block;
   padding: var(--s-3) 0;
   border: 0;
@@ -205,70 +221,119 @@ body:has(.yearly) .wrap {
   text-decoration-thickness: 3px;
 }
 
-/* ---- 表紙 ---- */
-.cover {
-  --bg: var(--cobalt);
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: var(--s-6) var(--s-7);
-  align-items: center;
-  min-height: calc(100svh - var(--header));
-  padding-block: clamp(2.5rem, 5vw, 4rem);
+/* ---- 朝日と地平線 ----
+   文字の下に取った、専用の帯の中だけに描く。--x は左からの位置、--up は地平線から太陽の中心までの高さ（太陽の直径に対する割合）。 */
+.sunrise {
+  --x: 78%;
+  --up: 0;
+  --land: calc(16px + var(--round));
+  --sun-size: calc(1.5 * (var(--h) - var(--land)));
+  --halo: rgb(255 255 255 / 55%);
+  --halo-far: rgb(255 255 255 / 28%);
+  position: relative;
+  height: var(--h);
+  margin-inline: calc(-1 * var(--bleed));
+  overflow: clip;
+  pointer-events: none;
 }
 
-.cover-term {
-  margin: 0 0 var(--s-4);
-  font-size: var(--fs-note);
+.total {
+  --h: clamp(150px, 27svh, 290px);
+}
+
+.first {
+  --h: clamp(140px, 21svh, 220px);
+}
+
+.sunrise-sun {
+  position: absolute;
+  left: var(--x);
+  bottom: var(--land);
+  height: var(--sun-size);
+  aspect-ratio: 1;
+  margin-bottom: calc(-0.5 * var(--sun-size) + var(--up) * var(--sun-size));
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, var(--sun) 0 62%, var(--halo) 62.4% 80%, var(--halo-far) 80.4% 100%);
+  translate: -50% 0;
+}
+
+/* ゆるく弧をえがく地平線。 */
+.sunrise-land {
+  position: absolute;
+  bottom: 0;
+  left: -8%;
+  width: 116%;
+  height: calc(var(--land) + 10px);
+  border-radius: 50% 50% 0 0 / 60% 60% 0 0;
+  background: var(--ground, var(--cream));
+}
+
+/* ---- 表紙 ---- */
+.cover {
+  --bg: var(--sky);
+  --h: clamp(160px, 36svh, 400px);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: calc(100svh - var(--header) + var(--round));
+}
+
+.yearly > .cover,
+.total {
+  padding-bottom: 0;
+}
+
+.cover {
+  padding-top: clamp(2.5rem, 5vw, 4rem);
+}
+
+.cover-main {
+  align-self: center;
+  padding-bottom: var(--s-6);
 }
 
 .yearly h1 {
   margin: 0;
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: 800;
   line-height: 1;
 }
 
 .cover-site {
   display: block;
-  font-size: min(var(--fs-title), 7vw);
+  font-size: min(clamp(1.625rem, 1.2rem + 1.6vw, 2.5rem), 7vw);
   line-height: 1.4;
 }
 
 .cover-title {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.2em;
+  font-size: min(24vw, 13.5rem, 34svh);
 }
 
 .cover-year {
-  display: block;
-  margin: 0.06em 0 0 -0.03em;
-  font-size: min(17vw, 13rem);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  color: var(--lemon);
-  transform: rotate(-3deg);
-  transform-origin: 0 100%;
+  margin-left: -0.03em;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
-/* 数字の下の端に、無地の札を少し重ねる。 */
 .cover-rest {
-  position: relative;
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0.1em 0 0 auto;
-  padding: 0.3em 0.5em 0.35em;
-  background: var(--tomato);
-  color: var(--night);
-  font-size: clamp(1.75rem, 1rem + 3.6vw, 3.75rem);
-  line-height: 1.15;
+  font-size: min(0.4em, 12vw);
+  line-height: 1.3;
   word-break: keep-all;
-  transform: rotate(2deg);
+}
+
+.cover-term {
+  margin: var(--s-4) 0 0;
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  font-weight: 700;
 }
 
 .cover-lead {
-  max-width: 34rem;
-  margin: var(--s-6) 0 0;
-  font-size: var(--fs-body);
+  margin: var(--s-1) 0 0;
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
   word-break: auto-phrase;
 }
 
@@ -276,178 +341,203 @@ body:has(.yearly) .wrap {
   margin: var(--s-5) 0 0;
 }
 
-.tickets {
+/* ---- 一年の合計。1枚に数字を1つ。めくるごとに、朝日が左から昇っていく。 ---- */
+.total {
   display: grid;
-  gap: 0;
-  list-style: none;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  min-height: calc(100svh + var(--round));
+}
+
+.total p,
+.total h2 {
   margin: 0;
-  padding: 0;
 }
 
-.ticket {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 var(--s-4);
-  align-items: end;
-  padding: var(--s-4) var(--s-5) var(--s-5);
-  border-radius: 20px;
-  background: var(--white);
-  text-decoration: none;
+.total-main {
+  align-self: center;
+  padding-bottom: var(--s-5);
 }
 
-.yearly .ticket {
-  color: var(--night);
+.total h2 {
+  font-size: clamp(1.625rem, 1.1rem + 2.2vw, 3rem);
 }
 
-.ticket.is-live { background: var(--tomato); }
-.ticket.is-replay { background: var(--pink); }
-.ticket.is-participants { background: var(--lemon); }
-
-.tickets li:nth-child(1) { transform: rotate(3deg); }
-.tickets li:nth-child(2) { margin: 4px 5% 0 -5%; transform: rotate(-3deg); }
-.tickets li:nth-child(3) { margin-top: 6px; transform: rotate(2deg); }
-
-.ticket-metric,
-.ticket-go {
-  font-size: var(--fs-note);
-  font-weight: 700;
-  line-height: 1.5;
-}
-
-.ticket-metric span,
-.first-metric span,
-.rank-tabs span {
+.total h2 span,
+.rank-intro h2 span,
+.top10-title span,
+.first-title span {
   display: inline-block;
 }
 
-.ticket-no {
+.total-value {
+  margin-top: var(--s-3);
+  font-family: var(--display);
+  font-size: var(--big);
   font-weight: 900;
-  text-align: right;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-autospace: no-autospace;
 }
 
-.ticket-value {
-  font-family: var(--display);
-  font-size: clamp(2.75rem, 1rem + 5vw, 5rem);
-  line-height: 1.1;
-  white-space: nowrap;
+.total-value small {
+  font-size: max(0.16em, min(1.375rem, 6vw));
 }
 
-.ticket-go {
-  text-align: right;
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
+/* 「延べ」は数字の上の行に置き、数字を幅いっぱいに出す。 */
+.total-value .total-prefix {
+  display: block;
+  margin-top: var(--s-4);
+  line-height: 1.2;
 }
 
-.ticket:hover .ticket-go {
-  text-decoration-thickness: 3px;
+.total-number {
+  margin-left: -0.04em;
 }
 
-.cover-foot {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--s-2) var(--s-6);
+.total-value small:last-child {
+  margin-left: 0.2em;
 }
 
-.cover-foot p {
-  margin: 0;
+.total .total-note {
+  margin-top: var(--s-4);
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  font-weight: 700;
 }
 
-.cover-range {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--s-3);
-  font-family: var(--display);
-  font-size: var(--fs-title);
-}
+.total.is-listens { --bg: var(--mist); --big: min(30vw, 25rem, 46svh); }
+.total.is-minutes { --bg: var(--peach); --big: min(26.5vw, 23rem, 46svh); }
+.total.is-sessions { --bg: var(--apricot); --big: min(54vw, 30rem, 46svh); }
+.total.is-people { --bg: var(--butter); --big: min(54vw, 30rem, 46svh); }
 
-.cover-arrow {
-  color: var(--lemon);
-}
+.is-listens .sunrise { --x: 16%; --up: -0.22; }
+.is-minutes .sunrise { --x: 38%; --up: 0; }
+.is-sessions .sunrise,
+.is-people .sunrise { --sun-size: calc(0.94 * (var(--h) - var(--land))); }
+.is-sessions .sunrise { --x: 62%; --up: 0.26; }
+.is-people .sunrise { --x: 82%; --up: 0.55; }
 
-.cover-intro {
-  font-size: var(--fs-note);
-}
-
-/* ---- ランキングのはじまり ---- */
+/* ---- ランキングのはじまり。濃い面はここだけ。 ---- */
 .rank-intro {
-  --bg: var(--night);
-  padding-block: clamp(3.5rem, 7vw, 6rem);
+  --bg: var(--navy);
+  --ink: var(--cream);
+  --muted: var(--cream);
+  display: grid;
+  align-content: center;
+  min-height: 72svh;
 }
 
 .rank-intro h2 {
   font-size: min(clamp(2.5rem, 1rem + 7vw, 7rem), 11.5vw);
-  line-height: 1.15;
-  color: var(--lemon);
 }
 
-/* ---- 1位のカード。3枚とも組み方を変える。 ---- */
+/* 夜明けの前の、細い光の線。 */
+.rank-intro::before {
+  content: "";
+  width: min(9rem, 40%);
+  height: 8px;
+  margin-bottom: var(--s-6);
+  border-radius: 4px;
+  background: var(--sun);
+}
+
+/* ---- 順位を1つずつ明かすカード ---- */
 .first {
-  display: grid;
-  align-content: center;
-  gap: var(--s-5) var(--s-6);
-  min-height: calc(100svh - var(--header));
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
 }
 
-.first p,
+.ranking > .first {
+  padding-top: clamp(3.5rem, 6vw, 5.5rem);
+  min-height: calc(100svh + var(--round));
+}
+
+.ranking > .first:has(.sunrise) {
+  padding-bottom: 0;
+}
+
+.first > .sunrise {
+  margin-top: auto;
+}
+
 .first h3 {
-  margin: 0;
-}
-
-/* 丸い札。 */
-.first-no {
-  display: grid;
-  place-items: center;
-  width: 3.5em;
-  height: 3.5em;
-  border-radius: 50%;
-  background: var(--night);
-  color: var(--lemon);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4) var(--s-5);
+  margin: auto 0 0;
   font-family: var(--display);
-  font-size: min(clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem), 8vw);
-  transform: rotate(-10deg);
+  font-size: clamp(1.375rem, 1.1rem + 1.5vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.5;
 }
 
-.first h3 {
-  font-size: clamp(1.375rem, 1.1rem + 1.3vw, 2.125rem);
+.ranking > .first > .first-answer:last-child {
+  margin-bottom: auto;
+}
+
+/* 順位の札は、小さな朝日。 */
+.first-no {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  align-items: baseline;
+  width: 2.9em;
+  height: 2.9em;
+  border-radius: 50%;
+  background: var(--paper-white);
+  font-size: min(1.25em, 9vw);
   font-weight: 900;
-  line-height: 1.6;
-  word-break: auto-phrase;
+  line-height: 1;
 }
 
-/* 指標の名前は、札にして必ず目に入るようにする。 */
-.first-metric {
-  display: inline-block;
-  padding: 0.05em 0.5em;
-  background: var(--night);
-  color: var(--white);
+.first-no small {
+  font-size: 0.6em;
 }
 
-.first-most {
-  display: inline-block;
+.is-place1 .first-no,
+.is-live .first-no,
+.is-replay .first-no,
+.angle .first-no {
+  background: var(--sun);
+  box-shadow: 0 0 0 0.35em rgb(255 255 255 / 55%);
+  margin: 0.35em;
+}
+
+.first-title {
+  min-width: 0;
 }
 
 .first-answer {
   display: grid;
+  grid-template: auto auto 1fr / minmax(0, 1fr) auto;
   gap: var(--s-3) var(--s-6);
+  align-items: end;
   text-decoration: none;
 }
 
-.first-theme {
-  font-family: var(--display);
-  font-size: min(clamp(2.375rem, 1.3rem + 4.6vw, 5.75rem), 11vw);
-  font-feature-settings: "palt" 1;
-  line-height: 1.2;
-  line-break: strict;
-  word-break: auto-phrase;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
+.first-answer > * {
+  grid-column: 1;
 }
 
 .first-when {
   font-size: var(--fs-body);
   font-weight: 700;
+}
+
+.first-answer > .first-theme {
+  grid-column: 1 / -1;
+  font-family: var(--display);
+  font-size: min(clamp(2.25rem, 1.2rem + 3.8vw, 4.75rem), 10.6vw);
+  font-weight: 800;
+  font-feature-settings: "palt" 1;
+  line-height: 1.3;
+  line-break: strict;
+  word-break: auto-phrase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .first-go {
@@ -458,245 +548,123 @@ body:has(.yearly) .wrap {
   font-weight: 700;
 }
 
+.first-answer > .first-go {
+  grid-row: 3;
+  margin-bottom: var(--s-5);
+}
+
 .first-answer:hover .first-go {
-  background: var(--night);
-  color: var(--white);
+  background: var(--navy);
+  color: var(--cream);
 }
 
-.first-value {
-  font-family: var(--display);
-  font-size: min(34vw, 25rem);
-  line-height: 0.9;
-  letter-spacing: -0.04em;
-  white-space: nowrap;
-  text-autospace: no-autospace;
-}
-
-.first-value small {
-  font-size: max(0.16em, min(1rem, 5vw));
-}
-
-.first-more a {
-  font-size: var(--fs-small);
-}
-
-.first-art i {
-  display: block;
-}
-
-/* ライブ: 左に文、右に特大の数字。上の角から、声の輪が広がる。 */
-.first.is-live {
-  --bg: var(--tomato);
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 24%);
-}
-
-.is-live .first-no {
-  align-self: center;
-}
-
-.is-live h3 {
-  align-self: center;
-}
-
-.is-live .first-answer,
-.is-live .first-more {
-  grid-column: 1 / -1;
-}
-
-.is-live .first-answer {
-  grid-template: auto 1fr auto / minmax(0, 1fr) auto;
-  align-items: end;
-}
-
-.is-live .first-answer > * {
-  grid-column: 1;
-}
-
-.is-live .first-answer > .first-theme {
-  grid-column: 1 / -1;
-}
-
-.is-live .first-when {
-  align-self: end;
-}
-
-.is-live .first-answer > .first-value {
-  grid-column: 2;
-  grid-row: 2 / 4;
-}
-
-.is-live .first-art {
-  grid-column: 3;
-  grid-row: 1;
-  position: relative;
-  align-self: stretch;
-  min-height: 9rem;
-}
-
-.is-live .first-art i {
-  --u: min(1rem, 4vw); /* 文字だけを大きくしたときに、輪が札や文の後ろまで広がらないように */
-  --d: calc(7 * var(--u));
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: var(--d);
-  height: var(--d);
-  border: calc(0.9 * var(--u)) solid var(--night);
-  border-radius: 50%;
-  translate: 50% 0;
-}
-
-.is-live .first-art i:nth-child(1) { --d: calc(5 * var(--u)); background: var(--lemon); translate: 50% calc(-8 * var(--u)); }
-.is-live .first-art i:nth-child(2) { --d: calc(11 * var(--u)); border-color: var(--lemon); translate: 50% calc(-5 * var(--u)); }
-.is-live .first-art i:nth-child(3) { --d: calc(17 * var(--u)); translate: 50% calc(-2 * var(--u)); }
-.is-live .first-art i:nth-child(4) { --d: calc(23 * var(--u)); border-color: var(--pink); translate: 50% calc(1 * var(--u)); }
-.is-live .first-art i:nth-child(n + 5) { display: none; }
-
-/* 再生: 数字を上に大きく、テーマは傾けた無地の札に。 */
-.first.is-replay {
-  --bg: var(--forest);
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.is-replay .first-no {
-  grid-column: 2;
-  grid-row: 1;
-  background: var(--pink);
-  color: var(--night);
-  transform: rotate(12deg);
-}
-
-.is-replay h3 {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: center;
-}
-
-.is-replay .first-metric {
-  background: var(--pink);
-  color: var(--night);
-}
-
-.is-replay .first-answer {
-  grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-
-.is-replay .first-answer > * {
-  grid-column: 1;
-}
-
-.is-replay .first-answer > .first-value {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  color: var(--pink);
-}
-
-.is-replay .first-answer > .first-theme {
-  grid-column: 1 / -1;
-  justify-self: end;
-  max-width: 100%;
-  padding: 0.25em 0.5em 0.35em;
-  font-size: clamp(2.375rem, 1.45rem + 3.4vw, 4.75rem);
-  background: var(--lemon);
-  color: var(--night);
-  transform: rotate(-2deg);
-}
-
-.is-replay .first-answer > .first-go {
+.first-answer > .first-value {
   grid-column: 2;
   grid-row: 3;
 }
 
-.is-replay .first-more {
-  grid-column: 1;
-  align-self: center;
+.first-value {
+  font-family: var(--display);
+  font-size: var(--big);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-autospace: no-autospace;
 }
 
-.is-replay .first-art {
-  display: flex;
-  gap: var(--s-2);
+.first-number {
+  white-space: nowrap;
 }
 
-.is-replay .first-art i {
-  width: 3.5rem;
-  height: 4rem;
-  background: var(--tomato);
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
+.first-value small {
+  font-size: max(0.16em, min(1.25rem, 6vw));
 }
 
-.is-replay .first-art i:nth-child(2) { background: var(--lemon); }
-.is-replay .first-art i:nth-child(3) { background: var(--pink); }
-
-/* 参加人数: まんなかに積む。下に、値と同じ数の丸。 */
-.first.is-participants {
-  --bg: var(--lemon);
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  text-align: center;
-  padding-bottom: 0;
+.first-number small {
+  margin-left: 0.3em;
 }
 
-.is-participants .first-no {
-  background: var(--tomato);
-  color: var(--night);
+.first-value .first-prefix {
+  display: block;
+  line-height: 1.5;
 }
 
-.is-participants .first-answer {
-  grid-template-columns: minmax(0, 1fr);
-  width: 100%;
-  justify-items: center;
+/* 1位に近づくほど、数字が大きく、面があたたかくなる。 */
+.first.is-place3 { --bg: var(--sky); --big: min(24vw, 17rem); }
+.first.is-place2 { --bg: var(--mist); --big: min(27vw, 20rem); }
+.first.is-place1 { --bg: var(--apricot); --big: min(31vw, 23rem, 38svh); }
+.first.is-live { --bg: var(--butter); --big: min(30vw, 23rem); }
+.first.is-replay { --bg: var(--sky); --big: min(30vw, 23rem); }
+
+/* 2位は、数字を先に左へ。 */
+@media (min-width: 801px) {
+  .is-place2 .first-answer {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .is-place2 .first-answer > .first-value {
+    grid-column: 1;
+  }
+
+  .is-place2 .first-answer > .first-go {
+    grid-column: 2;
+    justify-self: end;
+  }
 }
 
-.is-participants .first-answer > .first-value {
-  grid-row: 1;
+.is-place1 .sunrise {
+  --x: 50%;
+  --up: 0.06;
 }
 
-.is-participants .first-art {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  padding: var(--s-5) 0 var(--s-6);
+.is-live .sunrise {
+  --x: 22%;
+  --up: 0.18;
+  --sun-size: calc(1.1 * (var(--h) - var(--land)));
 }
 
-.is-participants .first-art i {
-  width: clamp(14px, 2vw, 26px);
+/* あとから、ゆっくり聴く。湯気の立つコーヒー。 */
+.cup {
+  position: absolute;
+  top: calc(clamp(3.5rem, 6vw, 5.5rem) - 1rem);
+  right: var(--side);
+  width: min(11rem, 24vw);
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--night);
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke-linecap="round"><path d="M34 34c-6-7 6-11 0-19M48 34c-6-7 6-11 0-19M62 34c-6-7 6-11 0-19" stroke="%23fffdf9" stroke-width="4.5"/><path d="M73 52h5a9 9 0 0 1 0 18h-7" stroke="%23ffb067" stroke-width="6"/><path d="M20 45h56v17a22 22 0 0 1-22 22H42a22 22 0 0 1-22-22z" fill="%23ffb067"/><path d="M14 93h68" stroke="%23fffdf9" stroke-width="6"/></svg>') center / contain no-repeat;
+  pointer-events: none;
 }
 
-.is-participants .first-art i:nth-child(5n + 2) { background: var(--cobalt); }
-.is-participants .first-art i:nth-child(7n + 3) { background: var(--tomato); }
-.is-participants .first-art i:nth-child(11n + 5) { background: var(--forest); }
+.first.is-replay h3 {
+  padding-right: min(13rem, 28vw); /* カップの場所を空ける */
+}
 
 /* ---- TOP10 ---- */
 .top10 {
   --bg: var(--cream);
 }
 
+.top10-title small {
+  font-size: max(0.5em, 1rem);
+}
+
 .rank-tabs {
-  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: var(--s-2);
-  margin-top: var(--s-6);
 }
 
 .rank-tabs button {
   min-width: 0;
-  min-height: 64px;
+  min-height: 60px;
   padding: var(--s-2);
-  border: 2px solid var(--night);
-  border-radius: 14px;
-  background: var(--white);
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  background: var(--paper-white);
   font: inherit;
   font-size: var(--fs-small);
   font-weight: 700;
   line-height: 1.4;
-  color: var(--night);
+  color: var(--navy);
   cursor: pointer;
 }
 
@@ -706,8 +674,8 @@ body:has(.yearly) .wrap {
 
 .rank-tabs [aria-selected="true"],
 .rank-tabs [aria-selected="true"]:hover {
-  background: var(--night);
-  color: var(--white);
+  background: var(--navy);
+  color: var(--cream);
 }
 
 /* 色を置き換える表示でも、選んだタブが分かるように。 */
@@ -719,24 +687,16 @@ body:has(.yearly) .wrap {
   }
 }
 
-.rank-panels {
-  margin-top: var(--s-6);
-}
-
 .rank-panels > section {
-  --hue: var(--tomato);
   scroll-margin-top: 9rem; /* タブも見えるところで止める */
 }
 
-.rank-panels > .is-replay { --hue: var(--pink); }
-.rank-panels > .is-participants { --hue: var(--lemon); }
-
-.ranking:not(.is-tabbed) .rank-panels > section + section {
+.top10:not(.is-tabbed) .rank-panels > section + section {
   margin-top: var(--s-8);
 }
 
 .rank-panels h3 {
-  margin: 0 0 var(--s-4);
+  margin: 0;
   font-size: var(--fs-h2);
   font-weight: 900;
 }
@@ -751,13 +711,13 @@ body:has(.yearly) .wrap {
   clip-path: inset(50%);
 }
 
-.rank-panels ol {
+.ranks {
   list-style: none;
-  margin: 0;
+  margin: var(--s-6) 0 0;
   padding: 0;
 }
 
-.rank-panels a {
+.ranks a {
   display: grid;
   grid-template-columns: 5.5rem minmax(0, 1fr) auto;
   column-gap: var(--s-5);
@@ -768,28 +728,26 @@ body:has(.yearly) .wrap {
 
 .rank-no,
 .rank-value {
+  grid-row: 1 / 5;
   font-family: var(--display);
+  font-size: 2rem;
+  font-weight: 900;
   line-height: 1;
   text-autospace: no-autospace;
   white-space: nowrap;
 }
 
-.rank-no,
-.rank-value {
-  grid-row: 1 / 4;
-  font-size: 2rem;
-}
-
-.rank-panels small {
+.ranks small {
   margin-inline: 0.15em;
   font-size: max(0.4em, 0.875rem);
 }
 
-.rank-panels small:last-child {
+.ranks small:last-child {
   margin-inline-end: 0;
 }
 
 .rank-when,
+.rank-detail,
 .rank-go {
   grid-column: 2;
   font-size: var(--fs-meta);
@@ -813,7 +771,7 @@ body:has(.yearly) .wrap {
   text-align: right;
 }
 
-.rank-panels a:hover .rank-theme,
+.ranks a:hover .rank-theme,
 .rank-go {
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -826,192 +784,186 @@ body:has(.yearly) .wrap {
   height: 10px;
   margin-top: var(--s-3);
   border-radius: 5px;
-  background: linear-gradient(var(--night) 0 0) 0 / var(--w) 100% no-repeat, #e9dfd3;
+  overflow: hidden;
+  background: linear-gradient(var(--sun) 0 0) 0 / var(--w) 100% no-repeat, #f3e8d6;
 }
 
-.is-upper .rank-no,
-.is-upper .rank-value {
+.top10 .is-upper .rank-no,
+.top10 .is-upper .rank-value {
   font-size: clamp(2.5rem, 1.6rem + 2.4vw, 4rem);
 }
 
-.is-upper .rank-theme {
+.top10 .is-upper .rank-theme {
   font-size: var(--fs-h2);
   font-weight: 900;
   line-height: 1.35;
 }
 
-.is-first a {
+.top10 .is-first a {
+  grid-template-columns: auto minmax(0, 1fr) auto;
   margin-bottom: var(--s-4);
   padding: var(--s-6);
-  border-radius: 24px;
-  background: var(--hue);
+  border-radius: 32px;
+  background: var(--hue, var(--apricot));
 }
 
-.is-first .rank-no,
-.is-first .rank-value {
+.rank-panels > .is-live { --hue: var(--butter); }
+.rank-panels > .is-replay { --hue: var(--sky); }
+
+.top10 .is-first .rank-no,
+.top10 .is-first .rank-value {
   font-size: clamp(3.25rem, 1.6rem + 5vw, 6.5rem);
 }
 
-.is-first a {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
-
-.is-first .rank-theme {
+.top10 .is-first .rank-theme {
   font-family: var(--display);
   font-size: clamp(1.75rem, 1.2rem + 2vw, 3rem);
-  font-weight: 400;
-  line-height: 1.3;
+  font-weight: 800;
+  line-height: 1.35;
 }
 
-.is-first .rank-when,
-.is-first .rank-go {
-  color: var(--night);
+.top10 .is-first .rank-when,
+.top10 .is-first .rank-go {
+  color: var(--navy);
 }
 
-.is-first .rank-bar {
+.top10 .is-first .rank-bar {
   display: none; /* 1位はいつも端まで */
 }
 
-/* ---- 一年の合計 ---- */
-.yearly > #numbers {
-  --bg: var(--pink);
-  padding-bottom: 0;
+/* ---- ちがう角度で見ると。大きな1位のカードと、白い紙の一覧。 ---- */
+#angles {
+  --bg: var(--mist);
 }
 
-.numbers {
+.angle {
   display: grid;
-  grid-template-columns: 7fr 6fr;
-  margin: 0 calc(-1 * var(--bleed)) 0;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+  gap: var(--s-5);
+  align-items: start;
+  margin-top: var(--s-7);
 }
 
-#numbers {
-  --bleed: max(var(--gutter), calc((100vw - var(--width)) / 2));
+.angle + .angle {
+  margin-top: var(--s-8);
 }
 
-.numbers > div {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(2.5rem, 6vw, 5rem) var(--gutter);
-  background: var(--tile);
-  color: var(--on);
+.angle .first {
+  --big: min(24vw, 11rem);
+  position: sticky;
+  top: calc(var(--header) + var(--s-5));
+  gap: var(--s-5);
+  padding: var(--s-7);
+  border-radius: 40px;
+  background: var(--bg);
 }
 
-.numbers > div:nth-child(odd) {
-  padding-left: var(--bleed);
-}
+.angle.is-later .first { --bg: var(--apricot); }
+.angle.is-there .first { --bg: var(--light); }
+.angle.is-lively .first { --bg: var(--sky); }
 
-.numbers > div:nth-child(1),
-.numbers > div:nth-child(4) {
-  grid-column: 1 / -1;
-  padding-inline: var(--bleed);
-}
-
-.numbers > div:nth-child(1) { --tile: var(--pink); --on: var(--night); min-height: 74svh; }
-.numbers > div:nth-child(2) { --tile: var(--cobalt); --on: #fff; padding-left: var(--bleed); }
-.numbers > div:nth-child(3) { --tile: var(--lemon); --on: var(--night); padding-left: var(--s-7); }
-.numbers > div:nth-child(4) { --tile: var(--forest); --on: #fff; align-items: flex-end; text-align: right; min-height: 74svh; }
-
-.numbers dt {
-  font-size: clamp(1.25rem, 1rem + 1.2vw, 2rem);
-  font-weight: 900;
-}
-
-.numbers dd {
+.angle .first h3 {
   margin: 0;
 }
 
-.numbers-value {
-  font-family: var(--display);
-  font-size: min(12vw, 9rem);
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
+.angle .first-answer {
+  grid-template: none / minmax(0, 1fr);
 }
 
-.numbers > div:nth-child(1) .numbers-value {
-  font-size: min(40vw, 30rem);
-  line-height: 0.95;
+.angle .first-answer > .first-value,
+.angle .first-answer > .first-go {
+  grid-column: 1;
+  grid-row: auto;
 }
 
-.numbers > div:nth-child(4) .numbers-value {
-  font-size: min(20vw, 16.5rem);
-  line-height: 1;
-  color: var(--lemon);
+.angle .first-answer > .first-go {
+  margin: var(--s-3) 0 0;
 }
 
-.numbers-value small {
-  margin-right: 0.2em;
-  font-size: max(0.16em, min(1.125rem, 5vw));
+.angle .first-answer > .first-theme {
+  font-size: min(clamp(2rem, 1.2rem + 2.2vw, 3rem), 9vw);
 }
 
-.numbers-value small:last-child:not(:first-child) {
-  margin: 0 0 0 0.2em;
+.angle .first-value {
+  margin-top: var(--s-3);
 }
 
-.numbers-note {
-  text-wrap: balance;
-  word-break: auto-phrase;
-  font-size: var(--fs-small);
+.angle .first-number small {
+  font-size: max(0.22em, min(1.25rem, 6vw));
+}
+
+.angle-list {
+  padding: var(--s-5) var(--s-6) var(--s-4);
+  border-radius: 40px;
+  background: var(--paper-white);
+}
+
+.angle-list .y-note {
+  margin: var(--s-2) 0 var(--s-3);
+}
+
+.angle-list .ranks {
+  margin-top: 0;
+}
+
+.angle-list .ranks a {
+  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  column-gap: var(--s-4);
+}
+
+.angle-list .rank-no {
+  font-size: 1.625rem;
+}
+
+/* ---- テーマのことば ---- */
+#words {
+  --bg: var(--peach);
+}
+
+#words h2 {
+  font-size: clamp(1.75rem, 1.2rem + 2.6vw, 3.5rem);
 }
 
 .words {
-  margin-inline: calc(-1 * var(--bleed));
-  padding: clamp(4rem, 9vw, 7.5rem) var(--bleed);
-  background: var(--tomato);
-}
-
-.words h3 {
-  font-size: var(--fs-h2);
-}
-
-.words ul {
   list-style: none;
-  margin: 0;
+  margin: var(--s-6) 0 0;
   padding: 0;
 }
 
 .words li {
-  margin-top: var(--s-2);
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 var(--s-4);
+  margin-top: var(--s-2);
   font-family: var(--display);
   font-size: clamp(2rem, 1rem + 4vw, 4rem);
-  line-height: 1.3;
+  font-weight: 900;
+  line-height: 1.35;
 }
 
 .words li:nth-child(1) {
   font-size: clamp(3.25rem, 1rem + 10vw, 9rem);
-  line-height: 1.1;
-}
-
-.words li:nth-child(2) {
-  justify-content: flex-end;
-}
-
-.words li:nth-child(3) {
-  justify-content: center;
+  line-height: 1.15;
 }
 
 .words-word {
   min-width: 0;
+  margin-left: max(-0.45em, -1 * var(--gutter)); /* かぎかっこの左の空きを詰めて、見出しと端をそろえる */
   overflow-wrap: anywhere;
 }
 
 .words-label {
   font-family: var(--sans);
   font-size: var(--fs-title);
-  font-weight: 900;
 }
 
 /* ---- 回を探す ---- */
 #find {
-  --bg: var(--white);
+  --bg: var(--paper-white);
 }
 
-.yearly > #find {
+.yearly > #find.y-section:not(#data-notes) {
   padding-bottom: var(--s-7);
 }
 
@@ -1038,9 +990,9 @@ body:has(.yearly) .wrap {
   width: 100%;
   min-height: 56px;
   padding: 0 var(--s-4);
-  border: 2px solid var(--night);
+  border: 2px solid var(--navy);
   border-radius: 14px;
-  background-color: var(--white);
+  background-color: var(--paper-white);
   color: var(--ink);
   font: inherit; /* 16px。iPhone で押しても画面が拡大しない */
 }
@@ -1071,11 +1023,14 @@ body:has(.yearly) .wrap {
 
 /* ---- ことばの年表 ---- */
 #timeline {
-  --bg: var(--white);
+  --bg: var(--paper-white);
 }
 
+/* 「回を探す」とひと続きに見せる。 */
 .yearly > #timeline {
+  margin-top: 0;
   padding-top: var(--s-7);
+  border-radius: 0;
 }
 
 /* 水曜の帯。PC は12か月を一列、スマホは6か月ずつ二段。 */
@@ -1088,7 +1043,7 @@ body:has(.yearly) .wrap {
   position: absolute;
   z-index: 1;
   padding: var(--s-2) var(--s-3);
-  background: var(--white);
+  background: var(--paper-white);
   font-size: var(--fs-note);
   clip-path: inset(50%);
 }
@@ -1143,12 +1098,12 @@ body:has(.yearly) .wrap {
 
 .mark.is-held i,
 .legend-dot.is-held {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: #d66c26; /* 地との差は 3:1 以上 */
+  background: #d66c26;
 }
 
 .mark:hover i {
-  box-shadow: 0 0 0 4px var(--lemon);
+  box-shadow: 0 0 0 4px var(--sun);
 }
 
 /* 1つ目が灯り始めてから最後が灯り終わるまで 500 + 260 = 760ms。 */
@@ -1190,7 +1145,7 @@ body:has(.yearly) .wrap {
 .month-nav {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  border-block: 2px solid var(--night);
+  border-block: 2px solid var(--navy);
 }
 
 .month-nav a {
@@ -1229,29 +1184,28 @@ body:has(.yearly) .wrap {
   padding-top: var(--s-6);
 }
 
-/* 月の札。月ごとに色と傾きを変える。 */
+/* 月の札。冬の空から、春、夏、秋へ、月ごとに朝の色を変える。 */
 .month h3 {
-  --tile: var(--tomato);
-  --on: var(--night);
+  --tile: var(--sky);
   width: fit-content;
   margin: 0;
-  padding: 0.12em 0.22em 0.18em;
+  padding: 0.14em 0.3em 0.18em;
+  border-radius: 0.28em;
   background: var(--tile);
-  color: var(--on);
   font-family: var(--display);
   font-size: clamp(4rem, 3.4rem + 1.5vw, 4.75rem);
-  font-weight: 400;
+  font-weight: 900;
   line-height: 1;
   white-space: nowrap;
-  transform: rotate(-4deg);
+  transform: rotate(-1.5deg);
 }
 
-.month:nth-of-type(2n) h3 { transform: rotate(3deg); }
-.month:nth-of-type(6n + 2) h3 { --tile: var(--pink); }
-.month:nth-of-type(6n + 3) h3 { --tile: var(--forest); --on: #fff; }
-.month:nth-of-type(6n + 4) h3 { --tile: var(--lemon); }
-.month:nth-of-type(6n + 5) h3 { --tile: var(--sky); }
-.month:nth-of-type(6n) h3 { --tile: var(--cobalt); --on: #fff; }
+.month:nth-of-type(2n) h3 { transform: rotate(1.5deg); }
+.month:nth-of-type(6n + 2) h3 { --tile: var(--mist); }
+.month:nth-of-type(6n + 3) h3 { --tile: var(--peach); }
+.month:nth-of-type(6n + 4) h3 { --tile: var(--apricot); }
+.month:nth-of-type(6n + 5) h3 { --tile: var(--butter); }
+.month:nth-of-type(6n) h3 { --tile: var(--light); }
 
 .month h3 span {
   margin-left: 0.1em;
@@ -1386,6 +1340,10 @@ body:has(.yearly) .wrap {
    長い区画は、囲むのは見出しだけにする。 */
 .month:focus,
 .first:focus,
+.total:focus,
+.top10:focus,
+#totals:focus,
+#ranking:focus,
 .rank-panels > section:focus,
 .y-section:focus {
   outline: none;
@@ -1396,6 +1354,8 @@ body:has(.yearly) .wrap {
 .month:focus-visible h3,
 .first:focus-visible > h3,
 .rank-panels > section:focus-visible > ol,
+.top10:focus-visible > h3,
+.total:focus-visible h2,
 .y-section:focus-visible > h2,
 .ranking:focus-visible h2 {
   outline: 3px solid var(--accent);
@@ -1407,13 +1367,15 @@ body:has(.yearly) .wrap {
   outline-color: currentcolor;
 }
 
-/* ---- 一言 ---- */
-#voices {
-  --bg: var(--plum);
+/* 表紙のボタンから来たとき。 */
+#totals:focus-visible > .total:first-child h2 {
+  outline: 3px solid var(--ink);
+  outline-offset: var(--s-2);
 }
 
-#voices > h2 {
-  color: var(--pink);
+/* ---- 一言 ---- */
+#voices {
+  --bg: var(--mist);
 }
 
 .yearly .ai-notice {
@@ -1428,8 +1390,8 @@ body:has(.yearly) .wrap {
   max-width: 820px;
   margin-top: var(--s-7);
   padding: var(--s-7);
-  border-radius: 28px;
-  background: var(--white);
+  border-radius: 36px;
+  background: var(--paper-white);
   color: var(--ink);
 }
 
@@ -1446,14 +1408,14 @@ body:has(.yearly) .wrap {
   gap: var(--s-3);
   width: fit-content;
   margin: calc(-1 * var(--s-7) - 1.1em) 0 var(--s-4);
-  padding: 0.3em 0.9em;
-  background: var(--lemon);
+  padding: 0.3em 1.1em;
+  border-radius: 999px;
+  background: var(--butter);
   font-weight: 900;
-  transform: rotate(-3deg);
 }
 
-.voice:nth-of-type(3n + 2) .voice-when { background: var(--sky); transform: rotate(2deg); }
-.voice:nth-of-type(3n) .voice-when { background: var(--pink); transform: rotate(-2deg); }
+.voice:nth-of-type(3n + 2) .voice-when { background: var(--sky); }
+.voice:nth-of-type(3n) .voice-when { background: var(--apricot); }
 
 .voice h3 {
   margin: 0;
@@ -1500,7 +1462,7 @@ body:has(.yearly) .wrap {
   width: 100%;
   height: 100%;
   font-size: var(--fs-meta);
-  color: #54495f;
+  color: #4d5672;
 }
 
 .y-avatar-image {
@@ -1528,7 +1490,7 @@ body:has(.yearly) .wrap {
   min-height: 11.25rem; /* 名前の行数が違っても、全員の札が同じ高さになる */
   padding: var(--s-5) var(--s-5) var(--s-3);
   border-radius: 24px;
-  background: var(--white);
+  background: var(--paper-white);
 }
 
 .person {
@@ -1606,17 +1568,16 @@ body:has(.yearly) .wrap {
 
 /* ---- 締め ---- */
 .closing {
-  --bg: var(--tomato);
+  --bg: var(--butter);
   --confetti: 136px;
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
-  min-height: 100svh;
+  min-height: calc(100svh + var(--round));
 }
 
 .yearly > .closing {
-  padding-block: calc(var(--confetti) + var(--s-5));
+  padding-block: calc(var(--confetti) + var(--s-5)) calc(var(--confetti) + var(--s-5) + var(--round));
 }
 
 .closing p {
@@ -1637,8 +1598,8 @@ body:has(.yearly) .wrap {
 .closing-thanks span:last-child {
   margin-top: var(--s-4);
   font-family: var(--display);
-  font-size: min(11.5vw, 8rem);
-  font-weight: 400;
+  font-size: min(11.2vw, 7.5rem);
+  font-weight: 800;
   font-feature-settings: "palt" 1;
   line-height: 1.15;
   word-break: keep-all;
@@ -1666,7 +1627,7 @@ body:has(.yearly) .wrap {
   padding: var(--s-3) 0;
 }
 
-/* 紙片は上下の余白の中だけ。文字の上には来ない。 */
+/* 朝の光の粒のような紙片。上下の余白の中だけ。文字の上には来ない。 */
 .confetti {
   position: absolute;
   inset-inline: 0;
@@ -1680,30 +1641,31 @@ body:has(.yearly) .wrap {
 }
 
 .confetti.is-bottom {
-  bottom: 0;
+  bottom: var(--round);
 }
 
 .confetti i {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: 26px;
-  height: 38px;
-  background: var(--lemon);
+  width: 22px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--paper-white);
   transform: rotate(var(--r));
 }
 
 .confetti .is-b {
   width: 40px;
-  height: 18px;
-  background: var(--cobalt);
+  height: 16px;
+  background: #f7a98a;
 }
 
 .confetti .is-c {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--pink);
+  background: var(--sun);
 }
 
 /* 「舞う」版。.closing--fall を付けたときだけ。全部で 220 + 560 = 780ms、一度だけ。 */
@@ -1772,15 +1734,19 @@ body:has(.yearly) .wrap {
 }
 
 /* ---- 動き ----
-   スクロールで入ってくるあいだだけ、大きな文字が少し下から定位置に着く。読み手の指に合わせて動き、勝手には動かない。
-   透明にはしないので、動かないブラウザーでも途中でも、文字は読める。 */
+   朝の光が昇るように、ゆっくり。スクロールで入ってくるあいだ、大きな文字は少し下から、ふっと明るくなって定位置に着き、朝日は地平線から昇る。
+   読み手の指に合わせて動き、勝手には進まない。いちばん薄いところでも 4.5:1 を保つので、途中で止めても読める。
+   表紙の朝日だけは、開いたときに一度だけ昇る。 */
 @media (prefers-reduced-motion: no-preference) {
+  .cover .sunrise-sun {
+    animation: sun-up 2400ms cubic-bezier(0.2, 0.6, 0.2, 1) both;
+  }
+
   @supports (animation-timeline: view()) {
+    .total-main,
     .first h3,
     .first-theme,
     .first-value,
-    .numbers dt,
-    .numbers-value,
     .words li,
     .closing-thanks {
       --entering: view();
@@ -1788,12 +1754,32 @@ body:has(.yearly) .wrap {
       animation-timeline: var(--entering); /* 変数を通すのは、圧縮のときに animation へまとめられて無効になるのを防ぐため */
       animation-range: entry 0% entry 100%;
     }
+
+    /* 太陽は地平線の下にはみ出しているので、帯のほうの見え方に合わせる。カードが画面に収まるころに昇りきる。 */
+    .sunrise {
+      view-timeline: --dawn;
+    }
+
+    .total .sunrise-sun,
+    .first .sunrise-sun {
+      --entering: --dawn;
+      animation: sun-up linear both;
+      animation-timeline: var(--entering);
+      animation-range: entry 0% entry 80%;
+    }
   }
 }
 
 @keyframes settle {
   from {
-    translate: 0 48px;
+    opacity: 0.8;
+    translate: 0 40px;
+  }
+}
+
+@keyframes sun-up {
+  from {
+    translate: -50% 60%;
   }
 }
 
@@ -1802,156 +1788,67 @@ body:has(.yearly) .wrap {
   .people {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
 
-@media (max-width: 800px) {
-  .cover {
+  .angle {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* 数字を先に、テーマの下へ大きく置く。 */
-  .is-live .first-answer {
+  .angle .first {
+    position: static;
+  }
+}
+
+@media (max-width: 800px) {
+  /* 日付、テーマ、特大の数字、リンクの順に積む。 */
+  .first-answer {
     grid-template: none / minmax(0, 1fr);
   }
 
-  .is-live .first-answer > .first-value {
+  .first-answer > .first-value,
+  .first-answer > .first-go {
     grid-column: 1;
     grid-row: auto;
   }
 
-  .first-value {
-    font-size: 43vw;
+  .first-answer > .first-go {
+    margin: var(--s-3) 0 0;
   }
 
-  .is-replay .first-value {
-    font-size: 33vw;
-  }
-
-  .is-participants .first-value {
-    font-size: 34vw;
-  }
-
-  .numbers {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .numbers > div:nth-child(n) {
-    padding-inline: var(--bleed);
-  }
-
-  .numbers > div:nth-child(n + 2) .numbers-value {
-    font-size: 20vw;
-  }
-}
-
-@media (min-width: 561px) and (max-width: 800px) {
-  .tickets {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s-3);
-  }
-
-  .tickets li:nth-child(n) {
-    margin: 0;
-  }
-
-  .ticket {
-    grid-template-columns: minmax(0, 1fr);
-    height: 100%;
-  }
-
-  .ticket > * {
-    text-align: left;
-  }
+  .first.is-place3 { --big: 40vw; }
+  .first.is-place2 { --big: 43vw; }
+  .first.is-place1 { --big: 45.5vw; }
+  .first.is-live { --big: 50vw; }
+  .first.is-replay { --big: 45.5vw; }
+  .angle .first { --big: min(36vw, 11rem); }
 }
 
 /* ---- スマホ。区切りは既存と同じ 640px。 ---- */
 @media (max-width: 640px) {
-  .cover {
-    gap: var(--s-6);
-    padding-block: var(--s-6);
-  }
-
-  .cover-year {
-    font-size: 25vw;
+  .cover-title {
+    font-size: min(33.5vw, 30svh);
   }
 
   .cover-rest {
-    font-size: min(9.4vw, 3.75rem);
+    font-size: min(0.46em, 14vw);
   }
 
-  .cover-lead {
-    margin-top: var(--s-5);
-  }
-
-  .cover-toc {
-    column-gap: var(--s-4);
-  }
-
-  .is-live .first-answer,
   .first {
-    row-gap: var(--s-4);
+    gap: var(--s-5);
   }
 
-  .first.is-live {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .first h3 {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  .is-live h3 {
-    grid-column: 1 / -1;
+  /* カップは順位の札の横。見出しはその下なので、幅いっぱいに使う。 */
+  .first.is-replay h3 {
+    padding-right: 0;
   }
 
-  .is-live .first-art {
-    grid-column: 2;
-    min-height: 0;
-  }
+  .is-listens .sunrise { --x: 24%; }
 
-  .is-replay .first-answer {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .is-replay .first-answer > .first-go {
-    grid-column: 1;
-    grid-row: auto;
-  }
-
-  .first.is-replay {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .is-replay .first-no {
-    grid-column: 1;
-    justify-self: end;
-  }
-
-  .is-replay h3 {
-    grid-row: auto;
-  }
-
-  /* 「〜論 / どうおもう？」のように、短い2行に収まる大きさ。 */
-  .is-replay .first-answer > .first-theme {
-    font-size: min(10.7vw, 3.5rem);
-  }
-
-  .is-replay .first-art i {
-    width: 2.5rem;
-    height: 3rem;
-  }
-
-  .rank-tabs {
-    gap: var(--s-1);
-  }
-
-  .rank-tabs button {
-    padding-inline: 0;
-    font-size: 0.8125rem;
-    font-feature-settings: "palt" 1;
-  }
-
-  .rank-tabs span {
-    display: block;
-  }
-
-  .rank-panels a {
+  .ranks a {
     grid-template-columns: 3.25rem minmax(0, 1fr) auto;
     column-gap: var(--s-3);
   }
@@ -1965,37 +1862,59 @@ body:has(.yearly) .wrap {
     font-size: 1.125rem;
   }
 
-  .is-upper .rank-no,
-  .is-upper .rank-value {
+  .top10 .is-upper .rank-no,
+  .top10 .is-upper .rank-value {
     font-size: 2.125rem;
   }
 
-  .is-upper .rank-theme {
+  .top10 .is-upper .rank-theme {
     font-size: 1.375rem;
   }
 
-  .is-first a {
+  .top10 .is-first a {
     grid-template-columns: minmax(0, 1fr);
     padding: var(--s-5);
   }
 
-  .is-first a > span {
+  .top10 .is-first a > span {
     grid-column: 1;
     grid-row: auto;
     text-align: left;
   }
 
-  .is-first .rank-no {
+  .top10 .is-first .rank-no {
     margin-bottom: var(--s-3);
   }
 
-  .is-first .rank-value {
+  .top10 .is-first .rank-value {
     margin: var(--s-3) 0;
-    font-size: 4.5rem;
+    font-size: min(4.5rem, 32vw);
   }
 
-  .is-first small {
+  .top10 .is-first small {
     font-size: 1.25rem;
+  }
+
+  .angle .first {
+    margin-inline: calc(-1 * var(--s-3));
+    padding: var(--s-6) var(--s-5);
+    border-radius: 32px;
+  }
+
+  .angle-list {
+    margin-inline: calc(-1 * var(--s-3));
+    padding: var(--s-4) var(--s-4) var(--s-3);
+    border-radius: 32px;
+  }
+
+  .angle-list .ranks a {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    column-gap: var(--s-3);
+  }
+
+  .angle-list .rank-no,
+  .angle-list .rank-value {
+    font-size: 1.375rem;
   }
 
   .words li:nth-child(n + 2) {
@@ -2048,7 +1967,11 @@ body:has(.yearly) .wrap {
     margin-top: var(--s-7);
     margin-inline: calc(-1 * var(--s-3));
     padding: var(--s-6) var(--s-4);
-    border-radius: 20px;
+    border-radius: 28px;
+  }
+
+  .voice:nth-of-type(even) {
+    margin-left: calc(-1 * var(--s-3));
   }
 
   .voice-when {
@@ -2080,8 +2003,14 @@ body:has(.yearly) .wrap {
   }
 
   .data-notes dl > div {
-    grid-template-columns: 7rem minmax(0, 1fr);
+    grid-template-columns: min(7rem, 36%) minmax(0, 1fr);
     column-gap: var(--s-4);
+  }
+}
+
+@media (max-width: 360px) {
+  .total h2 {
+    font-size: 1.375rem;
   }
 }
 
@@ -2092,17 +2021,18 @@ body:has(.yearly) .wrap {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .rank-panels li:not(.is-first) a {
+  .ranks li a,
+  .angle-list .ranks li a {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .rank-panels li:not(.is-first) a > span:not(.rank-bar) {
+  .ranks li a > span:not(.rank-bar) {
     grid-column: 1;
     grid-row: auto;
     text-align: left;
   }
 
-  .rank-panels li:not(.is-first) .rank-value {
+  .ranks .rank-value {
     margin-top: var(--s-2);
   }
 }
@@ -2111,18 +2041,21 @@ body:has(.yearly) .wrap {
   .find,
   .month-nav,
   .rank-tabs,
-  .first-art,
+  .sunrise,
+  .cup,
   .confetti {
     display: none;
   }
 
   .cover,
-  .first,
+  .total,
+  .rank-intro,
+  .ranking > .first,
   .closing {
     min-height: 0;
   }
 
-  /* 紙では切り替えられないので、3つとも見出しつきで出す。 */
+  /* 紙では切り替えられないので、2つとも見出しつきで出す。 */
   .yearly .rank-panels > section[hidden] {
     display: block !important;
   }
