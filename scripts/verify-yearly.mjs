@@ -28,7 +28,7 @@ import {
 import { parseBlocks } from '../src/lib/blocks.ts';
 import { readArticles } from './articles.mjs';
 import sharp from 'sharp';
-import { renderCard } from '../src/lib/og.ts';
+import { renderYearlyCard } from '../src/lib/yearly-og.ts';
 import { decodeEscapes, yearlyAssets } from './yearly-assets.mjs';
 import { pageCopy } from './yearly-copy.mjs';
 import { longNumbers, rawData, scriptStrings, strangeNumbers, styleRules, userIds } from './yearly-scan.mjs';
@@ -68,7 +68,7 @@ export function loadInputs(dist = 'dist') {
     noticeUntil,
     base,
     /** 共有画像を作るコード。画像に焼き込む文が、ここに直接書かれていないかを見る。 */
-    cardSource: ['src/lib/og.ts', 'src/pages/2026/og.png.ts'].map((file) => readFileSync(file, 'utf8')).join('\n'),
+    cardSource: ['src/lib/og.ts', 'src/lib/yearly-og.ts', 'src/pages/2026/og.png.ts', 'src/pages/2026/og-sunrise.png.ts'].map((file) => readFileSync(file, 'utf8')).join('\n'),
     dist,
   };
 }
@@ -115,7 +115,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, comme
   const options = { hidden, excluded };
   const voices = resolveQuotes(adopted.voices, articles, options);
   const sayings = resolveSayings(sayingsData, articles, options);
-  const copy = pageCopy({ data, year, people, host, base, comments: commentsData, quoted: voices.map(({ spec }) => spec.article), said: sayings.map(({ spec }) => spec.article) });
+  const copy = pageCopy({ data, year, people, host, base, articles, comments: commentsData, quoted: voices.map(({ spec }) => spec.article), said: sayings.map(({ spec }) => spec.article) });
   const cards = all('.voice');
   assert.deepEqual(cards.map((card) => card.getAttribute('data-quote')), voices.map(({ spec }) => spec.article), '一言の並び');
   cards.forEach((card, i) => {
@@ -269,7 +269,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, comme
   const breakdown = (week) => `リプライ${commentsOn(week).replies} ＋ 引用${commentsOn(week).quotes}`;
   const count = (key) => (week) => [week[key], 1];
   const rankings = {
-    listens: { name: '聴いてくれた数', size: count('participants'), show: (week) => formatCount(week.participants), lowest: 10 },
+    listens: { name: '聴いてくれた数', size: count('participants'), show: (week) => formatCount(week.participants), card: (week) => `ライブ＋リプレイ${formatCount(week.participants)}`, lowest: 10 },
     live: { name: 'ライブで聴いた人', size: count('live'), show: (week) => `${formatCount(week.live)}人`, lowest: 10 },
     replay: { name: '再生（リプレイ）', size: count('replay'), show: (week) => `再生${formatCount(week.replay)}`, card: (week) => formatCount(week.replay), lowest: 10 },
     later: {
@@ -309,7 +309,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, comme
   assert.deepEqual(all('#totals a').map((link) => [link.parentElement.className, link.textContent, link.getAttribute('href')]), [['total-value', `${people.length}人`, '#people']], '人数のリンク');
 
   // 順位を明かすカード: 聴いてくれた数の3位→1位、内訳の1位、ちがう角度の1位。同じ値で並べば、同じカードに全部。
-  const TITLE = '聴いてくれた数（ライブ＋リプレイ）';
+  const TITLE = '聴いてくれた数';
   const reveals = [
     ...[3, 2, 1].map((rank) => ({ id: `place-${rank}`, key: 'listens', rank, title: TITLE })),
     { id: 'first-live', key: 'live', rank: 1, title: 'ライブでいちばん聴かれた回は…' },
@@ -656,10 +656,10 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, comme
  * 共有画像。画像に焼き込んだ文は HTML の照合では見えないので、控えの文から同じ道具で作った画像と比べる。
  * 縁のぼかしの小さな差は数えず、字の形が違うときだけ止める。
  */
-export async function verifyCard({ data, dist }, image = join(dist, String(data.year), 'og.png')) {
+export async function verifyCard({ data, dist }, image = join(dist, String(data.year), 'og-sunrise.png')) {
   const { card } = pageCopy({ data, year: summarizeYear(data), people: [], base: '', quoted: [] });
   const pixels = (input) => sharp(input).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const [made, expected] = await Promise.all([pixels(image), renderCard(card).then(async (response) => pixels(Buffer.from(await response.arrayBuffer())))]);
+  const [made, expected] = await Promise.all([pixels(image), renderYearlyCard(card).then(async (response) => pixels(Buffer.from(await response.arrayBuffer())))]);
   assert.deepEqual([made.info.width, made.info.height], [expected.info.width, expected.info.height], '共有画像: 大きさ');
   let different = 0;
   for (let i = 0; i < made.data.length; i += 3) if (Math.abs(made.data[i] - expected.data[i]) > 64) different += 1;

@@ -1,10 +1,17 @@
 /* ------------------------------------------------------------------
    特設ページ /2026/。水曜の朝9時の空気。
-   画面いっぱいの朝の色のカードが、角を丸めて少しずつ重なりながら、上から順に続く。
+   表紙は朝日と話題、合計は日の出の順に読み、順位のカードをめくっていく。
    色は区画ごとに変数（--bg / --ink / --muted / --faint / --accent / --line）を差し替えて決める。
    文字は深い朝の紺。濃い面はランキングのはじまりの1か所だけ。
    どの組み合わせも、文字と背景は 4.5:1 以上。文字の後ろは必ず無地で、朝日や湯気は文字と別の場所に置く。
    ------------------------------------------------------------------ */
+@font-face {
+  font-family: "Asakai Rounded";
+  src: url("../assets/fonts/MPLUSRounded1c-ExtraBold-2026.ttf") format("truetype");
+  font-weight: 800;
+  font-display: swap;
+}
+
 body:has(.yearly) {
   overflow-x: clip; /* 色の面だけが画面幅いっぱいに出る */
 }
@@ -15,7 +22,8 @@ body:has(.yearly) .wrap {
 
 .yearly {
   container: year-page / inline-size;
-  --navy: #1f2a4a;
+  --navy: #1c304d;
+  --morning: "Asakai Rounded", var(--display);
   --cream: #fff8ec;
   --paper-white: #fffdf9;
   --sky: #d6eaf7;
@@ -33,13 +41,13 @@ body:has(.yearly) .wrap {
   --fs-body: 1.125rem;
   --fs-title: clamp(1.5rem, 1.35rem + 0.7vw, 1.875rem);
   --fs-h2: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
-  --fs-poster: clamp(2.25rem, 1.5rem + 3.6vw, 5rem); /* 区画の見出し */
+  --fs-poster: clamp(2rem, 1.45rem + 2.7vw, 3.75rem); /* 区画の見出し */
   --display: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
   --rail: 13rem;
   --width: 1120px;
   --side: max(var(--gutter), calc((100% - var(--width)) / 2));
   --bleed: max(var(--gutter), calc((100vw - var(--width)) / 2));
-  --round: clamp(28px, 4vw, 56px); /* 面の上の角。この分だけ、前の面に重なる */
+  --round: clamp(24px, 3vw, 42px); /* 面の上の角。この分だけ、前の面に重なる */
 
   --ink: var(--navy);
   --muted: #4d5672;
@@ -53,22 +61,19 @@ body:has(.yearly) .wrap {
 }
 
 /* 色の面。 */
-.cover,
-.total,
 .rank-intro,
 .ranking > .first,
 .top10,
 .yearly > .y-section,
 .closing {
   position: relative;
-  padding: clamp(4rem, 9vw, 7.5rem) var(--side);
+  padding: clamp(3.25rem, 6vw, 5rem) var(--side);
   overflow: clip;
   background: var(--bg);
   color: var(--ink);
 }
 
 /* 表紙のほかは、前の面に角を丸めて重なる。重なる分は、前の面が下に余白を持つ。 */
-.total,
 .rank-intro,
 .ranking > .first,
 .top10,
@@ -82,7 +87,7 @@ body:has(.yearly) .wrap {
 .ranking > .first,
 .top10,
 .yearly > .y-section:not(#data-notes) {
-  padding-bottom: calc(clamp(4rem, 9vw, 7.5rem) + var(--round));
+  padding-bottom: calc(clamp(3.25rem, 6vw, 5rem) + var(--round));
 }
 
 /* 色のついた面では、補足の文字も紺にする。 */
@@ -175,7 +180,6 @@ body:has(.yearly) .wrap {
 .y-button {
   display: inline-flex;
   align-items: center;
-  min-height: 60px;
   padding: var(--s-2) var(--s-6);
   border-radius: 999px;
   background: var(--navy);
@@ -240,12 +244,8 @@ body:has(.yearly) .wrap {
   pointer-events: none;
 }
 
-.total {
-  --h: clamp(132px, 21svh, 240px);
-}
-
 .first {
-  --h: clamp(140px, 21svh, 220px);
+  --h: clamp(140px, 17svh, 200px);
 }
 
 .sunrise-sun {
@@ -271,142 +271,395 @@ body:has(.yearly) .wrap {
   background: var(--ground, var(--cream));
 }
 
-/* ---- 表紙 ---- */
-.cover {
-  --bg: var(--sky);
-  --h: clamp(150px, 26svh, 320px);
-  display: grid;
-  grid-template-rows: 1fr auto;
-  min-height: calc(100svh - var(--header) + var(--round));
+/* ---- 表紙。共有画像と同じ朝日。 ---- */
+body:has(.yearly) .site-header {
+  background: #cbe8fc;
+  border-color: rgb(28 48 77 / 12%);
 }
 
-.yearly > .cover,
-.total {
-  padding-bottom: 0;
+body:has(.yearly) .site-header-inner {
+  width: min(1120px, 100% - 2 * var(--gutter));
+}
+
+body:has(.yearly) :is(.brand, .site-nav a) {
+  font-family: var(--sans);
+  font-weight: 700;
+  color: #1c304d;
 }
 
 .cover {
-  padding-top: clamp(2.5rem, 5vw, 4rem);
+  color: var(--ink);
+  background: linear-gradient(#cbe8fc, #fff3d9 60%);
 }
 
 .cover-main {
-  align-self: center;
-  padding-bottom: var(--s-6);
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2%;
+  padding: clamp(3rem, 5.6vw, 6rem) var(--side) calc(clamp(3rem, 5.6vw, 6rem) + var(--round));
+}
+
+.cover-heading {
+  container: heading / inline-size;
 }
 
 .yearly h1 {
   margin: 0;
-  font-family: var(--display);
+  font-family: var(--morning);
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 .cover-site {
   display: block;
-  font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.5rem);
+  font-size: clamp(1.25rem, 6.2cqi, 2rem);
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  letter-spacing: 0.02em;
 }
 
 .cover-title {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 0.2em;
-  font-size: min(24vw, 13.5rem, 34svh);
+  gap: 2cqi;
+  margin: 1.5cqi 0 0 -0.04em;
+  font-size: 25cqi;
+  white-space: nowrap;
 }
 
 .cover-year {
-  margin-left: -0.03em;
-  font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  line-height: 1;
+  letter-spacing: -0.06em;
 }
 
 .cover-rest {
-  font-size: min(0.4em, 12vw);
-  line-height: 1.3;
-  word-break: keep-all;
-}
-
-.cover-term {
-  margin: var(--s-4) 0 0;
-  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
-  font-weight: 700;
+  font-size: 6.65cqi;
+  letter-spacing: -0.02em;
 }
 
 .cover-lead {
-  margin: var(--s-1) 0 0;
-  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  margin: clamp(0.75rem, 3cqi, 1.5rem) 0 0;
+  font-weight: 700;
+  font-size: clamp(1.2rem, 4.8cqi, 1.625rem);
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+.cover-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) clamp(0.75rem, 5cqi, 2rem);
+  margin-top: clamp(1rem, 5.5cqi, 2.25rem);
+  font-weight: 700;
+}
+
+.cover-nav a,
+.cover-foot > a {
+  display: inline-flex;
+  gap: 0.6em;
+  align-items: center;
+  min-height: 44px;
+  font-size: clamp(0.875rem, 3.4cqi, 1.0625rem);
+  text-decoration: none;
+}
+
+.cover-nav .y-button {
+  padding: 0.75em 1.35em;
+  font-size: clamp(0.9375rem, 4cqi, 1.125rem);
+}
+
+.cover-nav a::after,
+.cover-foot > a::after {
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  margin-bottom: 0.25em;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.cover-sun {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 640 / 440;
+}
+
+.cover-sun::before,
+.cover-sun::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: center / contain no-repeat;
+}
+
+.cover-sun::before {
+  background-image: url("../assets/hero/yearly-sun.svg");
+  clip-path: inset(0 0 30%); /* 地平線は原画の上から308/440 */
+}
+
+.cover-sun::after {
+  background-image: url("../assets/hero/yearly-sea.svg");
+}
+
+.picks {
+  margin-top: calc(-1 * var(--round));
+  padding: clamp(2rem, 3.5vw, 3.5rem) var(--side) calc(var(--s-7) + var(--round));
+  background: var(--paper-white);
+  border-radius: var(--round) var(--round) 0 0;
+}
+
+.picks h2 {
+  font-family: var(--sans);
+  font-size: clamp(1rem, 0.875rem + 0.4vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.picks ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(2rem, 5vw, 5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picks li {
+  border-top: 1px solid var(--line);
+}
+
+.picks li:nth-last-child(-n+2) {
+  border-bottom: 1px solid var(--line);
+}
+
+.picks li a {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: clamp(4.75rem, 6.5vw, 6rem);
+  padding-block: var(--s-3);
+  font-size: var(--fs-note);
+  font-weight: 700;
+  color: #485a70;
+  text-decoration: none;
+}
+
+.picks time {
+  white-space: nowrap;
+  text-autospace: no-autospace;
+}
+
+.picks li span {
+  font-family: var(--morning);
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.45;
+  font-feature-settings: "palt";
+  color: var(--navy);
   word-break: auto-phrase;
 }
 
-.cover-action {
-  margin: var(--s-5) 0 0;
+.picks li i {
+  position: relative;
+  width: 1.2rem;
+  height: 2px;
+  margin-right: var(--s-1);
+  background: var(--navy);
 }
 
-/* 文が増えた分だけ帯を低くしたので、朝日は帯の高さいっぱいに描いて、小さくなりすぎないようにする。 */
-.cover .sunrise {
-  --sun-size: calc(2 * (var(--h) - var(--land)));
+.picks li i::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 0.62rem;
+  aspect-ratio: 1;
+  border: solid var(--navy);
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
 }
 
-/* 回の範囲と、朝会の紹介。ボタンの下、朝日の帯より上の無地に置く。 */
+.picks li a:is(:hover, :focus-visible) span,
+.cover-nav a:not(.y-button):hover,
+.cover-foot a:hover {
+  color: #9d421e;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.32em;
+}
+
 .cover-foot {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s-4) var(--s-7);
   margin-top: var(--s-6);
-  padding-inline-start: var(--s-4);
-  border-inline-start: 3px solid var(--paper-white);
+  font-size: var(--fs-meta);
+  color: #485a70;
+}
+
+.cover-foot p {
+  margin: 0;
 }
 
 .cover-range {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--s-3);
-  margin: 0;
-  font-family: var(--display);
-  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem);
-  font-weight: 800;
-  line-height: 1.5;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.cover-term, .cover-range, .cover-foot a {
+  font-weight: 700;
+  color: var(--navy);
 }
 
 .cover-intro {
-  max-width: 60rem;
-  margin: var(--s-1) 0 0;
-  font-size: 1rem;
-  text-wrap: pretty;
+  max-width: 38em;
   word-break: auto-phrase;
-  overflow-wrap: anywhere; /* ハンドルは長い1語なので、文字を拡大したときに折れるように */
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
-@container year-page (min-width: 64rem) {
+@container year-page (max-width: 54rem) {
+  .cover-foot {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+
+  .cover-intro {
+    grid-area: 2 / 1 / auto / -1;
+    max-width: none;
+  }
+
+  .picks li a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s-1);
+  }
+
+  .picks li i {
+    grid-area: 1 / 2 / 3;
+  }
+}
+
+@container year-page (max-width: 43rem) {
   .cover-main {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    column-gap: var(--s-7);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+    padding-block: var(--s-6) calc(var(--s-5) + var(--round));
+    text-align: center;
   }
 
-  .cover-main h1 {
-    grid-column: 1 / -1;
-    margin-bottom: var(--s-4);
+  .cover-title, .cover-nav {
+    justify-content: center;
   }
 
-  .cover-term, .cover-lead, .cover-action {
-    grid-column: 1;
+  .cover-title {
+    font-size: min(25cqi, 7rem);
+  }
+
+  .cover-rest {
+    font-size: min(6.65cqi, 1.875rem);
+  }
+
+  .cover-sun {
+    width: min(85%, 39svh, 23rem);
+    justify-self: center;
+  }
+
+  .picks ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .picks li:nth-last-child(2) {
+    border-bottom: 0;
+  }
+
+  .picks li a {
+    grid-template-columns: 5.25em minmax(0, 1fr) auto;
+    column-gap: var(--s-2);
+    font-size: 0.8125rem;
+    min-height: 4.5rem;
+  }
+
+  .picks li span {
+    font-size: clamp(1rem, 4.8vw, 1.25rem);
+  }
+
+  .picks li i {
+    grid-area: auto;
+    width: 1rem;
   }
 
   .cover-foot {
-    grid-area: 2 / 2 / span 3;
-    align-self: end;
-    margin: 0;
-    padding-inline-start: var(--s-5);
+    grid-template-columns: 1fr;
+    gap: var(--s-3);
+    margin-top: var(--s-5);
+  }
+
+  .cover-term, .cover-range {
+    display: inline-flex;
+    margin-right: var(--s-3);
   }
 }
 
-/* ---- 一年の合計。1枚に数字を1つ。めくるごとに、朝日が左から昇っていく。 ---- */
-.total {
+@container heading (max-width: 24rem) {
+  .cover-nav {
+    gap: var(--s-1) 4cqi;
+  }
+
+  .cover-nav a:not(.y-button) {
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+  }
+
+  .cover-nav a:not(.y-button)::after {
+    display: none;
+  }
+
+  .cover-nav .y-button {
+    padding-inline: 0.9em;
+    font-size: clamp(0.875rem, 4.4cqi, 1rem);
+  }
+}
+
+@container heading (max-width: 18rem) {
+  .cover-nav .y-button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ---- 一年の合計。四つの数字に沿って朝日が昇る。 ---- */
+#totals {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
-  min-height: calc(84svh + var(--round));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  position: relative;
+  margin-top: calc(-1 * var(--round));
+  padding: var(--s-7) var(--side) calc(var(--s-7) + var(--round));
+  gap: var(--s-3);
+  background: var(--cream);
+  border-radius: var(--round) var(--round) 0 0;
+}
+
+.total {
+  container: total / inline-size;
+  color: var(--ink);
+  position: relative;
+  border-radius: 1.5rem;
+  background: var(--bg);
+  overflow: clip;
+}
+
+.total-main {
+  position: relative;
+  padding: 10cqi 6cqi 34cqi;
+  text-align: center;
+  font-family: var(--morning);
+  font-weight: 800;
 }
 
 .total p,
@@ -414,13 +667,11 @@ body:has(.yearly) .wrap {
   margin: 0;
 }
 
-.total-main {
-  align-self: center;
-  padding-bottom: var(--s-5);
-}
-
 .total h2 {
-  font-size: clamp(1.625rem, 1.1rem + 2.2vw, 3rem);
+  min-height: 3.1em;
+  font: inherit;
+  font-size: clamp(0.8125rem, 7.5cqi, 1.25rem);
+  line-height: 1.5;
 }
 
 .total h2 span,
@@ -430,42 +681,35 @@ body:has(.yearly) .wrap {
   display: inline-block;
 }
 
+.total h2 span + span {
+  font-size: 0.78em;
+}
+
 .total .total-value {
   margin-top: var(--s-3);
-  font-family: var(--display);
-  font-size: var(--big);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.03em;
+  font-size: 23cqi;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
   text-autospace: no-autospace;
+  white-space: nowrap;
 }
 
 .total-value small {
-  font-size: max(0.16em, min(1.375rem, 6vw));
+  font-family: var(--morning);
+  font-weight: 800;
+  font-size: max(0.75rem, 7cqi);
+  margin-left: 0.12em;
 }
 
-/* 「延べ」は数字の上の行に置き、数字を幅いっぱいに出す。 */
 .total-value .total-prefix {
-  display: block;
-  margin-top: var(--s-4);
-  line-height: 1.2;
-}
-
-.total-number {
-  margin-left: -0.04em;
-}
-
-.total-value small:last-child {
-  margin-left: 0.2em;
+  margin: 0 0.25em 0 0;
 }
 
 .total .total-note {
-  margin-top: var(--s-4);
-  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
-  font-weight: 700;
+  font-size: clamp(0.75rem, 6cqi, 1rem);
+  margin-top: var(--s-1);
 }
 
-/* 名簿へ移る人数。数字の見た目は変えず、細い線だけを添える（下線だと、数字と単位の間で切れる）。 */
 .total-value a {
   display: inline-block;
   border-bottom: 2px solid;
@@ -476,21 +720,42 @@ body:has(.yearly) .wrap {
   box-shadow: 0 2px 0 currentcolor;
 }
 
-.total-value a:focus-visible {
-  outline-offset: 4px;
+.total .sunrise {
+  --h: 30cqi;
+  --land: 0px;
+  --x: 50%;
+  margin: 0;
+  position: absolute;
+  bottom: 0;
+  width: 100%;
 }
 
-.total.is-listens { --bg: var(--mist); --big: min(30vw, 25rem, 46svh); }
-.total.is-minutes { --bg: var(--peach); --big: min(26.5vw, 23rem, 46svh); }
-.total.is-sessions { --bg: var(--apricot); --big: min(54vw, 30rem, 46svh); }
-.total.is-people { --bg: var(--butter); --big: min(54vw, 30rem, 46svh); }
+.total .sunrise-land {
+  height: 0;
+}
 
-.is-listens .sunrise { --x: 16%; --up: -0.22; }
-.is-minutes .sunrise { --x: 38%; --up: 0; }
-.is-sessions .sunrise,
-.is-people .sunrise { --sun-size: calc(0.94 * (var(--h) - var(--land))); }
-.is-sessions .sunrise { --x: 62%; --up: 0.26; }
-.is-people .sunrise { --x: 82%; --up: 0.55; }
+.total.is-listens { --bg: var(--mist); }
+.total.is-minutes { --bg: var(--peach); }
+.total.is-sessions { --bg: var(--apricot); }
+.total.is-people { --bg: var(--butter); }
+
+.is-listens .sunrise { --up: -0.25; }
+.is-minutes .sunrise { --up: -0.1; }
+.is-sessions .sunrise { --up: 0; }
+.is-people .sunrise { --up: 0.14; }
+
+@container year-page (max-width: 55rem) {
+  #totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: var(--s-6) calc(var(--s-6) + var(--round));
+  }
+}
+
+@container year-page (max-width: 20rem) {
+  #totals {
+    grid-template-columns: 1fr;
+  }
+}
 
 /* ---- ランキングのはじまり。濃い面はここだけ。 ---- */
 .rank-intro {
@@ -499,19 +764,20 @@ body:has(.yearly) .wrap {
   --muted: var(--cream);
   display: grid;
   align-content: center;
-  min-height: 72svh;
+  min-height: min(38svh, 25rem);
 }
 
 .rank-intro h2 {
-  font-size: min(clamp(2.5rem, 1rem + 7vw, 7rem), 11.5vw);
+  font-size: clamp(1.5rem, 5vw, 4rem);
+  margin: 0;
 }
 
 /* 夜明けの前の、細い光の線。 */
 .rank-intro::before {
   content: "";
-  width: min(9rem, 40%);
-  height: 8px;
-  margin-bottom: var(--s-6);
+  width: 4rem;
+  height: 5px;
+  margin-bottom: var(--s-5);
   border-radius: 4px;
   background: var(--sun);
 }
@@ -525,7 +791,7 @@ body:has(.yearly) .wrap {
 
 .ranking > .first {
   padding-top: clamp(3.5rem, 6vw, 5.5rem);
-  min-height: calc(100svh + var(--round));
+  min-height: min(68svh, 43rem);
 }
 
 .ranking > .first:has(.sunrise) {
@@ -543,7 +809,7 @@ body:has(.yearly) .wrap {
   gap: var(--s-4) var(--s-5);
   margin: auto 0 0;
   font-family: var(--display);
-  font-size: clamp(1.375rem, 1.1rem + 1.5vw, 2.25rem);
+  font-size: clamp(1.125rem, 1rem + 0.8vw, 1.6875rem);
   font-weight: 800;
   line-height: 1.5;
 }
@@ -552,7 +818,8 @@ body:has(.yearly) .wrap {
   margin-bottom: auto;
 }
 
-.first-keep {
+.first-keep,
+.week-phrase {
   display: inline-block;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -662,7 +929,7 @@ body:has(.yearly) .wrap {
 .first-answer > .first-theme {
   grid-column: 1 / -1;
   font-family: var(--display);
-  font-size: clamp(2.25rem, 1.2rem + 3.8vw, 4.75rem);
+  font-size: clamp(1.625rem, 1rem + 3vw, 3.625rem);
   font-weight: 800;
   font-feature-settings: "palt" 1;
   line-height: 1.3;
@@ -685,7 +952,7 @@ body:has(.yearly) .wrap {
 
 .first-answer > .first-go {
   grid-row: 3;
-  margin-bottom: var(--s-5);
+  margin-top: var(--s-3);
 }
 
 .first-answer:hover .first-go {
@@ -730,25 +997,26 @@ body:has(.yearly) .wrap {
 }
 
 /* 1位に近づくほど、数字が大きく、面があたたかくなる。 */
-.first.is-place3 { --bg: var(--sky); --big: min(24vw, 17rem); }
-.first.is-place2 { --bg: var(--mist); --big: min(27vw, 20rem); }
-.first.is-place1 { --bg: var(--apricot); --big: min(31vw, 23rem, 38svh); }
-.first.is-live { --bg: var(--butter); --big: min(30vw, 23rem); }
-.first.is-replay { --bg: var(--sky); --big: min(30vw, 23rem); }
+.first.is-place3 { --bg: var(--sky); --big: min(14vw, 11.5rem); }
+.first.is-place2 { --bg: var(--mist); --big: min(16vw, 13rem); }
+.first.is-place1 { --bg: var(--apricot); --big: min(18vw, 14rem); }
+.first.is-live { --bg: var(--butter); --big: min(17vw, 14rem); }
+.first.is-replay { --bg: var(--sky); --big: min(17vw, 14rem); }
 
-/* 2位は、数字を先に左へ。 */
+/* 日付、テーマ、記事への入口を左にまとめ、数字を右で読み比べる。 */
 @media (min-width: 801px) {
-  .is-place2 .first-answer {
-    grid-template-columns: auto minmax(0, 1fr);
+  .ranking .first-answer {
+    grid-template-rows: auto 1fr auto;
   }
 
-  .is-place2 .first-answer > .first-value {
+  .ranking .first-theme {
     grid-column: 1;
+    align-self: center;
   }
 
-  .is-place2 .first-answer > .first-go {
-    grid-column: 2;
-    justify-self: end;
+  .ranking .first-value {
+    grid-row: 1 / 4;
+    align-self: center;
   }
 }
 
@@ -1263,6 +1531,30 @@ body:has(.yearly) .wrap {
   margin-top: var(--s-5);
 }
 
+.find-result:has(#find-actions:not([hidden])) #find-all,
+#find:has(#find-form[hidden]) .y-lead {
+  display: none;
+}
+
+#find-all,
+#find-jump {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--s-2) var(--s-4);
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--cream);
+  font-size: var(--fs-note);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#find-all:hover,
+#find-jump:hover {
+  background: #35436e;
+}
+
 .find-field {
   min-width: 0;
 }
@@ -1284,6 +1576,11 @@ body:has(.yearly) .wrap {
   background-color: var(--paper-white);
   color: var(--ink);
   font: inherit; /* 16px。iPhone で押しても画面が拡大しない */
+}
+
+.find-field :is(input, select):focus-visible {
+  outline: 3px solid #a3441a;
+  outline-offset: 3px;
 }
 
 .find-field ::placeholder {
@@ -1450,6 +1747,10 @@ body:has(.yearly) .wrap {
   background: var(--accent-wash);
 }
 
+#timeline:not(.is-filtered) #timeline-title span:last-child,
+.is-filtered #timeline-title span:first-child,
+.is-filtered .band,
+.is-filtered .month-nav,
 .is-filtered .greeting {
   display: none;
 }
@@ -1570,13 +1871,13 @@ body:has(.yearly) .wrap {
 .week-theme {
   grid-column: 1 / -1;
   grid-row: 2;
-  font-size: var(--fs-h2);
+  font-size: clamp(1.5rem, 1.125rem + 1vw, 2rem);
   font-weight: 900;
   font-feature-settings: "palt" 1;
   line-height: var(--lh-head);
   line-break: strict;
   word-break: auto-phrase;
-  text-wrap: pretty;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
@@ -2024,28 +2325,33 @@ body:has(.yearly) .wrap {
   margin-top: var(--s-5);
 }
 
-/* ---- 動き ----
-   朝の光が昇るように、ゆっくり。スクロールで入ってくるあいだ、大きな文字は少し下から、ふっと明るくなって定位置に着き、朝日は地平線から昇る。
-   読み手の指に合わせて動き、勝手には進まない。いちばん薄いところでも 4.5:1 を保つので、途中で止めても読める。
-   表紙の朝日だけは、開いたときに一度だけ昇る。 */
+/* 朝日の登場、リンクの方向、ランキングの切り替えだけを動かす。 */
 @media (prefers-reduced-motion: no-preference) {
-  .cover .sunrise-sun {
-    animation: sun-up 2400ms cubic-bezier(0.2, 0.6, 0.2, 1) both;
+  .cover-sun::before {
+    animation: daybreak 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
+  .picks li i,
+  .cover-nav a::after,
+  .cover-foot > a::after,
+  .first-go, .y-button, .rank-tabs button {
+    transition: translate 180ms ease-out, color 160ms, background-color 160ms;
+  }
+
+  .picks a:is(:hover, :focus-visible) i {
+    translate: 4px;
+  }
+
+  .cover-nav a:is(:hover, :focus-visible)::after,
+  .cover-foot > a:is(:hover, :focus-visible)::after {
+    translate: 0 3px;
+  }
+
+  .is-tabbed .rank-bar {
+    animation: compare-bars 380ms ease-out;
   }
 
   @supports (animation-timeline: view()) {
-    .total-main,
-    .first h3,
-    .first-theme,
-    .first-value,
-    .words li,
-    .closing-thanks {
-      --entering: view();
-      animation: settle linear both;
-      animation-timeline: var(--entering); /* 変数を通すのは、圧縮のときに animation へまとめられて無効になるのを防ぐため */
-      animation-range: entry 0% entry 100%;
-    }
-
     /* 太陽は地平線の下にはみ出しているので、帯のほうの見え方に合わせる。カードが画面に収まるころに昇りきる。 */
     .sunrise {
       view-timeline: --dawn;
@@ -2061,11 +2367,13 @@ body:has(.yearly) .wrap {
   }
 }
 
-@keyframes settle {
-  from {
-    opacity: 0.8;
-    translate: 0 8px;
-  }
+@keyframes daybreak {
+  from { translate: 0 14%; clip-path: inset(0 0 44%); opacity: 0.65; }
+  to { translate: 0 0; clip-path: inset(0 0 30%); opacity: 1; }
+}
+
+@keyframes compare-bars {
+  from { background-size: 0% 100%, auto; }
 }
 
 @keyframes sun-up {
@@ -2076,6 +2384,11 @@ body:has(.yearly) .wrap {
 
 /* ---- 横幅が中くらいのとき ---- */
 @media (max-width: 1000px) {
+  .month {
+    --rail: clamp(9rem, 21vw, 13rem);
+    column-gap: var(--s-5);
+  }
+
   .people {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2097,44 +2410,55 @@ body:has(.yearly) .wrap {
     margin: var(--s-3) 0 0;
   }
 
-  .first.is-place3 { --big: 40vw; }
-  .first.is-place2 { --big: 43vw; }
-  .first.is-place1 { --big: 45.5vw; }
-  .first.is-live { --big: 50vw; }
-  .first.is-replay { --big: 45.5vw; }
+  .first.is-place3 { --big: min(24vw, 9rem); }
+  .first.is-place2 { --big: min(27vw, 10rem); }
+  .first.is-place1 { --big: min(30vw, 11rem); }
+  .first.is-live, .first.is-replay { --big: min(28vw, 10rem); }
   .angle .first { --big: min(36vw, 11rem); }
 }
 
 /* ---- スマホ。区切りは既存と同じ 640px。 ---- */
 @media (max-width: 640px) {
-  /* 地平線までが、最初の画面に収まるように。 */
-  .cover {
-    --h: clamp(150px, 18svh, 320px);
-  }
-
-  .cover-title {
-    font-size: min(33.5vw, 30svh);
-  }
-
-  .cover-rest {
-    font-size: min(0.46em, 14vw);
-  }
-
   .first {
     gap: var(--s-5);
   }
 
-  .first h3 {
-    flex-direction: column;
-    align-items: flex-start;
+  .rank-intro h2 {
+    font-size: clamp(1.5rem, 7.45vw, 2.25rem);
   }
 
-  /* カップは順位の札の横。見出しはその下なので、幅いっぱいに使う。 */
-  .first.is-replay h3 {
-    padding-right: 0;
+  .rank-intro h2 span:first-child {
+    display: block;
   }
 
-  .is-listens .sunrise { --x: 24%; }
+  .ranking .first-title {
+    flex: 1;
+  }
+
+  .ranking .first-value .first-prefix {
+    font-size: 1rem;
+  }
+
+  .ranking .first-answer > .first-value {
+    margin-top: var(--s-2);
+  }
+
+  .ranking .first h3 {
+    column-gap: var(--s-4);
+  }
+
+  .ranking .first .sunrise {
+    --h: 7rem;
+  }
+
+  .cup {
+    top: 3.8rem;
+    width: 15vw;
+  }
+
+  .ranking .first.is-replay h3 {
+    padding-right: 16vw;
+  }
 
   .ranks a {
     grid-template-columns: 3.25rem minmax(0, 1fr) auto;
@@ -2289,14 +2613,25 @@ body:has(.yearly) .wrap {
   }
 }
 
-@media (max-width: 360px) {
-  .total h2 {
-    font-size: 1.375rem;
+@container year-page (max-width: 24rem) {
+  .ranking .first.is-replay h3 {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-right: 0;
   }
 }
 
 /* 文字を拡大したときや、とても狭い画面。 */
 @container year-page (max-width: 21.1875rem) {
+  .picks li a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--s-1);
+  }
+
+  .picks li i {
+    grid-area: 1 / 2 / 3;
+  }
+
   .find,
   .rank-tabs,
   .week-link,

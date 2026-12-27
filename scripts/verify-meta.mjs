@@ -73,7 +73,7 @@ function verifyPage(file, root, route, article) {
     imagePath = `og/${route.slice('digests/'.length, -1)}.png`;
   }
   if (route === '2026/') {
-    imagePath = '2026/og.png';
+    imagePath = '2026/og-sunrise.png';
     assert.ok(property('og:image:alt').includes('2026年の振り返り'), `${file}: 特設の代替文`);
   }
   const image = new URL(imagePath, root).href;

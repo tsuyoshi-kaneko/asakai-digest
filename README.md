@@ -154,6 +154,7 @@ spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 2026年に開催した回を振り返る特設ページです。年一覧（`/years/2026/`）は記事の一覧、こちらは記事の無い回も含む開催の記録です。
 
 - **数字・テーマ・登壇者**: `src/data/yearly-2026.json`。集計の CSV から `npm run yearly:data -- <集計の場所>` で作ります。検査に通らなければ書き出しません。手では直しません。`-- <集計の場所> --check` を付けると、書かずに、いまの JSON が CSV のとおりかだけを確かめます。各回の `seconds` は「開始–終了(JST)」の長さで、話した時間の合計に使います。週を足して取り直すときは、`scripts/build-yearly.mjs` の `EXPECTED` も新しい値にします。`tests/fixtures/yearly-2026-1224.json` は12月24日版の控えなので、取り直しても更新しません。
+- **表紙と共有画像** は `src/lib/yearly.ts` の `featuredWeeks` で選んだ4回を使います。表紙は日付に対応する記事へ直接リンクします。選ぶ回を変えるときは `scripts/yearly-copy.mjs` の控え、紹介文、共有画像の改行と字形も確認してください。
 - **ランキング**: 「聴いてくれた数（ライブ＋リプレイ）」は、CSV の「参加人数」の列です。「ちがう角度で見ると」の比率と登壇者数は `src/lib/yearly.ts` の `rankAngles` で数え、`scripts/verify-yearly.mjs` が別の書き方で数え直して照合します。
 - **引用**: 出せるのは `src/data/yearly-2026-voices.json` の `voices` と `greetings` だけ。記事の日付と全文の控えを持ち、引用した文が記事と1文字でも違えばビルドが止まります。引用していないところの直しや書き足し、`slug:` での URL の変更では止まりません。止まったら、記事の前後を読み直してから控えを直します。`excluded` は載せないと決めたブロックです。フロントマターの `punchline` は採用できません（混ざるとビルドが止まります）。同じことばを載せたいときは、本文のセリフを採用します。
 - **地の文**: 見出し・説明・読み上げ用の名前などは、`src/pages/2026/index.astro` とは別に、`scripts/yearly-copy.mjs` に控えを持ちます。1文字でも違えばビルドが止まるので、文を直すときは両方を直します。使ってよい要素と属性、特設のスクリプトに書いた文字（`strings`）、共有画像に焼き込む文（`card`）、特設だけが読む書体の URL（`stylesheets`）もここに並べてあり、足すときは控えにも足します。未採用のセリフが地の文に混ざるのを防ぐためです。新しい記事を足すときは、触る必要はありません。
@@ -179,6 +180,10 @@ spaceUrl: "https://x.com/i/spaces/xxxxxxxxxxxx"
 ### 共有画像・アイコン・サイトマップ
 
 ビルドで共通カードを `dist/og.png`、記事カードを `dist/og/<記事ID>.png` に生成します。記事カードにはタイトル・日付・確認済みの回数（あるときだけ）とサイト名が入ります。明朝体はリポジトリに同梱した [Noto Serif JP Regular](https://github.com/notofonts/noto-cjk/tree/Serif2.003/Serif/SubsetOTF/JP) を使います。ライセンスは [SIL OFL 1.1](src/assets/fonts/OFL.txt) です。
+
+特設のカードは `dist/2026/og-sunrise.png` です。以前の `/2026/og.png` にも同じ画像を出力します。表紙と同じ朝日と水面の SVG を重ね、`fontkitten` で文字をパスに変換して `sharp` で書き出します。公開前に1200×630と幅320pxの両方で確認してください。
+
+表紙とカード用の [M PLUS Rounded 1c ExtraBold](https://github.com/google/fonts/tree/main/ofl/mplusrounded1c) は Copyright 2016 The Rounded M+ Project Authors. [SIL OFL 1.1](src/assets/fonts/OFL.txt) のもとで、欧文・かな・各回のテーマや見出しに使う文字を `pyftsubset` で抜き出したものです。原本から字形を追加する場合は `src/assets/fonts/MPLUSRounded1c-ExtraBold-2026.ttf` を更新してください。
 
 `public/favicon.svg` がアイコンの原画です。ビルドで 32px・Apple 用 180px・manifest 用 192px / 512px の PNG を作ります。`robots.txt` は公開先に応じて `sitemap-index.xml` を指します。ビルドの最後に全ページのメタ情報・画像・サイトマップを照合します。成果物を再確認するときは、ビルド時と同じ `SITE`・`BASE` で `npm run verify:meta` を実行してください。
 

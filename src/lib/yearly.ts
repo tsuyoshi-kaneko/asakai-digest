@@ -166,6 +166,15 @@ export function fetchedCopy({ from, to }: YearlyData['fetchedAt']) {
   };
 }
 
+/** 表紙と共有画像は同じ回を選び、当日のテーマをそのまま使う。 */
+export function featuredWeeks(held: HeldWeek[]) {
+  return ['2026-11-18', '2026-05-20', '2026-03-18', '2026-02-18'].map((date) => {
+    const week = held.find((item) => item.date === date);
+    if (!week) throw new Error(`表紙の回が見つかりません: ${date}`);
+    return week;
+  });
+}
+
 /** 対象期間・回数・載せている人で変わる文。people は外す設定を通したもの。 */
 export function yearCopy(data: YearlyData, people: Person[]) {
   const { held } = summarizeYear(data);
@@ -176,7 +185,7 @@ export function yearCopy(data: YearlyData, people: Person[]) {
     until,
     term: `${data.year}年${monthDay(data.period.from)}から${until}まで`,
     intro: `毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。${host ? `ホストは${personLabel(host)}。` : ''}`,
-    description: `水曜朝の${held.length}回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。`,
+    description: `「UIデザインまだ楽しい？」「AI時代の採用と評価軸」「直感vsデータ」。水曜の朝にXスペースで話した全${held.length}回を、テーマや登壇者から探せます。よく聴かれた回のランキングや、記事から選んだ名言も。`,
     people: `ありがとうございました。${host ? 'ホストを含めて' : ''}${people.length}名。回数は、登壇者として記録された日の数です。`,
   };
 }
@@ -240,8 +249,10 @@ export function commentsTotalCopy({ weeks }: CommentsData): string {
 }
 
 /** テーマを、大きな文字で折り返すときに切ってよいところで分ける。つなげると元のテーマに戻る。 */
-export const themeParts = (theme: string): string[] =>
-  theme.split(/(?<=[ァ-ヶ]{2}ー)(?=\p{Script=Han})|(?<=\p{Script=Han})(?<!今)(?=どう)/u);
+export function themeParts(theme: string): string[] {
+  if (theme.includes('って、')) return theme.split(/(?<=って、)/u);
+  return theme.split(/(?<=[ァ-ヶ]{2}ー)(?=\p{Script=Han})|(?<=\p{Script=Han})(?<!今)(?=どう)/u);
+}
 
 /** 参加人数が、ライブとリプレイの合計とずれる回の数と、ずれの大きさ。 */
 export function listenerGaps(data: YearlyData) {

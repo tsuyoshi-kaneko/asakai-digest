@@ -149,9 +149,11 @@ try {
     weeks: [...document.querySelectorAll('.week')].filter((week) => week.checkVisibility()).length,
   })`;
 
-  for (const width of [390, 1440]) {
+  for (const width of [320, 390, 820, 1440]) {
     const still = await open(width, false);
     const before = await still.evaluate(words);
+    assert.ok(await still.evaluate(`document.querySelectorAll('.picks li a').length === 4 &&
+      [...document.querySelectorAll('.picks li a')].every((link) => link.checkVisibility())`), `幅${width}: JS なしの表紙のリンク`);
     await still.close();
     const page = await open(width, true);
     assert.deepEqual(await page.evaluate(words), before, `幅${width}: JavaScript が、画面の文を変えています`);
@@ -180,12 +182,25 @@ try {
     assert.deepEqual(await page.evaluate(arrived), ['#people', 'people'], `幅${width}: 人数のリンク`);
 
     // 検索の状態。絞り込みを解いたら、文も数も元に戻る。
+    await page.evaluate("document.querySelector('.cover-nav a').focus()");
+    await page.press('Enter');
+    assert.deepEqual(await page.evaluate(arrived), ['#find', 'find'], `幅${width}: 表紙から検索へ`);
+    assert.ok(await page.evaluate(visible('#find-all')), `幅${width}: 一覧への入口`);
     const start = await page.evaluate(state);
     assert.deepEqual([start.label, start.banner], [start.status, false]);
     await page.evaluate(enter('find-word', 'デザイナー'));
     const found = await page.evaluate(state);
     assert.ok(found.weeks > 0 && found.weeks < start.weeks);
     assert.deepEqual([found.status, found.label, found.banner], [`該当する開催回　${found.weeks}回`, found.status, true]);
+    // 同じ #timeline 宛てでも、2回目の検索で結果の先頭まで移動する。
+    for (const word of ['デザイナー', 'AI']) {
+      await page.evaluate(enter('find-word', word));
+      await page.evaluate("document.querySelector('#find-word').focus()");
+      await page.press('Enter');
+      assert.deepEqual(await page.evaluate(arrived), ['#timeline', 'timeline'], `幅${width}: 「${word}」の検索結果へ`);
+      assert.ok(await page.evaluate(`document.querySelector('#timeline-filter').getBoundingClientRect().top < innerHeight / 2`), `幅${width}: 「${word}」の結果の先頭`);
+      assert.ok(await page.evaluate(`!document.querySelector('#find-all').checkVisibility() && !document.querySelector('.band').checkVisibility()`), `幅${width}: 絞り込み中の一覧`);
+    }
     await page.evaluate(enter('find-word', '存在しないことば'));
     assert.deepEqual(await page.evaluate(state), { status: '該当する回がありません', label: '該当する回がありません', banner: true, weeks: 0 });
     await page.evaluate(`document.querySelector('#timeline-filter [data-clear]').click()`);
@@ -199,6 +214,8 @@ try {
   chrome.removeAllListeners('exit');
   const closed = new Promise((done) => { chrome.once('exit', done); chrome.once('error', done); });
   if (chrome.exitCode === null && chrome.pid) { chrome.kill(); await closed; }
+  // Chrome を閉じたあとも、補助プロセスが標準エラーのパイプを持ち続けることがある。
+  chrome.stderr.destroy();
   server.close();
   server.closeAllConnections();
   rmSync(profile, { recursive: true, force: true, maxRetries: 5 });

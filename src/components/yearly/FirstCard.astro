@@ -34,7 +34,11 @@ const { id, class: kind, rank, title, answers, art } = Astro.props;
   {answers.map(({ week, link, prefix, value, unit, people = [] }) => (<>
     <a class="first-answer" {...link}>
       <span class="first-when"><time datetime={week.date}>{monthDay(week.date)}</time>・第{week.session}回</span>
-      <span class="first-theme">{themeParts(week.theme).map((part, i) => <>{i > 0 && <wbr />}{part.split(/(ものづくり)/).map((word) => (word === 'ものづくり' ? <span class="first-keep">{word}</span> : word))}</>)}</span>
+      <span class="first-theme">{themeParts(week.theme).map((part, i) => (
+        <>{i > 0 && <wbr />}{part.endsWith('って、')
+          ? <span class="first-keep">{part}</span>
+          : part.split(/(ものづくり)/).map((word) => (word === 'ものづくり' ? <span class="first-keep">{word}</span> : word))}</>
+      ))}</span>
       <span class="first-value">{prefix && <small class="first-prefix">{prefix}</small>}<span class="first-number">{value}{unit && <small>{unit}</small>}</span></span>
       <span class="first-go">{link.target ? <>Xのスペースを開く<span aria-hidden="true"> ↗</span></> : '記事を読む'}</span>
     </a>

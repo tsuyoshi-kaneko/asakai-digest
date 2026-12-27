@@ -117,7 +117,7 @@ test('line breaks never change a theme', () => {
   for (const { theme } of data.weeks.filter(isHeld)) assert.equal(themeParts(theme).join(''), theme);
   assert.deepEqual(themeParts('Figma不要論どうおもう？'), ['Figma不要論', 'どうおもう？']);
   assert.equal(themeParts('東大に「デザイン学部」、どう感じる？').length, 1);
-  assert.deepEqual(themeParts('デザイナー採用って、今どう？'), ['デザイナー', '採用って、今どう？']);
+  assert.deepEqual(themeParts('デザイナー採用って、今どう？'), ['デザイナー採用って、', '今どう？']);
 });
 
 test('search follows the examples in the spec', () => {
@@ -394,7 +394,7 @@ test('a 52nd week that was held changes the period, counts and copy', () => {
   const copy = yearCopy(next, next.people);
   assert.equal(copy.until, '12月30日');
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
-  assert.equal(copy.description, '水曜朝の45回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。');
+  assert.equal(copy.description, '「UIデザインまだ楽しい？」「AI時代の採用と評価軸」「直感vsデータ」。水曜の朝にXスペースで話した全45回を、テーマや登壇者から探せます。よく聴かれた回のランキングや、記事から選んだ名言も。');
 });
 
 test('a 52nd week that could not be confirmed only extends the period', () => {
@@ -405,7 +405,7 @@ test('a 52nd week that could not be confirmed only extends the period', () => {
   assert.deepEqual([year.weeks, year.held.length, year.last.session, year.live], [52, 44, 332, 1014]);
   const copy = yearCopy(next, next.people);
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
-  assert.equal(copy.description, '水曜朝の44回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。');
+  assert.equal(copy.description, '「UIデザインまだ楽しい？」「AI時代の採用と評価軸」「直感vsデータ」。水曜の朝にXスペースで話した全44回を、テーマや登壇者から探せます。よく聴かれた回のランキングや、記事から選んだ名言も。');
 });
 
 test('the home notice closes at the end of January 2027 in Japan', () => {

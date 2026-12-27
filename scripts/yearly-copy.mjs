@@ -14,7 +14,7 @@ const hourOf = (iso) => Number(iso.slice(11, 13));
 const clock = (iso) => `${hourOf(iso)}:${iso.slice(14, 16)}`;
 
 /** quoted は一言を、said は名言を載せている記事の日付。 */
-export function pageCopy({ data, year, people, host, base, comments, quoted, said = [] }) {
+export function pageCopy({ data, year, people, host, base, comments, quoted, said = [], articles = [] }) {
   const { held, first, last } = year;
   const until = monthDay(data.period.to);
   const term = `${data.year}年${monthDay(data.period.from)}から${until}まで`;
@@ -46,17 +46,28 @@ export function pageCopy({ data, year, people, host, base, comments, quoted, sai
   for (const week of comments?.weeks ?? []) { replies += week.replies; quotes += week.quotes; }
 
   const weekName = (week) => `${monthDay(week.date)} ${isHeld(week) ? `第${week.session}回` : STATUS_LABEL[week.status]}`;
-  const title = `${siteName}　${data.year}年の振り返り`;
+  const title = `${siteName} ${data.year}年の振り返り｜水曜の朝、全${held.length}回`;
+  const picks = [
+    ['2026-11-18', 'UIデザインまだ楽しい？'],
+    ['2026-05-20', 'AI時代の採用と評価軸'],
+    ['2026-03-18', '直感vsデータ'],
+    ['2026-02-18', '自然言語とは？'],
+  ];
 
   return {
     /** <head> に出る、このページだけの文。題名、画像の代替文、説明の順。 */
-    head: [title, `${title}（${until}まで）`, `水曜朝の${held.length}回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。`],
+    head: [
+      title,
+      `${siteName} ${data.year}年の振り返り、全${held.length}回。朝日と、${picks.map(([, theme]) => `「${theme}」`).join('、')}の4つのテーマ。`,
+      `「UIデザインまだ楽しい？」「AI時代の採用と評価軸」「直感vsデータ」。水曜の朝にXスペースで話した全${held.length}回を、テーマや登壇者から探せます。よく聴かれた回のランキングや、記事から選んだ名言も。`,
+    ],
 
-    /** 共有画像（/2026/og.png）に焼き込む文。 */
+    /** 共有画像に焼き込む文。 */
     card: {
-      title: `${data.year}年の振り返り`,
-      dateline: `${monthDay(first.date)} 第${first.session}回 – ${monthDay(last.date)} 第${last.session}回`,
+      title: String(data.year),
+      dateline: `全${held.length}回`,
       footer: siteName,
+      topics: picks.map(([, theme]) => theme),
     },
 
     /**
@@ -72,16 +83,17 @@ export function pageCopy({ data, year, people, host, base, comments, quoted, sai
     /** 区画の並びと、部品（一言、名言、あいさつ、年表の行、名簿、順位を明かすカード、ランキングの行）を除いて残る文字とリンク。 */
     regions: [
       ['.cover', [
-        siteName, `${data.year}年の振り返り`, term, `水曜の朝の${held.length}回を、まるごと振り返ります。`, 'めくってみる',
-        `第${first.session}回`, '→', 'から', `第${last.session}回`,
-        '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。', host ? `ホストは${personLabel(host)}。` : '',
-      ], ['#totals']],
+        siteName, `${data.year}年の振り返り`, '水曜の朝、何を話した？', `全${held.length}回から探す`, 'ランキング', '名言集',
+        '気になるテーマから読む', ...picks.flatMap(([date, theme]) => [monthDay(date), theme]),
+        term, `第${first.session}回`, '→', 'から', `第${last.session}回`,
+        '毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。', host ? `ホストは${personLabel(host)}。` : '', '数字で振り返る',
+      ], ['#find', '#ranking', '#quotes', ...picks.map(([date]) => `${base}/digests/${articles.find((entry) => entry.date === date)?.id}/`), '#totals']],
 
       ['#totals', [
-        '今年、聴いてくれた数（ライブ＋リプレイ）は…', `延べ${formatCount(year.participants)}`,
-        '今年、みんなで話した時間は…', `${formatCount((seconds - (seconds % 60)) / 60)}分`, `（約${(seconds / 3600).toFixed(0)}時間）`,
-        '水曜の朝は…', `${held.length}回`,
-        'スピーカーに来てくれた人は…', `${people.length}人`,
+        '聴いてくれた数（ライブ＋リプレイ）', `延べ${formatCount(year.participants)}`,
+        'みんなで話した時間', `${formatCount((seconds - (seconds % 60)) / 60)}分`, `（約${(seconds / 3600).toFixed(0)}時間）`,
+        '朝会の開催数', `${held.length}回`,
+        'スピーカーの人数', `${people.length}人`,
       ], ['#people']],
 
       ['#ranking', [
@@ -108,15 +120,15 @@ export function pageCopy({ data, year, people, host, base, comments, quoted, sai
       ], ['#voices']],
 
       ['#find', [
-        '回を探す', '話した方はお名前で、聴いていた方は覚えていることばや月で探せます。',
+        '回を探す', 'テーマのことば、登壇者、月や日付で絞り込めます。',
         '下の月の目次と、', '登壇者ごとの「出た日」', 'から探せます。',
-        '登壇者', 'ことば（テーマ）', '月', 'すべて', ...monthNames,
+        'テーマ', '登壇者', '月', 'すべて', ...monthNames,
         '日付', 'すべて', ...held.map((week) => monthDay(week.date)),
-        `開催回　${held.length}回`, '結果を年表で見る', '条件をすべて解除',
-      ], ['#people', '#timeline']],
+        `全${held.length}回`, '一覧を1月から見る', '結果を一覧で見る', '条件をすべて解除',
+      ], ['#people', monthLinks[0]]],
 
       ['#timeline', [
-        '水曜の朝を、1月から', '水曜の帯を読み飛ばす', ...monthNames,
+        '水曜の朝を、1月から', '検索結果', '水曜の帯を読み飛ばす', ...monthNames,
         `塗り＝開催（${held.length}回）`, `輪郭＝お休み・未確認（${data.weeks.length - held.length}週）`,
         ...monthNames, '条件をすべて解除', ...monthNames,
       ], [monthLinks[0], ...data.weeks.map((week) => `#week-${week.date}`), ...monthLinks]],
@@ -166,6 +178,8 @@ export function pageCopy({ data, year, people, host, base, comments, quoted, sai
 
     /** 画面や読み上げに出る属性。[要素, 属性, ページに出る順の値の全部] */
     attributes: [
+      ['.cover-nav', 'aria-label', ['振り返りの目次']],
+      ['.picks time', 'datetime', picks.map(([date]) => date)],
       ['#totals', 'aria-label', ['一年の合計']],
       ['.total-value > a', 'aria-label', [`${people.length}人の一覧を見る`]],
       ['.band-months', 'aria-label', [`${data.year}年の水曜`]],
@@ -180,8 +194,9 @@ export function pageCopy({ data, year, people, host, base, comments, quoted, sai
       ['.rank-tabs > button', 'aria-selected', ['true', 'false']],
       ['.rank-tabs > button', 'tabindex', ['0', '-1']],
       ['input', 'type', ['text', 'text']],
+      ['#find-jump', 'type', ['submit']],
       ['#find-person', 'placeholder', ['お名前か @ハンドル']],
-      ['#find-word', 'placeholder', ['例：若い頃']],
+      ['#find-word', 'placeholder', ['例：採用']],
       ['#find-people option', 'value', people.map(personLabel)],
       ['#find-month option', 'value', ['', ...months.map(String)]],
       ['#find-date option', 'value', ['', ...held.map((week) => week.date)]],
@@ -199,7 +214,7 @@ export function pageCopy({ data, year, people, host, base, comments, quoted, sai
       name: 'input, select', type: 'button, script', src: 'script', list: '#find-person', autocomplete: '#find-form',
       hidden: '#find-form, #find-actions, #timeline-filter',
       role: '#find-status, #ai-note, #quotes-note', 'aria-live': '#find-status',
-      'aria-hidden': '.cover-arrow, .week-go > span, .rank-go > span, .rank-bar, .first-go > span, .sunrise, .cup, .y-avatar, .confetti',
+      'aria-hidden': '.cover-arrow, .cover-sun, .picks i, .week-go > span, .rank-go > span, .rank-bar, .first-go > span, .sunrise, .cup, .y-avatar, .confetti',
       style: '.mark, .confetti > i, .rank-bar',
       'data-clear': 'button', 'data-date': '.week', 'data-held': '.week', 'data-quote': '.voice, .saying, .greeting',
     },

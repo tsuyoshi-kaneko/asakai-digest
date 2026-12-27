@@ -14,6 +14,11 @@ interface Props {
 }
 
 const { week, article, people, same } = Astro.props;
+
+// 自動の文節改行がない環境でも、かぎ括弧、年数、カタカナ語の途中で切らない。
+const phrase = /(「[^」]+」[、？]?|\d+年(?:後の|ぶり)?|(?:[A-Z]+|依頼|連携)?[ァ-ヶー]{2,}(?:って、|[がはのをにとで、？])?)/gu;
+// 私用領域の文字を含む題は原文と出力を照合できるよう、途中にタグを入れない。
+const partsOf = (theme: string) => /\p{Co}/u.test(theme) ? [theme] : theme.split(phrase);
 ---
 
 {
@@ -29,7 +34,9 @@ const { week, article, people, same } = Astro.props;
           <time datetime={week.date}>{monthDay(week.date)}</time>
           <span class:list={['week-session', { 'is-milestone': week.session % 100 === 0 }]}>第{week.session}回</span>
         </span>
-        <span class="week-theme">{week.theme}</span>
+        <span class="week-theme">{partsOf(week.theme).map((part, i) =>
+          i % 2 ? <span class="week-phrase">{part}</span> : part
+        )}</span>
         <span class:list={['week-go', { 'is-article': article }]}>
           {article ? '記事を読む' : <>Xのスペースを開く<span aria-hidden="true"> ↗</span></>}
         </span>

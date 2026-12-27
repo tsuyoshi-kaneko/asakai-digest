@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict';
 import { DOMParser } from 'linkedom';
-import { renderCard } from '../src/lib/og.ts';
+import { renderYearlyCard } from '../src/lib/yearly-og.ts';
 import { noticeIsOpen, summarizeYear, visiblePeople } from '../src/lib/yearly.ts';
 import { loadInputs, verifyCard, verifyYearly } from './verify-yearly.mjs';
 import { pageCopy } from './yearly-copy.mjs';
@@ -212,6 +212,8 @@ const cases = [
   ['ランキングの取得年をずらす', /地の文 #ranking/, change('.rank-intro .y-note', lastYear)],
   ['参加人数とのずれの説明を変える', /地の文 #data-notes/, change('#data-notes dl', (list) => { list.innerHTML = list.innerHTML.replace(/\d+回だけ/, '99回だけ'); })],
   ['末尾の取得年をずらす', /地の文 #data-notes/, change('#data-notes dl > div:nth-child(2) dd', lastYear)],
+  ['表紙のテーマを別の記事に向ける', /地の文 \.cover: リンク/, attribute('.picks li a', 'href', '#quotes')],
+  ['表紙のテーマの日付を変える', /属性 datetime/, attribute('.picks time', 'datetime', '2026-01-07')],
   ['紹介文のホストを別の人にする', /地の文 \.cover/, change('.cover-intro', (intro) => {
     intro.textContent = `${intro.textContent.replace(/ホストは.*$/, '')}ホストは別の人（@someone_else）。`;
   })],
@@ -284,8 +286,8 @@ for (const [name, changed, warns] of [
 
 // 共有画像に焼き込む文。1か所でも違えば見つける。
 const { card } = pageCopy({ data: inputs.data, year: summarizeYear(inputs.data), people: [], base: '', quoted: [] });
-for (const [key, words] of [['title', '2025年の振り返り'], ['dateline', card.dateline.replace(/\d+回$/, '999回')], ['footer', UNUSED], ['footer', `${card.footer}。`]]) {
-  const image = Buffer.from(await (await renderCard({ ...card, [key]: words })).arrayBuffer());
+for (const [key, words] of [['title', '2025'], ['topics', [...card.topics].reverse()], ['dateline', card.dateline.replace(/\d+回$/, '999回')], ['footer', UNUSED], ['footer', `${card.footer}。`]]) {
+  const image = Buffer.from(await (await renderYearlyCard({ ...card, [key]: words })).arrayBuffer());
   await assert.rejects(verifyCard(inputs, image), /共有画像/, `共有画像の ${key} の違いを見つけられません`);
   console.log(`検出: 共有画像の ${key} を「${words}」にする`);
 }
