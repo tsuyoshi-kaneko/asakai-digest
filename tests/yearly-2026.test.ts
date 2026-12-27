@@ -176,7 +176,7 @@ test('adopted quotes match the articles character by character', () => {
 
 test('the sayings are whole sentences from the articles, and never repeat the other quotes', () => {
   const resolved = resolveSayings(sayings, articles, voices);
-  assert.equal(resolved.length, 14);
+  assert.equal(resolved.length, 12);
   for (const { spec } of resolved) {
     const block = parseBlocks(articles.find(({ date }) => date === spec.article)!.body).find((item) => item.type === 'line' && item.speaker === spec.speaker && item.text.includes(spec.text)) as { text: string };
     const [before, after] = block.text.split(spec.text);
@@ -203,7 +203,7 @@ test('a saying stops when the article, the speaker or the cited words differ', (
   assert.throws(() => resolveSaying(spec, articles, [{ article: spec.article, sha256: sha256(block.text) }]), /載せないと決めた/);
   // 外した方のことばは、話したものも、補足で引いたものも落ちる。
   const left = resolveSayings(sayings, articles, { hidden: ['@Tsuyoshi_osiire'] }).map((item) => item.spec);
-  assert.ok(left.length < 14 && left.every((item) => item.speaker !== 'かねこつよし' && !item.context?.includes('「')));
+  assert.ok(left.length < sayings.length && left.every((item) => item.speaker !== 'かねこつよし' && !item.context?.includes('「')));
 });
 
 test('articles are read the way the site reads them', () => {

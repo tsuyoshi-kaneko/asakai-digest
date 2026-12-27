@@ -113,7 +113,8 @@ const held52 = (theme, counted = true) => {
   if (counted) editComments((weeks) => [...weeks, { date: '2026-12-30', replies: 1, quotes: 0 }]);
 };
 /** 12月24日の時点で記事の無かった、開催した回。 */
-const withoutArticle = FIXTURE.weeks.find(({ date }) => date === '2026-02-18');
+// 12月24日の時点では 2月18日 だったが、その後その回にも記事ができた。いま記事の無い、開催した回を選ぶ。
+const withoutArticle = FIXTURE.weeks.find(({ date, status }) => status === 'held' && !existsSync(`src/content/digests/${date}.md`));
 const NEW_ICON = 'https://pbs.twimg.com/profile_images/2099999999999999999/new_200x200.jpg';
 const hide = (...handles) => replace(SETTINGS, /hiddenHandles: string\[\] = \[[^\]]*\]/, `hiddenHandles: string[] = ${JSON.stringify(handles)}`);
 const JANUARY = 'src/content/digests/2026-01-28.md';
@@ -159,7 +160,7 @@ const passes = [
     write(file, `${read(file).trimEnd()}\n\n:::line 岩﨑勝利\nあとから足した、採用していない文です。\n:::\n`);
   }],
   ['集計の対象になっていない12月30日の記事を足す', () => { editData(() => {}); article('2026-12-30'); }],
-  ['記事の無かった2月18日の回に、記事を足す', () => article('2026-02-18', {
+  [`記事の無かった${withoutArticle.date}の回に、記事を足す`, () => article(withoutArticle.date, {
     title: withoutArticle.theme, spaceUrl: withoutArticle.url,
     speakers: speaker('岩﨑勝利', 'iwsk_designer') + speaker('∀イーハトーバー', 'AKH38'),
   })],
