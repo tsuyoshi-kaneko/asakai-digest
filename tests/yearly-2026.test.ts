@@ -189,21 +189,29 @@ test('the sayings are whole sentences from the articles, and never repeat the ot
 });
 
 test('a saying stops when the article, the speaker or the cited words differ', () => {
-  const [spec] = sayings;
-  const article = articles.find(({ date }) => date === spec.article)!;
+  const article: Article = {
+    id: 'example', date: '2026-01-01',
+    body: ':::line 質問者\nどうですか。\n:::\n:::line 回答者\nはい。そう思います。\n:::',
+    speakers: [{ name: '質問者', handle: 'host' }, { name: '回答者', handle: 'guest' }],
+  };
+  const other = { ...article, id: 'other', date: '2026-01-02', body: article.body.replace('そう思います。', '少し違います。') };
+  const articles = [article, other];
+  const spec = { article: article.date, block: 1, speaker: '回答者', text: 'そう思います。', context: '「どうですか。」と聞かれて。' };
   const saying = resolveSaying(spec, articles);
-  assert.equal(saying.asked, 'tsuyoshi_osiire');
+  assert.equal(saying.asked, 'host');
   // 前に書き足されて番号がずれても見つける。
   assert.deepEqual(resolveSaying(spec, [{ ...article, body: `:::aside\n補足。\n:::\n\n${article.body}` }]), saying);
-  for (const wrong of [{ text: `${spec.text}ね` }, { text: '' }, { speaker: '岩﨑勝利' }, { article: '2026-02-18' }, { context: '「言っていないこと」と聞かれて。' }]) {
+  for (const wrong of [{ text: `${spec.text}ね` }, { text: '' }, { speaker: '質問者' }, { article: other.date }, { context: '「言っていないこと」と聞かれて。' }]) {
     assert.throws(() => resolveSaying({ ...spec, ...wrong }, articles), /名言/, JSON.stringify(wrong));
   }
   // 載せないと決めたブロックは、一部だけでも使えない。
   const block = parseBlocks(article.body)[spec.block] as { text: string };
   assert.throws(() => resolveSaying(spec, articles, [{ article: spec.article, sha256: sha256(block.text) }]), /載せないと決めた/);
   // 外した方のことばは、話したものも、補足で引いたものも落ちる。
-  const left = resolveSayings(sayings, articles, { hidden: ['@Tsuyoshi_osiire'] }).map((item) => item.spec);
-  assert.ok(left.length < sayings.length && left.every((item) => item.speaker !== 'かねこつよし' && !item.context?.includes('「')));
+  const answer = { ...spec, context: undefined };
+  const question = { article: article.date, block: 0, speaker: '質問者', text: 'どうですか。' };
+  const left = resolveSayings([question, spec, answer], articles, { hidden: ['@Host'] });
+  assert.deepEqual(left.map((item) => item.spec), [answer]);
 });
 
 test('articles are read the way the site reads them', () => {

@@ -12,6 +12,7 @@ import { renderCard } from '../src/lib/og.ts';
 import { noticeIsOpen, summarizeYear, visiblePeople } from '../src/lib/yearly.ts';
 import { loadInputs, verifyCard, verifyYearly } from './verify-yearly.mjs';
 import { pageCopy } from './yearly-copy.mjs';
+import { unusedSpokenLine } from './yearly-spoken.mjs';
 
 const inputs = loadInputs();
 /** 選んだ要素を書き換えた HTML。要素が無ければ undefined。 */
@@ -51,9 +52,7 @@ const footer = (html) => shared((page) => page.replace('</footer>', () => `${htm
 const sharedScript = (source) => shared((page) => page.replace('</body>', () => `<script>${source}</script></body>`));
 const insert = (selector, html) => change(selector, (element) => element.insertAdjacentHTML('beforeend', html));
 
-/** 混ぜる短いセリフ。実際の記事にあった文だが、試験は記事に頼らない（記事をあとで校正しても動くように、ここに固定する）。 */
-const UNUSED = 'なんかきつそうですよね。';
-assert.ok(!inputs.html.includes(UNUSED));
+const UNUSED = unusedSpokenLine(inputs.articles, inputs.html);
 const shown = visiblePeople(inputs.data, inputs.hidden);
 /** 採用した一言。外す設定で、ページに一言が1件も無いときも使えるように、控えから取る。 */
 const adoptedLine = inputs.voicesData.voices[0].blocks[0].text;
@@ -225,7 +224,7 @@ const cases = [
   ['出た日を1つ減らす', /登壇者 .*文字/, change('.people details li', (item) => item.remove())],
   ['外す設定にした方が、ページに残っている', /./, shown.length > 0 ? { hidden: [...inputs.hidden, shown[0].handle] } : undefined],
   ['未採用のセリフを、全ページ共通のフッターに書く', /共通の部分: 記事のセリフ/, footer(`<p>お知らせ：${UNUSED}</p>`)],
-  ['未採用のセリフを、要素で分けて共通のフッターに書く', /共通の部分: 記事のセリフ/, footer('<p><b>なんかきつ</b>そうですよね。</p>')],
+  ['未採用のセリフを、要素で分けて共通のフッターに書く', /共通の部分: 記事のセリフ/, footer(`<p><b>${UNUSED.slice(0, 4)}</b>${UNUSED.slice(4)}</p>`)],
   ['未採用のセリフを、共通のフッターの読み上げ名に書く', /共通の部分: 記事のセリフ/, footer(`<i aria-label="${UNUSED}"></i>`)],
   ['共通の JS から、未採用のセリフを数字の見出しに足す', /共通の部分: 記事のセリフ/, sharedScript(`document.querySelector('#words-title')?.append('${UNUSED}')`)],
   ['共通の外部の JS から、未採用のセリフを文字コードで足す', /共通の部分: 記事のセリフ/, asset(`document.body.append("${[...UNUSED].map((c) => `\\u${c.charCodeAt(0).toString(16)}`).join('')}")`, { name: 'common.js', scope: 'shared' })],

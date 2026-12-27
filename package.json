@@ -11,6 +11,9 @@
     "build": "astro build",
     "preview": "astro preview --host 127.0.0.1 --port 4471",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "verify:quick": "npm test && npm run build",
+    "verify:full": "npm run verify:quick && npm run verify:yearly:builds && npm run verify:yearly:mutations",
+    "verify:auto": "bash scripts/verify-auto.sh",
     "astro": "astro",
     "verify:meta": "node --experimental-strip-types scripts/verify-meta.mjs",
     "postbuild": "npm run verify:meta && npm run verify:yearly",
@@ -18,7 +21,7 @@
     "verify:yearly": "node --experimental-strip-types scripts/verify-yearly.mjs",
     "yearly:spoken": "node --experimental-strip-types scripts/yearly-spoken.mjs",
     "verify:yearly:mutations": "node --experimental-strip-types scripts/verify-yearly-mutations.mjs",
-    "verify:yearly:builds": "node scripts/verify-yearly-builds.mjs",
+    "verify:yearly:builds": "node --experimental-strip-types scripts/verify-yearly-builds.mjs",
     "verify:yearly:browser": "node scripts/verify-yearly-browser.mjs"
   },
   "dependencies": {

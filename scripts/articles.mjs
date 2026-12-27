@@ -26,7 +26,7 @@ export function readArticles(dir = 'src/content/digests') {
       const { frontmatter, content } = parseFrontmatter(readFileSync(join(dir, name), 'utf8'), { frontmatter: 'empty-with-spaces' });
       const { success, data, error } = digestSchema.safeParse(frontmatter);
       assert.ok(success, `${name}: ${error?.message}`);
-      return { ...data, id: digestId(name, frontmatter.slug), speakers: data.speakers ?? [], body: content.trim() };
+      return { ...data, file: join(dir, name), id: digestId(name, frontmatter.slug), speakers: data.speakers ?? [], body: content.trim() };
     })
     .sort(newestFirst);
 }

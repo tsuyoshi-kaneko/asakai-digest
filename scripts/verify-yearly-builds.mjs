@@ -12,6 +12,13 @@ import { spawnSync } from 'node:child_process';
 import { closeSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { parseFrontmatter } from 'astro/markdown';
+import { DOMParser } from 'linkedom';
+import { stringify } from 'yaml';
+import { parseBlocks } from '../src/lib/blocks.ts';
+import { quotedArticle, resolveQuotes } from '../src/lib/yearly.ts';
+import { readArticles } from './articles.mjs';
+import { unusedSpokenLine } from './yearly-spoken.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'yearly-builds-'));
 const root = join(work, 'repo');
@@ -117,22 +124,72 @@ const held52 = (theme, counted = true) => {
 const withoutArticle = FIXTURE.weeks.find(({ date, status }) => status === 'held' && !existsSync(`src/content/digests/${date}.md`));
 const NEW_ICON = 'https://pbs.twimg.com/profile_images/2099999999999999999/new_200x200.jpg';
 const hide = (...handles) => replace(SETTINGS, /hiddenHandles: string\[\] = \[[^\]]*\]/, `hiddenHandles: string[] = ${JSON.stringify(handles)}`);
-const JANUARY = 'src/content/digests/2026-01-28.md';
+const articles = readArticles();
+const sayings = JSON.parse(readFileSync('src/data/yearly-2026-quotes.json', 'utf8'));
+const adopted = JSON.parse(readFileSync('src/data/yearly-2026-voices.json', 'utf8'));
+const voices = resolveQuotes(adopted.voices, articles);
+const excerpts = [...voices, ...resolveQuotes(adopted.greetings, articles)];
+const voice = voices.find(({ lines }) => lines.some(({ handle }) => /[a-z]/i.test(handle ?? '')));
+assert.ok(voice, 'ハンドルのある話者の一言が必要です');
+const voiceArticle = quotedArticle(voice.spec, articles);
+const voiceFile = voiceArticle.file;
+const voiceLine = voice.lines.find(({ handle }) => /[a-z]/i.test(handle ?? ''));
+const newSlug = `verify-voice-${voiceArticle.date}`;
+const yearPage = () => new DOMParser().parseFromString(read('dist/2026/index.html'), 'text/html');
+const editFrontmatter = (edit) => {
+  const { frontmatter, content } = parseFrontmatter(read(voiceFile));
+  edit(frontmatter);
+  write(voiceFile, `---\n${stringify(frontmatter)}---\n${content}`);
+};
+const setHandle = (handle) => editFrontmatter(({ speakers }) => {
+  speakers.find(({ name }) => name === voiceLine.speaker).handle = `@${handle}`;
+});
+
+// 採用時から番号がずれた記事でも、いま名言と対応するブロックと、その直前を使う。
+const targets = sayings.map((spec) => {
+  const article = quotedArticle(spec, articles);
+  const blocks = parseBlocks(article.body);
+  const matches = (block) => block?.type === 'line' && block.speaker === spec.speaker && block.text.includes(spec.text);
+  const at = matches(blocks[spec.block]) ? spec.block : blocks.findIndex(matches);
+  assert.ok(at >= 0, `名言 ${spec.article} #${spec.block} のセリフがありません`);
+  const cited = spec.context?.match(/「([^「」]+)」/)?.[1];
+  const before = blocks[at - 1];
+  const used = excerpts.filter(({ id }) => id === article.id).flatMap(({ lines }) => lines);
+  return { spec, article, blocks, before, at, cited, used, matches };
+});
+const saying = targets.find(({ used, matches }) => !used.some(matches));
+// 一言・あいさつを同時に壊すと、そちらのエラーで先に止まってしまう。
+const context = targets.find(({ cited, before, used }) => cited && !used.some((line) => line.text === before.text));
+assert.ok(saying && context, '一言・あいさつとは別に、改変できる名言と補足の引用が必要です');
+const reasonFor = ({ spec }, reason) => new RegExp(`名言 ${spec.article.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} #${spec.block}: ${reason}`);
+// 一時コピーの本文だけを、同じブロック順で書き戻す。
+const changeBlocks = ({ article, blocks }, edit) => {
+  const { rawFrontmatter } = parseFrontmatter(read(article.file));
+  const body = blocks.map((block, i) => {
+    const name = block.type === 'line' ? `line ${block.speaker}` : block.type;
+    return `:::${name}\n${edit(block, i) ?? ''}\n:::`;
+  });
+  write(article.file, `---${rawFrontmatter}---\n\n${body.join('\n\n')}\n`);
+};
+const host = JSON.parse(readFileSync(DATA, 'utf8')).people.find(({ roles }) => roles.some(({ role }) => role === 'ホスト'));
 const BASE = 'src/layouts/Base.astro';
 const WORDS = '<ul class="words">';
 /** 採用していない短いセリフ。 */
-const UNUSED = 'なんかきつそうですよね。';
+const UNUSED = unusedSpokenLine(articles, JSON.stringify([sayings, adopted.voices, adopted.greetings]));
 
 /** [名前, 変更, ビルドのあとに確かめること] */
 const passes = [
-  ['一言を採用した記事の先頭に、空行を足す', () => write(JANUARY, `\n${read(JANUARY)}`)],
-  ['一言を採用した記事の改行を、CRLF にする', () => write(JANUARY, read(JANUARY).replaceAll('\n', '\r\n'))],
-  ['一言を採用した記事の、引用より前に補足を足す', () => replace(JANUARY, /\n---\n/, '\n---\n\n:::aside\nあとから足した補足です。\n:::\n')],
-  ['一言を採用した記事のハンドルを、大文字まじりの @ 付きに直す', () => replace(JANUARY, 'handle: iwsk_designer', 'handle: "@Iwsk_Designer"')],
-  ['一言を採用した記事に slug を付けて、URL を変える', () => replace(JANUARY, /^---\n/, '---\nslug: january-talk\n'), () => {
-    assert.ok(existsSync(join(root, 'dist/digests/january-talk/index.html')) && !existsSync(join(root, 'dist/digests/2026-01-28')));
-    assert.equal(read('dist/2026/index.html').match(/\/digests\/january-talk\//g).length, read('dist/2026/index.html').match(/january-talk/g).length);
-    assert.ok(!read('dist/2026/index.html').includes('/digests/2026-01-28'));
+  ['一言を採用した記事の先頭に、空行を足す', () => write(voiceFile, `\n${read(voiceFile)}`)],
+  ['一言を採用した記事の改行を、CRLF にする', () => write(voiceFile, read(voiceFile).replace(/\r?\n/g, '\r\n'))],
+  ['一言を採用した記事の、引用より前に補足を足す', () => replace(voiceFile, /\r?\n---\r?\n/, '\n---\n\n:::aside\nあとから足した補足です。\n:::\n')],
+  ['一言を採用した記事のハンドルを、大文字まじりの @ 付きに直す', () => setHandle(voiceLine.handle.toLowerCase().replace(/[a-z]/, (c) => c.toUpperCase()))],
+  ['一言を採用した記事に slug を付けて、URL を変える', () => editFrontmatter((front) => { front.slug = newSlug; }), () => {
+    assert.ok(existsSync(join(root, 'dist/digests', newSlug, 'index.html')));
+    assert.ok(!existsSync(join(root, 'dist/digests', voiceArticle.id, 'index.html')));
+    const page = yearPage();
+    assert.ok(page.querySelector(`.voice[data-quote="${voice.spec.article}"] a[href$="/digests/${newSlug}/"]`));
+    assert.ok(!page.querySelector(`a[href$="/digests/${voiceArticle.id}/"]`));
+    assert.equal(page.toString().split(newSlug).length, page.toString().split(`/digests/${newSlug}/`).length);
   }],
   ['共通のフッターの文を直し、コメントと共有のリンクを足す', () => replace(BASE, '</footer>', '<p>お問い合わせは、Xのダイレクトメッセージへ。</p><!-- memo --><a href={`https://x.com/intent/post?url=${encodeURIComponent(canonical.href)}`}>共有</a></footer>'), (log) => {
     assert.match(log, /確認: 共通の部分に、控えに無い文があります「お問い合わせは/);
@@ -154,10 +211,9 @@ const passes = [
   ['2027年の記事を足す', () => article('2027-01-06')],
   ['2025年の記事を足す', () => article('2025-12-24')],
   ['2027年の記事に、@ と空白の付いたハンドルと、新しい写真がある', () => article('2027-01-06', { speakers: speaker('岩﨑勝利', ' @iwsk_designer ', NEW_ICON) })],
-  ['一言を採用した記事のハンドルを、@ 付きに直す', () => replace('src/content/digests/2026-01-28.md', 'handle: iwsk_designer', 'handle: "@iwsk_designer"')],
+  ['一言を採用した記事のハンドルを、@ 付きに直す', () => setHandle(voiceLine.handle)],
   ['一言を採用した記事に、採用していない文を足す', () => {
-    const file = 'src/content/digests/2026-03-11.md';
-    write(file, `${read(file).trimEnd()}\n\n:::line 岩﨑勝利\nあとから足した、採用していない文です。\n:::\n`);
+    write(voiceFile, `${read(voiceFile).trimEnd()}\n\n:::line ${voiceLine.speaker}\nあとから足した、採用していない文です。\n:::\n`);
   }],
   ['集計の対象になっていない12月30日の記事を足す', () => { editData(() => {}); article('2026-12-30'); }],
   [`記事の無かった${withoutArticle.date}の回に、記事を足す`, () => article(withoutArticle.date, {
@@ -169,18 +225,29 @@ const passes = [
   ['52週目を未確認として足す', () => week52({ status: 'unconfirmed' })],
   ['2027年1月2日に取り直す', () => editData((data) => { data.fetchedAt = { from: '2027-01-02T08:02:35+09:00', to: '2027-01-02T08:04:37+09:00' }; })],
   ['年をまたいで取り直す', () => editData((data) => { data.fetchedAt = { from: '2026-12-31T23:58:00+09:00', to: '2027-01-01T00:03:00+09:00' }; })],
-  ['ホストを外す設定にする', () => hide('tsuyoshi_osiire'), () => {
+  ['ホストを外す設定にする', () => hide(host.handle), () => {
     // 補足でホストのことばを引いた名言も、いっしょに外れる。
-    assert.ok(!read('dist/2026/index.html').includes('リードできるっていうのは'));
+    const expected = targets.filter(({ spec, cited, before, article }) => {
+      const handleOf = (name) => article.speakers.find((person) => person.name === name)?.handle?.toLowerCase();
+      return handleOf(spec.speaker) !== host.handle.toLowerCase() && !(cited && handleOf(before.speaker) === host.handle.toLowerCase());
+    });
+    assert.deepEqual([...yearPage().querySelectorAll('.saying blockquote p')].map((p) => p.textContent), expected.map(({ spec }) => spec.text));
     assert.match(read('dist/2026/index.html'), /<p class="cover-intro"[^>]*>毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。<\/p>/);
   }],
-  ['外す設定で、一言もあいさつも0件になる', () => hide('tsuyoshi_osiire', 'iwsk_designer')],
+  ['外す設定で、一言もあいさつも0件になる', () => hide(...new Set(excerpts.map(({ lines }) => lines.find(({ handle }) => handle).handle))), () => {
+    assert.equal(yearPage().querySelectorAll('.voice, .greeting').length, 0);
+  }],
   ['トップの案内の期限が過ぎる', () => replace(SETTINGS, /noticeUntil = '[^']+'/, "noticeUntil = '2026-01-31'")],
 ];
 const stops = [
   ['52週目を開催として足し、コメントの数を足し忘れる', /2026-12-30: コメントの数がありません/, () => held52('仮の回？', false)],
-  ['名言を採用したセリフを、記事のほうで直す', /名言 2026-01-28 #69: 記事のセリフと一致しません/, () => replace(JANUARY, 'コミュニケーションを取らなくても', 'コミュニケーションを取らずとも')],
-  ['名言集の補足で引いたことばを、記事のほうで直す', /名言 2026-01-28 #69: 補足の/, () => replace(JANUARY, '対人関係なんですよ、シニアのラインが。', '対人関係なんですよね、シニアのラインが。')],
+  ['名言を採用したセリフを、記事のほうで直す', reasonFor(saying, '記事のセリフと一致しません'), () => {
+    // 同じ話者のほかのブロックにも元のことばを残さない。
+    changeBlocks(saying, (block) => saying.matches(block) ? block.text.replaceAll(saying.spec.text, '※') : block.text);
+  }],
+  ['名言集の補足で引いたことばを、記事のほうで直す', reasonFor(context, '補足の'), () => {
+    changeBlocks(context, (block, i) => i === context.at - 1 ? block.text.replaceAll(context.cited, '※') : block.text);
+  }],
   ['名言集の注記を hidden にする', /属性 hidden/, () => replace(PAGE, 'id="quotes-note"', 'id="quotes-note" hidden')],
   ['未採用の短いセリフを、共通のフッターに直接書く', /共通の部分: 記事のセリフ/, () => replace(BASE, '</footer>', `<p>${UNUSED}</p></footer>`)],
   ['未採用の短いセリフを、共通の JS からことばの見出しに足す', /共通の部分: 記事のセリフ/, () => {
@@ -243,7 +310,7 @@ try {
     const build = npm('run', 'build');
     assert.ok(!build.ok, `${name}: ビルドが通ってしまいました`);
     assert.match(build.log, reason, `${name}: 別の理由で止まりました\n${build.log.slice(-1500)}`);
-    console.log(`停止: ${name}`);
+    console.log(`停止: ${name}（${build.log.match(reason)[0]}）`);
   }
   console.log(`ビルド ${passes.length + stops.length}通りが、すべて期待どおりでした`);
 } finally {

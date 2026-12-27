@@ -66,6 +66,18 @@ export function spokenIn(text, limit = Infinity) {
   return [...found];
 }
 
+/** 改変試験に混ぜる短い一文。記録にあり、現在の掲載文と重ならないものを使う。 */
+export function unusedSpokenLine(articles, published) {
+  for (const { body } of articles) {
+    for (const block of parseBlocks(body)) {
+      if (block.type !== 'line') continue;
+      const text = block.text;
+      if (/^[ぁ-んァ-ヶー一-龠、]{10,30}。$/u.test(text) && !published.includes(text) && spokenIn(text, 1).length) return text;
+    }
+  }
+  throw new Error('改変試験用の、未採用で記録にある短いセリフがありません');
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const result = record(readArticles());
   writeFileSync(FILE, `${JSON.stringify(result, null, 1)}\n`);
