@@ -176,7 +176,7 @@ test('adopted quotes match the articles character by character', () => {
 
 test('the sayings are whole sentences from the articles, and never repeat the other quotes', () => {
   const resolved = resolveSayings(sayings, articles, voices);
-  assert.equal(resolved.length, 12);
+  assert.equal(resolved.length, 16);
   for (const { spec } of resolved) {
     const block = parseBlocks(articles.find(({ date }) => date === spec.article)!.body).find((item) => item.type === 'line' && item.speaker === spec.speaker && item.text.includes(spec.text)) as { text: string };
     const [before, after] = block.text.split(spec.text);
