@@ -25,6 +25,28 @@ const server = createServer((request, response) => {
 await new Promise((done) => { server.listen(0, '127.0.0.1', done); });
 const url = `http://127.0.0.1:${server.address().port}${base}/2026/`;
 
+/**
+ * 一覧に並ぶはずの順位。元データから数える（自分より大きい値の回の数＋1）。
+ * カードに出した順位（shown まで）は省くので、同じ値が並べば、一覧の先頭は shown の次とは限らない。
+ */
+const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const data = json('src/data/yearly-2026.json');
+const comments = new Map(json('src/data/yearly-2026-comments.json').weeks.map((week) => [week.date, week.replies + week.quotes]));
+const ranksOf = (valueOf, shown, lowest) => {
+  const values = data.weeks.filter(({ status }) => status === 'held').map(valueOf);
+  return values.map((value) => values.filter((other) => other > value).length + 1)
+    .filter((rank) => rank > shown && rank <= lowest).sort((a, b) => a - b);
+};
+const expectedRanks = [
+  ['#ranking-listens', ranksOf((week) => week.participants, 3, 10)],
+  ['#ranking-live', ranksOf((week) => week.live, 1, 10)],
+  ['#ranking-replay', ranksOf((week) => week.replay, 1, 10)],
+  ['.is-later', ranksOf((week) => (week.live > 0 ? week.replay / week.live : 0), 1, 5)],
+  ['.is-there', ranksOf((week) => (week.participants > 0 ? week.live / week.participants : 0), 1, 5)],
+  ['.is-lively', ranksOf((week) => data.people.filter((person) => person.dates.includes(week.date)).length, 1, 5)],
+  ['.is-comments', ranksOf((week) => comments.get(week.date), 1, 5)],
+];
+
 const profile = mkdtempSync(join(tmpdir(), 'yearly-browser-'));
 const chrome = spawn(process.env.CHROME || 'google-chrome', [
   '--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
@@ -74,7 +96,25 @@ try {
       return result.value;
     };
     const failures = () => events.filter((event) => event.sessionId === sessionId && event.method === 'Runtime.exceptionThrown');
-    return { evaluate, failures, close: () => send('Target.closeTarget', { targetId }) };
+    const press = async (key) => {
+      await call('Page.bringToFront');
+      for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: 13, ...(type === 'keyDown' && { text: '\r' }) });
+      await new Promise((done) => { setTimeout(done, 300); });
+    };
+    /** 要素の真ん中を、マウスで押す。 */
+    const click = async (selector) => {
+      await call('Page.bringToFront');
+      const at = await evaluate(`(() => { const box = document.querySelector('${selector}').getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; })()`);
+      for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+      await new Promise((done) => { setTimeout(done, 300); });
+    };
+    /** いま選ばれている要素の、読み上げの役割と名前。 */
+    const focused = async () => {
+      const { result } = await call('Runtime.evaluate', { expression: 'document.activeElement' });
+      const { nodes: [node] } = await call('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false });
+      return [node.role.value, node.name.value];
+    };
+    return { evaluate, press, click, focused, failures, close: () => send('Target.closeTarget', { targetId }) };
   }
 
   /**
@@ -115,9 +155,29 @@ try {
     await still.close();
     const page = await open(width, true);
     assert.deepEqual(await page.evaluate(words), before, `幅${width}: JavaScript が、画面の文を変えています`);
-    for (const selector of ['.cover-range', '.cover-intro', '#ai-note', '#ai-note .ai-notice-label', '#ai-note .ai-notice-text', '.notice-copy p']) {
+    for (const selector of ['.cover-range', '.cover-intro', '#ai-note', '#ai-note .ai-notice-label', '#ai-note .ai-notice-text', '#quotes-note .ai-notice-text', '.saying blockquote', '.saying .voice-note', '.first-people li', '.total-value a', '.notice-copy p']) {
       assert.ok(await page.evaluate(visible(selector)), `幅${width}: ${selector} が、開いてすぐに読める状態ではありません`);
     }
+
+    // 横にはみ出さない。一覧の範囲。話した人のアイコンは小さな丸で、画像が読めないときの頭文字が下にある。
+    assert.ok(await page.evaluate('document.documentElement.scrollWidth <= innerWidth'), `幅${width}: 横にはみ出しています`);
+    const rows = (selector) => page.evaluate(`[...document.querySelectorAll('${selector} .rank-no')].map((rank) => parseInt(rank.textContent))`);
+    for (const [selector, ranks] of expectedRanks) assert.deepEqual(await rows(selector), ranks, `幅${width}: ${selector} の一覧の順位`);
+    assert.ok(await page.evaluate(`[...document.querySelectorAll('.first-people .y-avatar, .saying .y-avatar')].every((face) => {
+      const box = face.getBoundingClientRect();
+      return box.width === box.height && box.width >= 20 && box.width <= 40 && face.querySelector('.y-avatar-initial').textContent !== '';
+    })`), `幅${width}: 話した人のアイコン`);
+    // 人数は、大きな数字も単位もリンク。押しても、キーボードで選んで Enter でも、名簿へ移る。読み上げは行き先まで伝える。
+    const arrived = '[location.hash, document.activeElement.id]';
+    for (const part of ['.total-number', 'small']) {
+      await page.evaluate(`history.replaceState(null, '', location.pathname); document.activeElement.blur(); document.querySelector('.is-people').scrollIntoView({ behavior: 'instant' })`);
+      await page.click(`.is-people .total-value ${part}`);
+      assert.deepEqual(await page.evaluate(arrived), ['#people', 'people'], `幅${width}: 人数の ${part} を押したとき`);
+    }
+    await page.evaluate(`history.replaceState(null, '', location.pathname); document.querySelector('.total-value a').focus()`);
+    assert.deepEqual(await page.focused(), ['link', `${await page.evaluate(`document.querySelector('.total-value a').textContent`)}の一覧を見る`], `幅${width}: 人数のリンクの読み上げ`);
+    await page.press('Enter');
+    assert.deepEqual(await page.evaluate(arrived), ['#people', 'people'], `幅${width}: 人数のリンク`);
 
     // 検索の状態。絞り込みを解いたら、文も数も元に戻る。
     const start = await page.evaluate(state);

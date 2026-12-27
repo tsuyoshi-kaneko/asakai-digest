@@ -2,9 +2,12 @@
 import Avatar from '../../components/yearly/Avatar.astro';
 import FirstCard from '../../components/yearly/FirstCard.astro';
 import RankList from '../../components/yearly/RankList.astro';
+import Saying from '../../components/yearly/Saying.astro';
 import Voice from '../../components/yearly/Voice.astro';
 import WeekRow from '../../components/yearly/WeekRow.astro';
 import rawData from '../../data/yearly-2026.json';
+import rawComments from '../../data/yearly-2026-comments.json';
+import sayingSpecs from '../../data/yearly-2026-quotes.json';
 import rawVoices from '../../data/yearly-2026-voices.json';
 import { closingConfetti, hiddenHandles } from '../../data/yearly-2026-settings';
 import Base from '../../layouts/Base.astro';
@@ -12,14 +15,15 @@ import { digestPath, getDigests } from '../../lib/digests';
 import { aiNotice, siteName } from '../../lib/meta';
 import { path } from '../../lib/url';
 import {
-  STATUS_LABEL, fetchedCopy, formatCount, groupByMonth, iconOf, isHeld, listenerGaps, monthDay, monthId, monthOf, peopleOn, personLabel,
-  rankAngles, rankWeeks, resolveQuotes, sameTheme, summarizeYear, visiblePeople, weekId, yearCopy,
-  type Article, type HeldWeek, type VoicesData, type Week, type YearlyData,
+  STATUS_LABEL, commentsFetchedApart, commentsFetchedCopy, commentsTotalCopy, fetchedCopy, formatCount, groupByMonth, iconOf, isHeld, listenerGaps, monthDay, monthId, monthOf, peopleOn, personLabel,
+  rankAngles, rankComments, rankWeeks, resolveQuotes, resolveSayings, sameTheme, summarizeYear, visiblePeople, weekId, yearCopy,
+  type Article, type CommentsData, type HeldWeek, type VoicesData, type Week, type YearlyData,
 } from '../../lib/yearly';
 import { displayName } from '../../lib/yearly-search';
 import '../../styles/yearly.css';
 
 const data = rawData as YearlyData;
+const comments: CommentsData = rawComments;
 const { excluded, ...adopted } = rawVoices as VoicesData;
 const articles: Article[] = (await getDigests()).map((entry) => ({
   id: entry.id,
@@ -42,17 +46,23 @@ const quoteOptions = { hidden: hiddenHandles, excluded };
 const voices = resolveQuotes(adopted.voices, articles, quoteOptions);
 const greetings = resolveQuotes(adopted.greetings, articles, quoteOptions);
 
+/** アイコンは名簿と同じもの。名簿にいない方だけ、記事のものにする。 */
+const sayings = resolveSayings(sayingSpecs, articles, quoteOptions).map((saying) => ({
+  ...saying,
+  icon: people.find(({ handle }) => handle.toLowerCase() === saying.line.handle!.toLowerCase())?.icon ?? saying.line.icon,
+}));
+
 const copy = yearCopy(data, people);
 const { until } = copy;
 const fetched = fetchedCopy(data.fetchedAt);
 const markLabel = (week: Week) =>
   `${monthDay(week.date)} ${week.status === 'held' ? `第${week.session}回` : STATUS_LABEL[week.status]}`;
 
-/** 一年の合計。1枚に数字を1つだけ置く。label は、改行してよいところで分けておく。 */
+/** 一年の合計。1枚に数字を1つだけ置く。回の範囲は、すぐ上の表紙にあるので書かない。label は、改行してよいところで分けておく。 */
 const totals = [
   { id: 'listens', label: ['今年、聴いてくれた数', '（ライブ＋リプレイ）は…'], prefix: '延べ', value: formatCount(year.participants), unit: '', note: '' },
   { id: 'minutes', label: ['今年、みんなで', '話した時間は…'], prefix: '', value: formatCount(year.minutes), unit: '分', note: `（約${year.hours}時間）` },
-  { id: 'sessions', label: ['水曜の朝は…'], prefix: '', value: formatCount(held.length), unit: '回', note: `（${copy.heldRange}）` },
+  { id: 'sessions', label: ['水曜の朝は…'], prefix: '', value: formatCount(held.length), unit: '回', note: '' },
   { id: 'people', label: ['スピーカーに', '来てくれた人は…'], prefix: '', value: formatCount(people.length), unit: '人', note: '' },
 ];
 
@@ -67,10 +77,12 @@ type Key = 'participants' | 'live' | 'replay';
 const top10 = (key: Key, prefix = '', unit = '') => {
   const rows = rankWeeks(data, key);
   return rows.map(({ week, rank, value }) => ({
-    week, rank, link: linkOf(week), prefix, value: formatCount(value), unit, bar: (value / rows[0].value) * 100,
+    week, rank, link: linkOf(week), people: peopleOn(people, week.date), prefix, value: formatCount(value), unit, bar: (value / rows[0].value) * 100,
   }));
 };
 const listens = top10('participants');
+/** 一覧は、すぐ上のカードに出した順位を省く。 */
+const below = <Row extends { rank: number }>(rows: readonly Row[], shown = 1) => rows.filter(({ rank }) => rank > shown);
 /** 3位から1位へ。同じ値で並んだら1枚に集める。 */
 const places = [3, 2, 1]
   .map((rank) => ({ rank, answers: listens.filter((row) => row.rank === rank) }))
@@ -80,7 +92,11 @@ const parts = [
   { key: 'live', tab: 'ライブで聴いた人', title: ['ライブでいちばん', '聴かれた回は…'], rows: top10('live', '', '人'), art: 'sun' },
   { key: 'replay', tab: '再生（リプレイ）', title: ['リプレイでいちばん', '聴かれた回は…'], rows: top10('replay', '再生'), art: 'cup' },
 ] as const;
-const ranks = rankAngles(data);
+const ranks = { ...rankAngles(data), comments: rankComments(data, comments) };
+const commentsOf = (week: HeldWeek) => {
+  const { replies, quotes } = ranks.comments.find((row) => row.week === week)!;
+  return `リプライ${replies} ＋ 引用${quotes}`;
+};
 const angles = [
   {
     key: 'later', title: 'あとから伸びた回', prefix: 'リプレイがライブの約', short: '約', unit: '倍', note: '',
@@ -92,9 +108,10 @@ const angles = [
     detail: (week: HeldWeek) => `ライブ${formatCount(week.live)} ÷ 全体${formatCount(week.participants)}`,
   },
   { key: 'lively', title: 'にぎやかだった回', prefix: '登壇者', short: '', unit: '人', note: '', detail: undefined },
+  { key: 'comments', title: 'コメントが多かった回', prefix: commentsOf, short: '', unit: '件', note: '', detail: commentsOf },
 ] as const;
 const angleRows = angles.map(({ key, short, unit, detail }) => ranks[key].map(({ week, rank, value, text }) => ({
-  week, rank, link: linkOf(week), prefix: short, value: text, unit, detail: detail?.(week), bar: (value / (ranks[key][0].value || 1)) * 100,
+  week, rank, link: linkOf(week), people: peopleOn(people, week.date), prefix: short, value: text, unit, detail: detail?.(week), bar: (value / (ranks[key][0].value || 1)) * 100,
 })));
 const words = ['？', 'デザイナー', 'AI'];
 
@@ -134,16 +151,19 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
     </header>
 
     <section id="totals" aria-label="一年の合計">
-      {totals.map(({ id, label, prefix, value, unit, note }) => (
-        <article class={`total is-${id}`} id={`total-${id}`}>
-          <div class="total-main">
-            <h2>{label.map((part) => <span>{part}</span>)}</h2>
-            <p class="total-value">{prefix && <small class="total-prefix">{prefix}</small>}<span class="total-number">{value}</span>{unit && <small>{unit}</small>}</p>
-            {note && <p class="total-note">{note}</p>}
-          </div>
-          <div class="sunrise" aria-hidden="true"><i class="sunrise-sun"></i><i class="sunrise-land"></i></div>
-        </article>
-      ))}
+      {totals.map(({ id, label, prefix, value, unit, note }) => {
+        const number = <><span class="total-number">{value}</span>{unit && <small>{unit}</small>}</>;
+        return (
+          <article class={`total is-${id}`} id={`total-${id}`}>
+            <div class="total-main">
+              <h2>{label.map((part) => <span>{part}</span>)}</h2>
+              <p class="total-value">{prefix && <small class="total-prefix">{prefix}</small>}{id === 'people' ? <a href="#people" aria-label={`${value}${unit}の一覧を見る`}>{number}</a> : number}</p>
+              {note && <p class="total-note">{note}</p>}
+            </div>
+            <div class="sunrise" aria-hidden="true"><i class="sunrise-sun"></i><i class="sunrise-land"></i></div>
+          </article>
+        );
+      })}
     </section>
 
     <section class="ranking" id="ranking" aria-labelledby="ranking-title">
@@ -157,9 +177,9 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
       ))}
 
       <section class="top10" id="ranking-listens" aria-labelledby="ranking-listens-title">
-        <h3 class="top10-title" id="ranking-listens-title"><span>聴いてくれた数</span><span><small>（ライブ＋リプレイ）</small></span><span>のTOP10</span></h3>
-        <p class="y-lead">気になる回から、開いてみてください。同じ値の回は同じ順位で、10位までを全部のせています。</p>
-        <RankList rows={listens} />
+        <h3 class="top10-title" id="ranking-listens-title"><span>聴いてくれた数</span><span><small>（ライブ＋リプレイ）</small></span><span>4位から10位まで</span></h3>
+        <p class="y-lead">1位から3位は、上のカードにあります。気になる回から、開いてみてください。同じ値の回は同じ順位で、10位までを全部のせています。</p>
+        <RankList rows={below(listens, 3)} />
       </section>
 
       {parts.map(({ key, title, rows, art }) => (
@@ -167,7 +187,8 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
       ))}
 
       <div class="top10" id="breakdown">
-        <h3 class="top10-title"><span>ライブと</span><span>リプレイの</span><span>TOP10</span></h3>
+        <h3 class="top10-title"><span>ライブと</span><span>リプレイの</span><span>2位から10位まで</span></h3>
+        <p class="y-lead">それぞれの1位は、上のカードにあります。</p>
         <div class="rank-tabs" role="tablist" aria-label="ランキングの数字を選ぶ" hidden>
           {parts.map(({ key, tab }, i) => (
             <button type="button" role="tab" id={`tab-${key}`} aria-controls={`ranking-${key}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? '0' : '-1'}>{tab}</button>
@@ -177,7 +198,7 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
           {parts.map(({ key, tab, rows }) => (
             <section class={`is-${key}`} id={`ranking-${key}`} aria-labelledby={`ranking-${key}-title`}>
               <h3 id={`ranking-${key}-title`}>{tab}</h3>
-              <RankList rows={rows} />
+              <RankList rows={below(rows)} />
             </section>
           ))}
         </div>
@@ -228,12 +249,13 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
 
     <section class="y-section" id="angles" aria-labelledby="angles-title">
       <h2 id="angles-title">ちがう角度で<wbr />見ると</h2>
+      <p class="y-lead">1位は大きなカードに、2位から5位までは一覧にのせています。</p>
       {angles.map(({ key, title, prefix, note }, i) => (
         <div class={`angle is-${key}`}>
-          <FirstCard id={`angle-${key}`} rank={1} title={[title]} answers={angleRows[i].filter(({ rank }) => rank === 1).map((row) => ({ ...row, prefix }))} />
+          <FirstCard id={`angle-${key}`} rank={1} title={[title]} answers={angleRows[i].filter(({ rank }) => rank === 1).map((row) => ({ ...row, prefix: typeof prefix === 'function' ? prefix(row.week) : prefix }))} />
           <div class="angle-list">
             {note && <p class="y-note">{note}</p>}
-            <RankList rows={angleRows[i]} />
+            <RankList rows={below(angleRows[i])} />
           </div>
         </div>
       ))}
@@ -246,6 +268,18 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
           <li><span class="words-word">「{word}」</span><span class="words-label">がつく回</span><span class="words-count">{year.themesWith(word)}<small>回</small></span></li>
         ))}
       </ul>
+    </section>
+
+    <section class="y-section" id="quotes" aria-labelledby="quotes-title">
+      <h2 id="quotes-title">{data.year}年の名言集</h2>
+      <p class="y-lead">公開した記事から、ひとことで印象に残るセリフを集めました。当日の掛け合いは、下の<a href="#voices">「記事に載っている一言」</a>でどうぞ。</p>
+      <div class="ai-notice" id="quotes-note" role="note">
+        <span class="ai-notice-label">AI要約</span>
+        <span class="ai-notice-text">AIが要約した記事からの抜粋で、本人の言葉そのままの記録ではありません。セリフの一部だけを載せたものもあります。引用元の各記事には、次の注記があります。<br />{aiNotice}</span>
+      </div>
+      <div class="sayings">
+        {sayings.map(({ spec, id, line, icon }) => <Saying week={weekOn.get(spec.article) as HeldWeek} line={line} icon={icon} context={spec.context} href={path(digestPath(id))} />)}
+      </div>
     </section>
 
     <section class="y-section" id="find" aria-labelledby="find-title">
@@ -377,7 +411,7 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
 
     <section class="y-section" id="voices" aria-labelledby="voices-title">
       <h2 id="voices-title">記事に載っている一言</h2>
-      <p class="y-lead">公開した記事から、当日のやりとりを紹介します。</p>
+      <p class="y-lead">公開した記事から、当日の掛け合いを、ひとまとまりで抜き出しました。ひとことの名言は、上の<a href="#quotes">「{data.year}年の名言集」</a>にあります。</p>
       <div class="ai-notice" id="ai-note" role="note">
         <span class="ai-notice-label">AI要約</span>
         <span class="ai-notice-text">引用元の各記事には、次の注記があります。<br />{aiNotice}</span>
@@ -450,16 +484,17 @@ const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
       <h3>集計について</h3>
       <dl>
         <div><dt>対象</dt><dd>{copy.term}の水曜、{year.weeks}週。</dd></div>
-        <div><dt>取得</dt><dd>{fetched.range}にXから取得した値です。</dd></div>
+        <div><dt>取得</dt><dd>{fetched.range}にXから取得した値です。{commentsFetchedApart(data, comments) && 'コメント数の例外は、下の「コメントが多かった回」に書いています。'}</dd></div>
         <div><dt>延べ</dt><dd>各回の値の合計です。同じ人が別の回を聴けば、その回ごとに数えます。</dd></div>
         <div><dt>聴いてくれた数</dt><dd>Xが返す参加人数の値を、そのまま使っています。{listenerGaps(data)}</dd></div>
         <div><dt>リプレイ</dt><dd>取得したあとも増えます。人数か回数か確かめられていないため、単位を付けていません。</dd></div>
         <div><dt>話した時間</dt><dd>各回の開始から終了までの長さの合計です。1分に満たない分は切り捨てています。</dd></div>
-        <div><dt>順位</dt><dd>値の大きい順です。同じ値の回は同じ順位にし、TOP10は10位まで、「ちがう角度で見ると」は5位までの回をすべて載せています。比率は、四捨五入する前の値で比べています。</dd></div>
+        <div><dt>順位</dt><dd>値の大きい順です。同じ値の回は同じ順位にし、「ちがう角度で見ると」は5位まで、ほかは10位までの回をすべて載せています。大きなカードに出した回（聴いてくれた数は1位から3位まで、ほかは1位）は、一覧では省いています。一覧の棒は、1位の値を端までとした長さです。比率は、四捨五入する前の値で比べています。</dd></div>
         <div><dt>あとから伸びた回</dt><dd>リプレイの値を、ライブで聴いた人数で割った値の順です。小数第1位までに四捨五入しています。</dd></div>
         <div><dt>その場で聴かれた回</dt><dd>ライブで聴いた人数が、聴いてくれた数に占める割合の順です。小数点以下を四捨五入しています。</dd></div>
         <div><dt>にぎやかだった回</dt><dd>登壇者の数の順です。</dd></div>
-        <div><dt>登壇者</dt><dd>Xにホスト・共同ホスト・スピーカーとして記録された方です。</dd></div>
+        <div><dt>コメントが多かった回</dt><dd>各回のスペースを共有した投稿についた、リプライと引用の数の合計の順です。いいねとリポストは含みません。{commentsTotalCopy(comments)}{commentsFetchedCopy(comments)}</dd></div>
+        <div><dt>登壇者</dt><dd>Xにホスト・共同ホスト・スピーカーとして記録された方です。カードの「話した人」も同じです。</dd></div>
         <div><dt>4月22日</dt><dd>部屋を作り直したため、作り直した部屋だけの値です。</dd></div>
         <div><dt>5月20日</dt><dd>途中で部屋を作り直して再開したため、再開した部屋だけの値です。</dd></div>
         <div><dt>開催を確認できず</dt><dd>スペースも告知も見つからなかった週です。開かなかった、という意味ではありません。</dd></div>

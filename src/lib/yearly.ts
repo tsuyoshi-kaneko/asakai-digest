@@ -76,6 +76,24 @@ export interface VoicesData {
   excluded: { article: string; sha256: string }[];
 }
 
+/** 名言集の1件。記事のセリフの、全部か、連続した一部。 */
+export interface SayingSpec {
+  article: string;
+  /** 採用したときの、parseBlocks で分けたブロックの番号。ずれても、同じ話者の同じことばが記事に1か所だけなら見つける。 */
+  block: number;
+  speaker: string;
+  text: string;
+  /** 特設で書き足した短い説明。「」の中は、すぐ前のブロックにあることばだけ。 */
+  context?: string;
+}
+
+/** 各回のスペースを共有した投稿についた、リプライと引用の数。 */
+export interface CommentsData {
+  fetchedAt: { from: string; to: string };
+  /** fetchedOn は、ほかの回と違う日に取得した回だけ。 */
+  weeks: { date: string; replies: number; quotes: number; fetchedOn?: string }[];
+}
+
 /** 記事のうち、特設で使うところ。 */
 export interface Article {
   id: string;
@@ -150,7 +168,7 @@ export function fetchedCopy({ from, to }: YearlyData['fetchedAt']) {
 
 /** 対象期間・回数・載せている人で変わる文。people は外す設定を通したもの。 */
 export function yearCopy(data: YearlyData, people: Person[]) {
-  const { held, first, last } = summarizeYear(data);
+  const { held } = summarizeYear(data);
   const until = monthDay(data.period.to);
   // ホストは並び順ではなく役割で決める。外した方がホストなら、紹介もしない。
   const host = people.find((person) => person.roles.some(({ role }) => role === 'ホスト'));
@@ -158,7 +176,6 @@ export function yearCopy(data: YearlyData, people: Person[]) {
     until,
     term: `${data.year}年${monthDay(data.period.from)}から${until}まで`,
     intro: `毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。${host ? `ホストは${personLabel(host)}。` : ''}`,
-    heldRange: `第${first.session}回から第${last.session}回`,
     description: `水曜朝の${held.length}回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。`,
     people: `ありがとうございました。${host ? 'ホストを含めて' : ''}${people.length}名。回数は、登壇者として記録された日の数です。`,
   };
@@ -195,6 +212,33 @@ export function rankAngles(data: YearlyData, lowest = 5) {
   };
 }
 
+/** コメントが多かった回: リプライ＋引用。数の無い回があれば、0とみなさずに止める。 */
+export function rankComments(data: YearlyData, comments: CommentsData, lowest = 5) {
+  const counts = new Map(comments.weeks.map((week) => [week.date, week]));
+  const dates = data.weeks.filter(isHeld).map((week) => week.date);
+  for (const date of dates) if (!counts.has(date)) throw new Error(`${date}: コメントの数がありません（yearly-2026-comments.json）`);
+  if (comments.weeks.length !== dates.length) throw new Error('コメントの数に、開催した回と合わない行があります（yearly-2026-comments.json）');
+  return rankWeeks(data, (week) => counts.get(week.date)!.replies + counts.get(week.date)!.quotes, lowest)
+    .map((row) => ({ ...row, text: formatCount(row.value), replies: counts.get(row.week.date)!.replies, quotes: counts.get(row.week.date)!.quotes }));
+}
+
+/** コメントの数の取得時点。違う日に取得した回は、その日も書く。 */
+export function commentsFetchedCopy({ fetchedAt, weeks }: CommentsData): string {
+  const late = weeks.flatMap(({ date, fetchedOn }) => (fetchedOn ? [`${monthDay(date)}だけは、${dayWithYear(fetchedOn)}に取得した値です。`] : []));
+  return `${fetchedCopy(fetchedAt).range}に取得した値です。${late.join('')}`;
+}
+
+/** コメントの数に、ほかの数字と違うときに取得したものがあるか。 */
+export const commentsFetchedApart = (data: YearlyData, { fetchedAt, weeks }: CommentsData): boolean =>
+  fetchedCopy(fetchedAt).range !== fetchedCopy(data.fetchedAt).range || weeks.some(({ fetchedOn }) => fetchedOn);
+
+/** コメントの数の、全部の回の合計。 */
+export function commentsTotalCopy({ weeks }: CommentsData): string {
+  const sum = (key: 'replies' | 'quotes') => weeks.reduce((total, week) => total + week[key], 0);
+  const [replies, quotes] = [sum('replies'), sum('quotes')];
+  return `${weeks.length}回の合計は、リプライ${formatCount(replies)}件＋引用${formatCount(quotes)}件＝${formatCount(replies + quotes)}件です。`;
+}
+
 /** テーマを、大きな文字で折り返すときに切ってよいところで分ける。つなげると元のテーマに戻る。 */
 export const themeParts = (theme: string): string[] =>
   theme.split(/(?<=[ァ-ヶ]{2}ー)(?=\p{Script=Han})|(?<=\p{Script=Han})(?<!今)(?=どう)/u);
@@ -221,18 +265,20 @@ export function sameTheme(data: YearlyData, week: HeldWeek): HeldWeek[] {
   return data.weeks.filter(isHeld).filter((other) => other.date !== week.date && other.theme === week.theme);
 }
 
+const handleKeys = (handles: readonly string[] = []) => new Set(handles.map((handle) => handle.replace(/^@/, '').toLowerCase()));
+
 /** 外す設定を通した登壇者。ここから先に、外した方の情報は渡らない。 */
 export function visiblePeople(data: YearlyData, hidden: readonly string[]): Person[] {
-  const keys = new Set(hidden.map((handle) => handle.replace(/^@/, '').toLowerCase()));
+  const keys = handleKeys(hidden);
   return data.people.filter((person) => !keys.has(person.handle.toLowerCase()));
 }
 
-export function peopleOn(people: Person[], date: string): Person[] {
+export function peopleOn<T extends Person>(people: T[], date: string): T[] {
   return people.filter((person) => person.dates.includes(date));
 }
 
 /** 記事にいる方は、いちばん新しい記事のアイコン。いない方は変換時に取り出したもの。 */
-export function iconOf(person: Person, articles: Article[]): string | undefined {
+export function iconOf(person: Pick<Person, 'handle' | 'icon'>, articles: Article[]): string | undefined {
   const icons = [...articles]
     .sort((a, b) => b.date.localeCompare(a.date))
     .flatMap((article) => article.speakers)
@@ -252,7 +298,7 @@ export interface QuoteBlock {
   icon?: string;
 }
 
-export const quotedArticle = (spec: QuoteSpec, articles: Article[]) =>
+export const quotedArticle = (spec: Pick<QuoteSpec, 'article'>, articles: Article[]) =>
   articles.find((item) => item.id === spec.article) ?? articles.find((item) => item.date === spec.article);
 
 const sameBlock = (block: Block | undefined, kept: QuoteSpec['blocks'][number]) =>
@@ -319,10 +365,62 @@ export function resolveQuotes<T extends QuoteSpec>(
   articles: Article[],
   options: { hidden?: readonly string[]; excluded?: VoicesData['excluded'] } = {},
 ): { spec: T; id: string; lines: QuoteBlock[] }[] {
-  const keys = new Set((options.hidden ?? []).map((handle) => handle.replace(/^@/, '').toLowerCase()));
+  const keys = handleKeys(options.hidden);
   return specs
     .map((spec) => ({ spec, lines: resolveQuote(spec, articles, options.excluded), id: quotedArticle(spec, articles)!.id }))
     .filter(({ lines }) => !lines.some((line) => line.handle && keys.has(line.handle.toLowerCase())));
+}
+
+/**
+ * 名言集のことばを記事と照合する。話者名付きのセリフの、全部か連続した一部と一致しなければ止める。
+ * asked は、補足で引いた直前のことばの話者。
+ */
+export function resolveSaying(
+  spec: SayingSpec,
+  articles: Article[],
+  excluded: VoicesData['excluded'] = [],
+): { id: string; line: QuoteBlock; asked?: string } {
+  const where = `名言 ${spec.article} #${spec.block}`;
+  const article = quotedArticle(spec, articles);
+  if (!article) throw new Error(`${where}: 記事がありません`);
+  if (!spec.text.trim()) throw new Error(`${where}: ことばがありません`);
+  const blocks = parseBlocks(article.body);
+  const fits = (block: Block | undefined) => block?.type === 'line' && block.speaker === spec.speaker && block.text.includes(spec.text);
+  const found = fits(blocks[spec.block]) ? [spec.block] : [...blocks.keys()].filter((index) => fits(blocks[index]));
+  if (found.length !== 1) throw new Error(`${where}: 記事のセリフと一致しません`);
+  const [at] = found;
+  const textOf = (block: Block | undefined) => (block && 'text' in block ? block.text : '');
+  const isExcluded = (block: Block | undefined) =>
+    excluded.some((item) => item.article === spec.article && item.sha256 === sha256(textOf(block)));
+  if (isExcluded(blocks[at])) throw new Error(`${where}: 載せないと決めたセリフが入っています`);
+  const handleOf = (speaker: string) => {
+    const handle = article.speakers.find((item) => item.name === speaker)?.handle;
+    if (!handle) throw new Error(`${where}: 話者「${speaker}」のハンドルが記事にありません`);
+    return handle;
+  };
+  const before = blocks[at - 1];
+  const cited = [...(spec.context ?? '').matchAll(/「([^「」]+)」/g)].map(([, words]) => words);
+  if (cited.length > 0 && (isExcluded(before) || !cited.every((words) => textOf(before).includes(words)))) {
+    throw new Error(`${where}: 補足の「」の中が、すぐ前のことばと一致しません`);
+  }
+  const { role, icon } = article.speakers.find((item) => item.name === spec.speaker) ?? {};
+  return {
+    id: article.id,
+    line: { type: 'line', text: spec.text, speaker: spec.speaker, handle: handleOf(spec.speaker), role, icon },
+    asked: cited.length > 0 && before?.type === 'line' ? handleOf(before.speaker) : undefined,
+  };
+}
+
+/** 名言集のうち、外した方のことばと、補足で外した方のことばを引いたものは落とす。 */
+export function resolveSayings(
+  specs: SayingSpec[],
+  articles: Article[],
+  options: { hidden?: readonly string[]; excluded?: VoicesData['excluded'] } = {},
+) {
+  const keys = handleKeys(options.hidden);
+  return specs
+    .map((spec) => ({ spec, ...resolveSaying(spec, articles, options.excluded) }))
+    .filter(({ line, asked }) => ![line.handle, asked].some((handle) => handle && keys.has(handle.toLowerCase())));
 }
 
 /** 日本時間で、案内の最終日を過ぎていないか。 */

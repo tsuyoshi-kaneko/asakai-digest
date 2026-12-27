@@ -46,13 +46,22 @@ const replace = (file, from, to) => {
 };
 const PAGE = 'src/pages/2026/index.astro';
 const DATA = 'src/data/yearly-2026.json';
+const COMMENTS = 'src/data/yearly-2026-comments.json';
 const SETTINGS = 'src/data/yearly-2026-settings.ts';
 const FIXTURE = JSON.parse(readFileSync('tests/fixtures/yearly-2026-1224.json', 'utf8'));
-/** 12月24日版の控えを書き換えて、公開に使うデータとして置く。 */
+/**
+ * 12月24日版の控えを書き換えて、公開に使うデータとして置く。
+ * コメントの数も、控えにある回だけに戻す。公開用のデータに52週目が入ったあとも、試験で足す行と重ならないように。
+ */
 const editData = (edit) => {
+  editComments((weeks) => weeks.filter(({ date }) => FIXTURE.weeks.some((week) => week.date === date)));
   const data = structuredClone(FIXTURE);
   edit(data);
   write(DATA, `${JSON.stringify(data, null, 2)}\n`);
+};
+const editComments = (edit) => {
+  const comments = JSON.parse(read(COMMENTS));
+  write(COMMENTS, `${JSON.stringify({ ...comments, weeks: edit(comments.weeks) }, null, 2)}\n`);
 };
 /** 仮の記事に足す話者。 */
 const speaker = (name, handle, icon = '') => `  - name: ${name}\n    handle: "${handle}"\n    icon: "${icon}"\n`;
@@ -97,9 +106,12 @@ const week52 = (week, handles = []) => editData((data) => {
     person.roles[0].count += 1;
   }
 });
-const held52 = (theme) => week52({
-  status: 'held', session: 333, theme, url: 'https://x.com/i/spaces/1xxxxxxxxxxxx', live: 1, replay: 2, participants: 3, seconds: 1800,
-}, ['tsuyoshi_osiire', 'iwsk_designer']);
+const held52 = (theme, counted = true) => {
+  week52({
+    status: 'held', session: 333, theme, url: 'https://x.com/i/spaces/1xxxxxxxxxxxx', live: 1, replay: 2, participants: 3, seconds: 1800,
+  }, ['tsuyoshi_osiire', 'iwsk_designer']);
+  if (counted) editComments((weeks) => [...weeks, { date: '2026-12-30', replies: 1, quotes: 0 }]);
+};
 /** 12月24日の時点で記事の無かった、開催した回。 */
 const withoutArticle = FIXTURE.weeks.find(({ date }) => date === '2026-02-18');
 const NEW_ICON = 'https://pbs.twimg.com/profile_images/2099999999999999999/new_200x200.jpg';
@@ -157,12 +169,18 @@ const passes = [
   ['2027年1月2日に取り直す', () => editData((data) => { data.fetchedAt = { from: '2027-01-02T08:02:35+09:00', to: '2027-01-02T08:04:37+09:00' }; })],
   ['年をまたいで取り直す', () => editData((data) => { data.fetchedAt = { from: '2026-12-31T23:58:00+09:00', to: '2027-01-01T00:03:00+09:00' }; })],
   ['ホストを外す設定にする', () => hide('tsuyoshi_osiire'), () => {
+    // 補足でホストのことばを引いた名言も、いっしょに外れる。
+    assert.ok(!read('dist/2026/index.html').includes('リードできるっていうのは'));
     assert.match(read('dist/2026/index.html'), /<p class="cover-intro"[^>]*>毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。<\/p>/);
   }],
   ['外す設定で、一言もあいさつも0件になる', () => hide('tsuyoshi_osiire', 'iwsk_designer')],
   ['トップの案内の期限が過ぎる', () => replace(SETTINGS, /noticeUntil = '[^']+'/, "noticeUntil = '2026-01-31'")],
 ];
 const stops = [
+  ['52週目を開催として足し、コメントの数を足し忘れる', /2026-12-30: コメントの数がありません/, () => held52('仮の回？', false)],
+  ['名言を採用したセリフを、記事のほうで直す', /名言 2026-01-28 #76: 記事のセリフと一致しません/, () => replace(JANUARY, '相互理解の機会', '相互理解のチャンス')],
+  ['名言集の補足で引いたことばを、記事のほうで直す', /名言 2026-01-28 #76: 補足の/, () => replace(JANUARY, 'リードできるっていうのは', 'リードするっていうのは')],
+  ['名言集の注記を hidden にする', /属性 hidden/, () => replace(PAGE, 'id="quotes-note"', 'id="quotes-note" hidden')],
   ['未採用の短いセリフを、共通のフッターに直接書く', /共通の部分: 記事のセリフ/, () => replace(BASE, '</footer>', `<p>${UNUSED}</p></footer>`)],
   ['未採用の短いセリフを、共通の JS からことばの見出しに足す', /共通の部分: 記事のセリフ/, () => {
     write('public/common.js', `document.querySelector('#words-title')?.append('${UNUSED}')`);

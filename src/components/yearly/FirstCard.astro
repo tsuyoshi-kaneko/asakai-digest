@@ -1,5 +1,6 @@
 ---
 /** 順位を1つずつ明かす大きなカード。同じ値で並んだ回は、同じカードに全部出す。 */
+import Avatar from './Avatar.astro';
 import { monthDay, themeParts, type HeldWeek } from '../../lib/yearly';
 
 export interface Answer {
@@ -10,6 +11,8 @@ export interface Answer {
   prefix?: string;
   value: string;
   unit?: string;
+  /** その回に登壇者として記録された方。カードにだけ小さく添える。 */
+  people?: { label: string; icon?: string }[];
 }
 
 interface Props {
@@ -28,14 +31,20 @@ const { id, class: kind, rank, title, answers, art } = Astro.props;
 
 <article class:list={['first', kind]} id={id}>
   <h3><span class="first-no">{rank}<small>位</small></span> <span class="first-title">{title.map((part) => <span>{part}</span>)}</span></h3>
-  {answers.map(({ week, link, prefix, value, unit }) => (
+  {answers.map(({ week, link, prefix, value, unit, people = [] }) => (<>
     <a class="first-answer" {...link}>
       <span class="first-when"><time datetime={week.date}>{monthDay(week.date)}</time>・第{week.session}回</span>
-      <span class="first-theme">{themeParts(week.theme).map((part, i) => <>{i > 0 && <wbr />}{part}</>)}</span>
+      <span class="first-theme">{themeParts(week.theme).map((part, i) => <>{i > 0 && <wbr />}{part.split(/(ものづくり)/).map((word) => (word === 'ものづくり' ? <span class="first-keep">{word}</span> : word))}</>)}</span>
       <span class="first-value">{prefix && <small class="first-prefix">{prefix}</small>}<span class="first-number">{value}{unit && <small>{unit}</small>}</span></span>
       <span class="first-go">{link.target ? <>Xのスペースを開く<span aria-hidden="true"> ↗</span></> : '記事を読む'}</span>
     </a>
-  ))}
+    {people.length > 0 && (
+      <div class="first-people">
+        <p>話した人</p>
+        <ul>{people.map(({ label, icon }) => <li><Avatar name={label} icon={icon} /><span>{label}</span></li>)}</ul>
+      </div>
+    )}
+  </>))}
   {art === 'sun' && <div class="sunrise" aria-hidden="true"><i class="sunrise-sun"></i><i class="sunrise-land"></i></div>}
   {art === 'cup' && <div class="cup" aria-hidden="true"></div>}
 </article>

@@ -13,8 +13,8 @@ const day = (iso) => `${Number(iso.slice(0, 4))}年${monthDay(iso.slice(0, 10))}
 const hourOf = (iso) => Number(iso.slice(11, 13));
 const clock = (iso) => `${hourOf(iso)}:${iso.slice(14, 16)}`;
 
-/** quoted は、一言を載せている記事の日付。 */
-export function pageCopy({ data, year, people, host, base, quoted }) {
+/** quoted は一言を、said は名言を載せている記事の日付。 */
+export function pageCopy({ data, year, people, host, base, comments, quoted, said = [] }) {
   const { held, first, last } = year;
   const until = monthDay(data.period.to);
   const term = `${data.year}年${monthDay(data.period.from)}から${until}まで`;
@@ -34,6 +34,16 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
   const gaps = held.map((week) => Math.abs(week.participants - (week.live + week.replay))).filter(Boolean).sort((a, b) => a - b);
   const gapRange = gaps[0] === gaps.at(-1) ? gaps[0] : `${gaps[0]}〜${gaps.at(-1)}`;
   const seconds = held.reduce((sum, week) => sum + week.seconds, 0);
+
+  // コメントの数の取得日時。ほかの回と違う日に取得した回だけ、日を書く。
+  const counted = comments?.fetchedAt ?? data.fetchedAt;
+  const countedEnd = counted.from.slice(0, 10) === counted.to.slice(0, 10) ? '' : `${day(counted.to)} `;
+  const countedLate = (comments?.weeks ?? []).filter((week) => week.fetchedOn).map((week) => `${monthDay(week.date)}だけは、${day(week.fetchedOn)}に取得した値です。`);
+
+  const countedRange = `${day(counted.from)} ${clock(counted.from)}〜${countedEnd}${clock(counted.to)}（日本時間）`;
+  const countedApart = countedRange !== range || countedLate.length > 0;
+  let [replies, quotes] = [0, 0];
+  for (const week of comments?.weeks ?? []) { replies += week.replies; quotes += week.quotes; }
 
   const weekName = (week) => `${monthDay(week.date)} ${isHeld(week) ? `第${week.session}回` : STATUS_LABEL[week.status]}`;
   const title = `${siteName}　${data.year}年の振り返り`;
@@ -59,7 +69,7 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
     ],
     frameElements: ['A', 'HEADER', 'DIV', 'NAV', 'MAIN', 'FOOTER', 'P'],
 
-    /** 区画の並びと、部品（一言、あいさつ、年表の行、名簿、順位を明かすカード、ランキングの行）を除いて残る文字とリンク。 */
+    /** 区画の並びと、部品（一言、名言、あいさつ、年表の行、名簿、順位を明かすカード、ランキングの行）を除いて残る文字とリンク。 */
     regions: [
       ['.cover', [
         siteName, `${data.year}年の振り返り`, term, `水曜の朝の${held.length}回を、まるごと振り返ります。`, 'めくってみる',
@@ -70,26 +80,32 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
       ['#totals', [
         '今年、聴いてくれた数（ライブ＋リプレイ）は…', `延べ${formatCount(year.participants)}`,
         '今年、みんなで話した時間は…', `${formatCount((seconds - (seconds % 60)) / 60)}分`, `（約${(seconds / 3600).toFixed(0)}時間）`,
-        '水曜の朝は…', `${held.length}回`, `（第${first.session}回から第${last.session}回）`,
+        '水曜の朝は…', `${held.length}回`,
         'スピーカーに来てくれた人は…', `${people.length}人`,
-      ], []],
+      ], ['#people']],
 
       ['#ranking', [
         `${data.year}年、よく聴かれたテーマは？`, `数字はXの集計値で、${fetched}に取得した時点のものです。`,
         // ここに、聴いてくれた数の3位から1位のカード（元データと照合する）。
-        '聴いてくれた数（ライブ＋リプレイ）のTOP10', '気になる回から、開いてみてください。', '同じ値の回は同じ順位で、10位までを全部のせています。',
+        '聴いてくれた数（ライブ＋リプレイ）4位から10位まで', '1位から3位は、上のカードにあります。', '気になる回から、開いてみてください。', '同じ値の回は同じ順位で、10位までを全部のせています。',
         // ここに、内訳の1位のカード2枚。続けて、タブと、それぞれの見出し。
-        'ライブとリプレイのTOP10', 'ライブで聴いた人', '再生（リプレイ）', 'ライブで聴いた人', '再生（リプレイ）',
+        'ライブとリプレイの2位から10位まで', 'それぞれの1位は、上のカードにあります。', 'ライブで聴いた人', '再生（リプレイ）', 'ライブで聴いた人', '再生（リプレイ）',
       ], []],
 
       ['#angles', [
-        'ちがう角度で見ると', '最近の回ほどリプレイがまだ伸びている途中なので、ライブの比率が高めに出ます。',
+        'ちがう角度で見ると', '1位は大きなカードに、2位から5位までは一覧にのせています。', '最近の回ほどリプレイがまだ伸びている途中なので、ライブの比率が高めに出ます。',
       ], []],
 
       ['#words', [
         `${held.length}回のテーマのことばを、数えてみました`,
         `「？」がつく回${year.themesWith('？')}回`, `「デザイナー」がつく回${year.themesWith('デザイナー')}回`, `「AI」がつく回${year.themesWith('AI')}回`,
       ], []],
+
+      ['#quotes', [
+        `${data.year}年の名言集`, '公開した記事から、ひとことで印象に残るセリフを集めました。', '当日の掛け合いは、下の', '「記事に載っている一言」', 'でどうぞ。',
+        'AI要約', 'AIが要約した記事からの抜粋で、本人の言葉そのままの記録ではありません。', 'セリフの一部だけを載せたものもあります。',
+        '引用元の各記事には、次の注記があります。', aiNotice,
+      ], ['#voices']],
 
       ['#find', [
         '回を探す', '話した方はお名前で、聴いていた方は覚えていることばや月で探せます。',
@@ -106,9 +122,9 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
       ], [monthLinks[0], ...data.weeks.map((week) => `#week-${week.date}`), ...monthLinks]],
 
       ['#voices', [
-        '記事に載っている一言', '公開した記事から、当日のやりとりを紹介します。',
+        '記事に載っている一言', '公開した記事から、当日の掛け合いを、ひとまとまりで抜き出しました。', 'ひとことの名言は、上の', `「${data.year}年の名言集」`, 'にあります。',
         'AI要約', '引用元の各記事には、次の注記があります。', aiNotice,
-      ], []],
+      ], ['#quotes']],
 
       ['#people', [
         '今年、スピーカーに来てくれた人',
@@ -126,17 +142,21 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
         'このページについて', 'このページの構成と地の文は、公開した記事とXの集計値をもとに、AIを使って作っています。',
         '集計について',
         '対象', `${term}の水曜、${data.weeks.length}週。`,
-        '取得', `${range}にXから取得した値です。`,
+        '取得', `${range}にXから取得した値です。`, countedApart ? 'コメント数の例外は、下の「コメントが多かった回」に書いています。' : '',
         '延べ', '各回の値の合計です。同じ人が別の回を聴けば、その回ごとに数えます。',
         '聴いてくれた数', 'Xが返す参加人数の値を、そのまま使っています。',
         gaps.length > 0 ? `ライブとリプレイの合計とほぼ一致し、${gaps.length}回だけ、${gapRange}の差があります。` : 'ライブとリプレイの合計と一致します。',
         'リプレイ', '取得したあとも増えます。', '人数か回数か確かめられていないため、単位を付けていません。',
         '話した時間', '各回の開始から終了までの長さの合計です。', '1分に満たない分は切り捨てています。',
-        '順位', '値の大きい順です。', '同じ値の回は同じ順位にし、TOP10は10位まで、「ちがう角度で見ると」は5位までの回をすべて載せています。', '比率は、四捨五入する前の値で比べています。',
+        '順位', '値の大きい順です。', '同じ値の回は同じ順位にし、「ちがう角度で見ると」は5位まで、ほかは10位までの回をすべて載せています。',
+        '大きなカードに出した回（聴いてくれた数は1位から3位まで、ほかは1位）は、一覧では省いています。', '一覧の棒は、1位の値を端までとした長さです。', '比率は、四捨五入する前の値で比べています。',
         'あとから伸びた回', 'リプレイの値を、ライブで聴いた人数で割った値の順です。', '小数第1位までに四捨五入しています。',
         'その場で聴かれた回', 'ライブで聴いた人数が、聴いてくれた数に占める割合の順です。', '小数点以下を四捨五入しています。',
         'にぎやかだった回', '登壇者の数の順です。',
-        '登壇者', 'Xにホスト・共同ホスト・スピーカーとして記録された方です。',
+        'コメントが多かった回', '各回のスペースを共有した投稿についた、リプライと引用の数の合計の順です。', 'いいねとリポストは含みません。',
+        `${held.length}回の合計は、リプライ${formatCount(replies)}件＋引用${formatCount(quotes)}件＝${formatCount(replies + quotes)}件です。`,
+        `${countedRange}に取得した値です。`, ...countedLate,
+        '登壇者', 'Xにホスト・共同ホスト・スピーカーとして記録された方です。', 'カードの「話した人」も同じです。',
         '4月22日', '部屋を作り直したため、作り直した部屋だけの値です。',
         '5月20日', '途中で部屋を作り直して再開したため、再開した部屋だけの値です。',
         '開催を確認できず', 'スペースも告知も見つからなかった週です。開かなかった、という意味ではありません。',
@@ -147,6 +167,7 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
     /** 画面や読み上げに出る属性。[要素, 属性, ページに出る順の値の全部] */
     attributes: [
       ['#totals', 'aria-label', ['一年の合計']],
+      ['.total-value > a', 'aria-label', [`${people.length}人の一覧を見る`]],
       ['.band-months', 'aria-label', [`${data.year}年の水曜`]],
       ['.mark', 'aria-label', data.weeks.map(weekName)],
       ['.mark', 'title', data.weeks.map(weekName)],
@@ -166,7 +187,8 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
       ['#find-date option', 'value', ['', ...held.map((week) => week.date)]],
       ['.month-nav', 'aria-label', ['月の目次']],
       ['.week', 'data-people', held.map((week) => people.filter((person) => person.dates.includes(week.date)).map(personLabel).join('\n'))],
-      ['.voice-more a', 'aria-label', quoted.map((date) => `${monthDay(date)}の回の記事を読む`)],
+      ['.voice .voice-more a', 'aria-label', quoted.map((date) => `${monthDay(date)}の回の記事を読む`)],
+      ['.saying .voice-more a', 'aria-label', said.map((date) => `${monthDay(date)}の回の記事を読む`)],
       ['#closing', 'aria-label', ['お礼']],
     ],
 
@@ -176,10 +198,10 @@ export function pageCopy({ data, year, people, host, base, quoted }) {
       'aria-labelledby': 'section', datetime: 'time', for: 'label',
       name: 'input, select', type: 'button, script', src: 'script', list: '#find-person', autocomplete: '#find-form',
       hidden: '#find-form, #find-actions, #timeline-filter',
-      role: '#find-status, #ai-note', 'aria-live': '#find-status',
+      role: '#find-status, #ai-note, #quotes-note', 'aria-live': '#find-status',
       'aria-hidden': '.cover-arrow, .week-go > span, .rank-go > span, .rank-bar, .first-go > span, .sunrise, .cup, .y-avatar, .confetti',
       style: '.mark, .confetti > i, .rank-bar',
-      'data-clear': 'button', 'data-date': '.week', 'data-held': '.week', 'data-quote': '.voice, .greeting',
+      'data-clear': 'button', 'data-date': '.week', 'data-held': '.week', 'data-quote': '.voice, .saying, .greeting',
     },
 
     /** ほかのページに無い、外の読み込み。見出しと大きな数字の書体だけ。1文字でも違う URL は止まる。 */

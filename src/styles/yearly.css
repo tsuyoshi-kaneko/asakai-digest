@@ -90,6 +90,7 @@ body:has(.yearly) .wrap {
 .first,
 #angles,
 #words,
+#quotes,
 #people,
 #voices,
 .closing {
@@ -101,6 +102,7 @@ body:has(.yearly) .wrap {
 
 /* 白い紙の上。 */
 .voice,
+.saying,
 .angle-list {
   --muted: #4d5672;
   --faint: #5a627c;
@@ -435,6 +437,17 @@ body:has(.yearly) .wrap {
   font-weight: 700;
 }
 
+/* 名簿へ移る人数。数字の見た目は変えず、細い線だけを添える（下線だと、数字と単位の間で切れる）。 */
+.total-value a {
+  display: inline-block;
+  border-bottom: 2px solid;
+  text-decoration: none;
+}
+
+.total-value a:hover {
+  box-shadow: 0 2px 0 currentcolor;
+}
+
 .total.is-listens { --bg: var(--mist); --big: min(30vw, 25rem, 46svh); }
 .total.is-minutes { --bg: var(--peach); --big: min(26.5vw, 23rem, 46svh); }
 .total.is-sessions { --bg: var(--apricot); --big: min(54vw, 30rem, 46svh); }
@@ -505,6 +518,57 @@ body:has(.yearly) .wrap {
 
 .ranking > .first > .first-answer:last-child {
   margin-bottom: auto;
+}
+
+.first-keep {
+  white-space: nowrap;
+}
+
+/* その回に話した人。リンクのすぐ下に、小さく添える。 */
+.first-people {
+  --face: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-4);
+  margin-top: calc(-1 * var(--s-3));
+  font-size: var(--fs-meta);
+}
+
+.ranking > .first > .first-people:last-child {
+  margin-bottom: auto;
+}
+
+/* 同じ順位の回が続くとき。 */
+.first-people + .first-answer {
+  margin-top: var(--s-5);
+}
+
+.first-people p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.first-people ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.first-people li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.first-people li > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* 順位の札は、小さな朝日。 */
@@ -678,6 +742,7 @@ body:has(.yearly) .wrap {
 }
 
 .rank-tabs {
+  margin-top: var(--s-5);
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: var(--s-2);
@@ -829,38 +894,6 @@ body:has(.yearly) .wrap {
   line-height: 1.35;
 }
 
-.top10 .is-first a {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  margin-bottom: var(--s-4);
-  padding: var(--s-6);
-  border-radius: 32px;
-  background: var(--hue, var(--apricot));
-}
-
-.rank-panels > .is-live { --hue: var(--butter); }
-.rank-panels > .is-replay { --hue: var(--sky); }
-
-.top10 .is-first .rank-no,
-.top10 .is-first .rank-value {
-  font-size: clamp(3.25rem, 1.6rem + 5vw, 6.5rem);
-}
-
-.top10 .is-first .rank-theme {
-  font-family: var(--display);
-  font-size: clamp(1.75rem, 1.2rem + 2vw, 3rem);
-  font-weight: 800;
-  line-height: 1.35;
-}
-
-.top10 .is-first .rank-when,
-.top10 .is-first .rank-go {
-  color: var(--navy);
-}
-
-.top10 .is-first .rank-bar {
-  display: none; /* 1位はいつも端まで */
-}
-
 /* ---- ちがう角度で見ると。大きな1位のカードと、白い紙の一覧。 ---- */
 #angles {
   --bg: var(--mist);
@@ -891,6 +924,7 @@ body:has(.yearly) .wrap {
 .angle.is-later .first { --bg: var(--apricot); }
 .angle.is-there .first { --bg: var(--light); }
 .angle.is-lively .first { --bg: var(--sky); }
+.angle.is-comments .first { --bg: var(--peach); }
 
 .angle .first h3 {
   margin: 0;
@@ -986,6 +1020,80 @@ body:has(.yearly) .wrap {
 .words-label {
   font-family: var(--sans);
   font-size: var(--fs-title);
+}
+
+/* ---- 名言集。ひとことずつの小さな札。ランキングより静かに。 ---- */
+#quotes {
+  --bg: var(--sky);
+}
+
+#quotes h2 {
+  font-size: clamp(1.75rem, 1.2rem + 2.6vw, 3.5rem);
+}
+
+.sayings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+  margin-top: var(--s-6);
+}
+
+.saying {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: var(--s-6) var(--s-6) var(--s-4);
+  border-radius: 28px;
+  background: var(--paper-white);
+}
+
+.saying .voice-note {
+  text-wrap: pretty;
+  word-break: auto-phrase;
+  margin: 0 0 var(--s-4);
+}
+
+.saying .voice-note span {
+  display: block;
+}
+
+.saying blockquote {
+  margin: 0 0 var(--s-5);
+}
+
+.saying blockquote p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: var(--fs-quote);
+  line-height: 1.8;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+
+.saying figcaption {
+  margin-top: auto;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.saying .face-name {
+  font-weight: 700;
+}
+
+.saying-source {
+  margin: var(--s-1) 0 0;
+  font-size: var(--fs-meta);
+  color: var(--muted);
+}
+
+.saying-theme {
+  display: block;
+  word-break: auto-phrase;
+}
+
+.saying .voice-more {
+  margin: 0;
 }
 
 /* ---- 回を探す ---- */
@@ -1906,28 +2014,14 @@ body:has(.yearly) .wrap {
     font-size: 1.375rem;
   }
 
-  .top10 .is-first a {
+  .sayings {
     grid-template-columns: minmax(0, 1fr);
-    padding: var(--s-5);
+    gap: var(--s-4);
+    margin-inline: calc(-1 * var(--s-3));
   }
 
-  .top10 .is-first a > span {
-    grid-column: 1;
-    grid-row: auto;
-    text-align: left;
-  }
-
-  .top10 .is-first .rank-no {
-    margin-bottom: var(--s-3);
-  }
-
-  .top10 .is-first .rank-value {
-    margin: var(--s-3) 0;
-    font-size: min(4.5rem, 32vw);
-  }
-
-  .top10 .is-first small {
-    font-size: 1.25rem;
+  .saying {
+    padding: var(--s-5) var(--s-5) var(--s-3);
   }
 
   .angle .first {

@@ -1,0 +1,230 @@
+{
+  "source": "各回のスペースを共有した投稿（AudioSpaceById の metadata.tweet_results）の reply_count と quote_count",
+  "fetchedAt": {
+    "from": "2026-12-24T08:02:35+09:00",
+    "to": "2026-12-24T08:04:37+09:00"
+  },
+  "weeks": [
+    {
+      "date": "2026-01-07",
+      "replies": 0,
+      "quotes": 0
+    },
+    {
+      "date": "2026-01-14",
+      "replies": 1,
+      "quotes": 1
+    },
+    {
+      "date": "2026-01-28",
+      "replies": 3,
+      "quotes": 1
+    },
+    {
+      "date": "2026-02-04",
+      "replies": 10,
+      "quotes": 1
+    },
+    {
+      "date": "2026-02-11",
+      "replies": 0,
+      "quotes": 1
+    },
+    {
+      "date": "2026-02-18",
+      "replies": 1,
+      "quotes": 0
+    },
+    {
+      "date": "2026-02-25",
+      "replies": 0,
+      "quotes": 0
+    },
+    {
+      "date": "2026-03-04",
+      "replies": 6,
+      "quotes": 1
+    },
+    {
+      "date": "2026-03-11",
+      "replies": 8,
+      "quotes": 2
+    },
+    {
+      "date": "2026-03-18",
+      "replies": 1,
+      "quotes": 1
+    },
+    {
+      "date": "2026-04-08",
+      "replies": 2,
+      "quotes": 1
+    },
+    {
+      "date": "2026-04-15",
+      "replies": 8,
+      "quotes": 0,
+      "fetchedOn": "2026-12-27"
+    },
+    {
+      "date": "2026-04-22",
+      "replies": 1,
+      "quotes": 1
+    },
+    {
+      "date": "2026-05-06",
+      "replies": 1,
+      "quotes": 0
+    },
+    {
+      "date": "2026-05-13",
+      "replies": 4,
+      "quotes": 1
+    },
+    {
+      "date": "2026-05-20",
+      "replies": 3,
+      "quotes": 1
+    },
+    {
+      "date": "2026-05-27",
+      "replies": 2,
+      "quotes": 0
+    },
+    {
+      "date": "2026-06-03",
+      "replies": 0,
+      "quotes": 0
+    },
+    {
+      "date": "2026-06-10",
+      "replies": 2,
+      "quotes": 0
+    },
+    {
+      "date": "2026-06-17",
+      "replies": 9,
+      "quotes": 2
+    },
+    {
+      "date": "2026-06-24",
+      "replies": 1,
+      "quotes": 0
+    },
+    {
+      "date": "2026-07-01",
+      "replies": 8,
+      "quotes": 1
+    },
+    {
+      "date": "2026-07-08",
+      "replies": 5,
+      "quotes": 0
+    },
+    {
+      "date": "2026-07-15",
+      "replies": 0,
+      "quotes": 1
+    },
+    {
+      "date": "2026-07-22",
+      "replies": 4,
+      "quotes": 1
+    },
+    {
+      "date": "2026-07-29",
+      "replies": 0,
+      "quotes": 1
+    },
+    {
+      "date": "2026-08-05",
+      "replies": 0,
+      "quotes": 0
+    },
+    {
+      "date": "2026-08-12",
+      "replies": 1,
+      "quotes": 0
+    },
+    {
+      "date": "2026-08-19",
+      "replies": 9,
+      "quotes": 0
+    },
+    {
+      "date": "2026-08-26",
+      "replies": 1,
+      "quotes": 0
+    },
+    {
+      "date": "2026-09-09",
+      "replies": 1,
+      "quotes": 0
+    },
+    {
+      "date": "2026-09-16",
+      "replies": 1,
+      "quotes": 0
+    },
+    {
+      "date": "2026-09-23",
+      "replies": 1,
+      "quotes": 0
+    },
+    {
+      "date": "2026-10-07",
+      "replies": 1,
+      "quotes": 2
+    },
+    {
+      "date": "2026-10-14",
+      "replies": 1,
+      "quotes": 1
+    },
+    {
+      "date": "2026-10-21",
+      "replies": 4,
+      "quotes": 0
+    },
+    {
+      "date": "2026-10-28",
+      "replies": 0,
+      "quotes": 2
+    },
+    {
+      "date": "2026-11-04",
+      "replies": 1,
+      "quotes": 1
+    },
+    {
+      "date": "2026-11-11",
+      "replies": 0,
+      "quotes": 1
+    },
+    {
+      "date": "2026-11-18",
+      "replies": 1,
+      "quotes": 1
+    },
+    {
+      "date": "2026-11-25",
+      "replies": 2,
+      "quotes": 1
+    },
+    {
+      "date": "2026-12-02",
+      "replies": 2,
+      "quotes": 1
+    },
+    {
+      "date": "2026-12-09",
+      "replies": 0,
+      "quotes": 1
+    },
+    {
+      "date": "2026-12-23",
+      "replies": 0,
+      "quotes": 1
+    }
+  ]
+}

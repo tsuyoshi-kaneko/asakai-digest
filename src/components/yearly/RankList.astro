@@ -1,5 +1,5 @@
 ---
-/** ランキングの一覧。TOP10 と「ちがう角度で見ると」で同じ組み方にする。 */
+/** ランキングの一覧。聴いてくれた数・内訳・「ちがう角度で見ると」で同じ組み方にする。カードに出した順位は、渡す側で省く。 */
 import { monthDay, themeParts } from '../../lib/yearly';
 import type { Answer } from './FirstCard.astro';
 
@@ -18,7 +18,7 @@ const { rows } = Astro.props;
 
 <ol class="ranks">
   {rows.map(({ rank, week, link, prefix, value, unit, detail, bar }) => (
-    <li class={rank === 1 ? 'is-first' : rank <= 3 ? 'is-upper' : undefined}>
+    <li class={rank <= 3 ? 'is-upper' : undefined}>
       <a {...link}>
         <span class="rank-no">{rank}<small>位</small></span>
         <span class="rank-when"><time datetime={week.date}>{monthDay(week.date)}</time>・第{week.session}回</span>

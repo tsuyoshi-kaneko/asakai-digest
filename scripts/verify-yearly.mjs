@@ -23,8 +23,9 @@ import { hiddenHandles, noticeUntil } from '../src/data/yearly-2026-settings.ts'
 import { displayName } from '../src/lib/yearly-search.ts';
 import {
   STATUS_LABEL, formatCount, iconOf, isHeld, monthDay, monthId, monthOf, noticeIsOpen, peopleOn, personLabel,
-  resolveQuotes, sameTheme, summarizeYear, visiblePeople, weekId,
+  resolveQuotes, resolveSayings, sameTheme, summarizeYear, visiblePeople, weekId,
 } from '../src/lib/yearly.ts';
+import { parseBlocks } from '../src/lib/blocks.ts';
 import { readArticles } from './articles.mjs';
 import sharp from 'sharp';
 import { renderCard } from '../src/lib/og.ts';
@@ -59,6 +60,8 @@ export function loadInputs(dist = 'dist') {
     homeHtml: html('.'),
     data: json('src/data/yearly-2026.json'),
     voicesData: json('src/data/yearly-2026-voices.json'),
+    commentsData: json('src/data/yearly-2026-comments.json'),
+    sayingsData: json('src/data/yearly-2026-quotes.json'),
     assets: yearlyAssets(dist, base),
     articles: readArticles(),
     hidden: hiddenHandles,
@@ -72,7 +75,7 @@ export function loadInputs(dist = 'dist') {
 
 /** 照合が通れば、結果の一行と、公開は止めないが人が見たほうがよいこと（warnings）を返す。 */
 
-export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, assets, articles, hidden, noticeUntil, base, cardSource }) {
+export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, commentsData, sayingsData, assets, articles, hidden, noticeUntil, base, cardSource }) {
   const warnings = [];
   const { excluded, ...adopted } = voicesData;
   const document = parse(html);
@@ -111,7 +114,8 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   // 一言: 画面に見える話者・本文・改段落と、カードの中の文字とリンクの全部が、採用の一覧（＝記事）と一致する。
   const options = { hidden, excluded };
   const voices = resolveQuotes(adopted.voices, articles, options);
-  const copy = pageCopy({ data, year, people, host, base, quoted: voices.map(({ spec }) => spec.article) });
+  const sayings = resolveSayings(sayingsData, articles, options);
+  const copy = pageCopy({ data, year, people, host, base, comments: commentsData, quoted: voices.map(({ spec }) => spec.article), said: sayings.map(({ spec }) => spec.article) });
   const cards = all('.voice');
   assert.deepEqual(cards.map((card) => card.getAttribute('data-quote')), voices.map(({ spec }) => spec.article), '一言の並び');
   cards.forEach((card, i) => {
@@ -174,6 +178,43 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     assert.equal(spec.month, monthOf(spec.article), `${label}: 月`);
   });
 
+  // 名言集: 話者・ことば・補足・日付・テーマ・リンク・アイコン。ことばは、記事のセリフの全部か連続した一部。
+  const notes = all('.saying');
+  assert.deepEqual(notes.map((card) => card.getAttribute('data-quote')), sayings.map(({ spec }) => spec.article), '名言の並び');
+  const personIcon = (handle, fallback) => {
+    const person = people.find((item) => item.handle.toLowerCase() === handle.toLowerCase());
+    return iconStyle((person && iconOf(person, articles)) ?? fallback);
+  };
+  notes.forEach((card, i) => {
+    const { spec, id, line } = sayings[i];
+    const label = `名言 ${spec.article}`;
+    const week = data.weeks.find((item) => item.date === spec.article);
+    assert.equal(one('blockquote > p', card).textContent, spec.text, `${label}: ことば`);
+    assert.ok(
+      parseBlocks(articles.find((item) => item.date === spec.article).body)
+        .some((block) => block.type === 'line' && block.speaker === one('.face-name', card).textContent && block.text.includes(spec.text)),
+      `${label}: 話者が記事と違います`,
+    );
+    assert.equal(all('.voice-note', card).length, spec.context ? 1 : 0, `${label}: 補足`);
+    assert.equal(iconUrl(card), personIcon(line.handle, line.icon), `${label}: アイコン`);
+    matches(
+      card,
+      `${spec.context ? `このページの補足${spec.context}` : ''}${spec.text}${initial(spec.speaker)}${spec.speaker}${monthDay(week.date)}・第${week.session}回${week.theme}この回の記事を読む`,
+      [`https://x.com/${line.handle}`, digest(id)],
+      label,
+    );
+    assert.equal(one('time', card).getAttribute('datetime'), week.date, label);
+    // 一言・あいさつと、同じセリフを使わない。
+    for (const { spec: other, lines } of [...voices, ...greetings]) {
+      const same = other.article === spec.article && lines.some(({ type, text }) => type === 'line' && (text.includes(spec.text) || spec.text.includes(text)));
+      assert.ok(!same, `${label}: 一言かあいさつと同じセリフです`);
+    }
+  });
+  const sayingsNote = one('#quotes-note');
+  const inQuotes = [...one('#quotes').children].slice(2);
+  assert.ok(inQuotes[0] === sayingsNote && inQuotes[1] === one('.sayings'), '名言集の区画: 注記、名言の順に並んでいません');
+  for (const card of notes) assert.ok(card.parentElement.matches('#quotes > .sayings'), '名言が、名言集の区画の外にあります');
+
   // 引用の置き場所。一言は、AI注記のすぐあとに続けて並ぶ。あいさつは、その月の見出しの中で、注記へのリンクが付く（上で照合）。
   const note = one('#ai-note');
   const inVoices = [...one('#voices').children].slice(2);
@@ -182,7 +223,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
 
   // 引用の組み方をした要素は、上で照合したものと注記の写しだけ。
   assert.equal(all('.speech, .narration').length, voices.flatMap(({ lines }) => lines).length);
-  assert.equal(all('blockquote, q').length, greetings.flatMap(({ lines }) => lines).length + 1);
+  assert.equal(all('blockquote, q').length, greetings.flatMap(({ lines }) => lines).length + sayings.length + 1);
 
   // 年表: 全週がデータどおりに並び、行き先がいまの記事の有無と合う。行に、決めた項目のほかの文字は無い。
   const rows = all('.week');
@@ -220,6 +261,12 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   const ratio = (a, b) => (b > 0 ? [a, b] : [0, 1]);
   const speakersOn = (week) => data.people.reduce((count, person) => count + (person.dates.includes(week.date) ? 1 : 0), 0);
   const tenths = (week) => String(rounded(week.replay * 10, week.live)).padStart(2, '0');
+  const commentsOn = (week) => {
+    const found = commentsData.weeks.filter(({ date }) => date === week.date);
+    assert.equal(found.length, 1, `コメントの数 ${week.date}: 1行ではありません`);
+    return found[0];
+  };
+  const breakdown = (week) => `リプライ${commentsOn(week).replies} ＋ 引用${commentsOn(week).quotes}`;
   const count = (key) => (week) => [week[key], 1];
   const rankings = {
     listens: { name: '聴いてくれた数', size: count('participants'), show: (week) => formatCount(week.participants), lowest: 10 },
@@ -236,6 +283,11 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
       detail: (week) => `ライブ${formatCount(week.live)} ÷ 全体${formatCount(week.participants)}`,
     },
     lively: { name: 'にぎやかだった回', size: (week) => [speakersOn(week), 1], show: (week) => `${speakersOn(week)}人`, card: (week) => `登壇者${speakersOn(week)}人`, lowest: 5 },
+    comments: {
+      name: 'コメントが多かった回', size: (week) => [commentsOn(week).replies + commentsOn(week).quotes, 1], lowest: 5,
+      show: (week) => `${formatCount(commentsOn(week).replies + commentsOn(week).quotes)}件`, card: (week) => `${breakdown(week)}${rankings.comments.show(week)}`,
+      detail: breakdown,
+    },
   };
   for (const ranking of Object.values(rankings)) {
     ranking.top = year.held
@@ -253,6 +305,8 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     [year.held.reduce((sum, week) => sum + week.participants, 0), (seconds - (seconds % 60)) / 60, year.held.length, people.length].map(formatCount),
     '一年の合計の数字',
   );
+  // 人数は、数字と単位の全部が名簿へのリンク。カードの中のリンクは、この1つだけ。
+  assert.deepEqual(all('#totals a').map((link) => [link.parentElement.className, link.textContent, link.getAttribute('href')]), [['total-value', `${people.length}人`, '#people']], '人数のリンク');
 
   // 順位を明かすカード: 聴いてくれた数の3位→1位、内訳の1位、ちがう角度の1位。同じ値で並べば、同じカードに全部。
   const TITLE = '聴いてくれた数（ライブ＋リプレイ）';
@@ -260,7 +314,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     ...[3, 2, 1].map((rank) => ({ id: `place-${rank}`, key: 'listens', rank, title: TITLE })),
     { id: 'first-live', key: 'live', rank: 1, title: 'ライブでいちばん聴かれた回は…' },
     { id: 'first-replay', key: 'replay', rank: 1, title: 'リプレイでいちばん聴かれた回は…' },
-    ...['later', 'there', 'lively'].map((key) => ({ id: `angle-${key}`, key, rank: 1, title: rankings[key].name })),
+    ...['later', 'there', 'lively', 'comments'].map((key) => ({ id: `angle-${key}`, key, rank: 1, title: rankings[key].name })),
   ].map((card) => ({ ...card, weeks: rankings[card.key].top.filter(({ rank }) => rank === card.rank).map(({ week }) => week) }))
     .filter(({ weeks }) => weeks.length > 0);
   const firstCards = all('.first');
@@ -277,26 +331,42 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
       assert.equal(one('.first-value', answer).textContent, show(weeks[at]), `${label}: 値`);
       assert.equal(one('time', answer).getAttribute('datetime'), weeks[at].date, `${label}: 日付`);
     });
+    // 話した人: その回に登壇者として記録された方の全員を、名簿と同じ並び・名前・アイコンで。いなければ欄ごと無い。
+    const spoke = weeks.map((week) => peopleOn(people, week.date));
+    const groups = all('.first-people', card);
+    assert.equal(groups.length, spoke.filter((list) => list.length > 0).length, `${label}: 話した人の欄`);
+    answers.forEach((answer, at) => {
+      if (spoke[at].length === 0) return;
+      const group = answer.nextElementSibling;
+      assert.ok(group?.matches('.first-people'), `${label}: 話した人の置き場所`);
+      assert.deepEqual(
+        all('li', group).map((item) => [item.lastElementChild.textContent, iconUrl(item)]),
+        spoke[at].map((person) => [displayName(person.name), iconStyle(iconOf(person, articles))]),
+        `${label}: 話した人`,
+      );
+    });
+    const spokeText = (list) => (list.length > 0 ? `話した人${list.map(({ name }) => `${initial(displayName(name))}${displayName(name)}`).join('')}` : '');
     matches(
       card,
-      `${rank}位${title}${weeks.map((week) => `${monthDay(week.date)}・第${week.session}回${week.theme}${show(week)}${goTo(week)}`).join('')}`,
+      `${rank}位${title}${weeks.map((week, at) => `${monthDay(week.date)}・第${week.session}回${week.theme}${show(week)}${goTo(week)}${spokeText(spoke[at])}`).join('')}`,
       weeks.map(destination),
       label,
     );
   });
 
-  // 一覧。
-  const lists = [['#ranking-listens', 'listens'], ['#ranking-live', 'live'], ['#ranking-replay', 'replay'], ['.angle.is-later .angle-list', 'later'], ['.angle.is-there .angle-list', 'there'], ['.angle.is-lively .angle-list', 'lively']];
+  // 一覧。上のカードに出した順位（聴いてくれた数は3位まで、ほかは1位）は省き、その次の順位から、決めた順位まで。
+  const lists = [['#ranking-listens', 'listens'], ['#ranking-live', 'live'], ['#ranking-replay', 'replay'], ['.angle.is-later .angle-list', 'later'], ['.angle.is-there .angle-list', 'there'], ['.angle.is-lively .angle-list', 'lively'], ['.angle.is-comments .angle-list', 'comments']];
   assert.deepEqual(all('.ranks'), lists.map(([selector]) => one(`${selector} > .ranks`)), 'ランキングの並び');
   assert.deepEqual(all('.rank-panels > section').map((list) => [list.id, one('h3', list).textContent]), [['ranking-live', rankings.live.name], ['ranking-replay', rankings.replay.name]], '内訳のランキング');
   assert.deepEqual(all('.rank-tabs > button').map((tab) => tab.textContent), [rankings.live.name, rankings.replay.name], 'ランキングのタブ');
-  assert.deepEqual(all('#angles > .angle').map((angle) => one('.first', angle).id), ['angle-later', 'angle-there', 'angle-lively'], 'ちがう角度の並び');
+  assert.deepEqual(all('#angles > .angle').map((angle) => one('.first', angle).id), ['angle-later', 'angle-there', 'angle-lively', 'angle-comments'], 'ちがう角度の並び');
   assert.ok(one('.angle.is-there .angle-list > .y-note'), 'その場で聴かれた回の注意書き');
   const ranked = lists.map(([selector, key]) => {
-    const { name, top, size, show, detail } = rankings[key];
+    const { name, top: ranks, size, show, detail } = rankings[key];
+    const top = ranks.filter(({ rank }) => rank > (key === 'listens' ? 3 : 1));
     const items = all(`${selector} > .ranks > li`);
     items.forEach((item, at) => {
-      assert.ok(at < top.length, `${name}: 件数（${rankings[key].lowest}位より下の回があります）`);
+      assert.ok(at < top.length, `${name}: 件数（範囲の外の回があります）`);
       const { week, rank } = top[at];
       const label = `${name} ${rank}位（${week.date}）`;
       assert.equal(one('.rank-no', item).textContent, `${rank}位`, `${label}: 順位`);
@@ -304,7 +374,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
       assert.equal(one('time', item).getAttribute('datetime'), week.date, `${label}: 日付`);
       assert.equal(one('.rank-theme', item).textContent, week.theme, `${label}: テーマ`);
       const [a, b] = size(week);
-      const [c, d] = size(top[0].week);
+      const [c, d] = size(ranks[0].week);
       const bar = Number(one('.rank-bar', item).getAttribute('style').match(/^--w:([\d.]+)%$/)?.[1]);
       assert.ok(Math.abs(bar - (100 * a * d) / (b * c)) <= 0.051, `${label}: 棒の長さ`);
       matches(item, `${rank}位${monthDay(week.date)}・第${week.session}回${week.theme}${show(week)}${detail?.(week) ?? ''}${goTo(week)}`, [destination(week)], label);
@@ -332,10 +402,12 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
       `登壇者 ${person.handle}`,
     );
   });
-  const icons = [...voices.flatMap(({ lines }) => lines.map((line) => line.icon)), ...people.map((person) => iconOf(person, articles))];
+  const icons = [...voices.flatMap(({ lines }) => lines.map((line) => line.icon)), ...people.map((person) => iconOf(person, articles)),
+    ...sayings.map(({ line }) => personIcon(line.handle, line.icon)),
+    ...reveals.flatMap(({ weeks }) => weeks.flatMap((week) => peopleOn(people, week.date).map((person) => iconOf(person, articles))))];
   assert.equal(all('.y-avatar-image').length, icons.filter(Boolean).length, '記事と照合していない写真があります');
   // 外した方の名前・ハンドルは、特設のどこにも残らない。年表のテーマと、ほかの方のセリフの中のことばは、外しても変わらない決まり。
-  const kept = [...year.held.map((week) => week.theme), ...[...voices, ...greetings].flatMap(({ lines }) => lines.map((line) => plain(line.text)))]
+  const kept = [...year.held.map((week) => week.theme), ...[...voices, ...greetings].flatMap(({ lines }) => lines.map((line) => plain(line.text))), ...sayings.map(({ spec }) => spec.text)]
     .map(squash).sort((a, b) => b.length - a.length);
   const inMain = [one('main'), ...all('main *')].flatMap((element) => [
     ...[...element.attributes].map(({ value }) => value),
@@ -381,6 +453,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
   const published = [
     ...people.flatMap((person) => [person.name, person.handle, iconOf(person, articles)]),
     ...[...voices, ...greetings].flatMap(({ lines }) => lines.flatMap((line) => [line.text, line.speaker, line.handle, line.icon])),
+    ...sayings.flatMap(({ spec, line }) => [spec.text, spec.context, line.icon]),
     ...year.held.flatMap((week) => [week.theme, week.url]),
     ...copy.regions.flatMap(([, words]) => words),
     base, one('link[rel="canonical"]').getAttribute('href'),
@@ -443,8 +516,8 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
       continue;
     }
     if (copy.attributes.some(([selector, key]) => key === name && element.matches(selector))) continue;
-    // 写真は、一言と登壇者のところで記事と照合した。
-    if (name === 'style' && element.matches('.voice .y-avatar-image, .people .y-avatar-image')) continue;
+    // 写真は、一言・名言・話した人・登壇者のところで記事と照合した。
+    if (name === 'style' && element.matches('.voice .y-avatar-image, .people .y-avatar-image, .saying .y-avatar-image, .first-people .y-avatar-image')) continue;
     const allowed = Object.hasOwn(copy.structure, name) && element.matches(copy.structure[name]);
     assert.ok(allowed, `${where}使い方です（${element.nodeName}「${value.slice(0, 40)}」）。${fix}`);
     assert.ok(!japanese.test(readable(value)), `${where}文です「${value.slice(0, 40)}」。${fix}`);
@@ -457,16 +530,19 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
 
   // 読者に必ず見せるもの（AI注記、その写し、あいさつの出どころ）が、属性でもスタイルでも隠れていない。
   // 折りたたみ・別窓・JS の無いときだけの表示の中も、開かないと読めないので隠れているとみなす（注記の中も外も）。
-  assert.equal(note.className, 'ai-notice', 'AI注記の見た目が変わっています');
-  assert.deepEqual(
-    all('*', note).map((element) => [element.nodeName, element.className]),
-    [['SPAN', 'ai-notice-label'], ['SPAN', 'ai-notice-text'], ['BR', '']],
-    'AI注記の見た目が変わっています（要素）',
-  );
-  const mustShow = [note, one('.notice-copy'), ...all('.greeting figcaption')].flatMap((element) => {
+  for (const notice of [note, sayingsNote]) {
+    assert.equal(notice.className, 'ai-notice', 'AI注記の見た目が変わっています');
+    assert.deepEqual(
+      all('*', notice).map((element) => [element.nodeName, element.className]),
+      [['SPAN', 'ai-notice-label'], ['SPAN', 'ai-notice-text'], ['BR', '']],
+      'AI注記の見た目が変わっています（要素）',
+    );
+  }
+  const mustShow = [note, sayingsNote, ...all('.saying figcaption, .saying .voice-note'), one('.notice-copy'), ...all('.greeting figcaption')].flatMap((element) => {
     const around = [];
     for (let parent = element.parentElement; parent; parent = parent.parentElement) around.push(parent);
-    return [...around, element, ...all('*', element)];
+    // 写真は飾りなので、読み上げから外してある。名前は隣に文字で出る。
+    return [...around, element, ...all('*', element).filter((child) => !child.closest('.y-avatar'))];
   });
   const styles = [...assets.filter(({ name }) => name.endsWith('.css')).map(({ text }) => text), ...all('style').map((element) => element.textContent)];
   for (const element of new Set(mustShow)) {
@@ -572,7 +648,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, asset
     if (!copy.frameElements.includes(element.nodeName)) warnings.push(`共通の部分に、控えに無い要素があります（${element.nodeName}）`);
   }
 
-  const summary = `検証成功: 特設 /${data.year}/ ${rows.length}週（記事 ${toArticle}、X ${year.held.length - toArticle}）、一言 ${voices.length}件、あいさつ ${greetings.length}件、登壇者 ${people.length}名、ランキング ${ranked.join('・')}行`;
+  const summary = `検証成功: 特設 /${data.year}/ ${rows.length}週（記事 ${toArticle}、X ${year.held.length - toArticle}）、一言 ${voices.length}件、名言 ${sayings.length}件、あいさつ ${greetings.length}件、登壇者 ${people.length}名、ランキング ${ranked.join('・')}行`;
   return { summary, warnings: [...new Set(warnings)] };
 }
 

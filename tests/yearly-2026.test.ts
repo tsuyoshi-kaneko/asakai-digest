@@ -9,8 +9,8 @@ import { noticeUntil } from '../src/data/yearly-2026-settings.ts';
 import { parseBlocks } from '../src/lib/blocks.ts';
 import { displayName, hasConditions, matchesWeek, normalizeQuery, type Conditions } from '../src/lib/yearly-search.ts';
 import {
-  fetchedCopy, groupByMonth, iconOf, isHeld, noticeEnd, noticeIsOpen, peopleOn, personLabel, listenerGaps, rankAngles, rankWeeks, resolveQuote, resolveQuotes, sameTheme, sha256,
-  summarizeYear, themeParts, visiblePeople, yearCopy, type Article, type VoicesData, type YearlyData,
+  commentsFetchedApart, commentsFetchedCopy, commentsTotalCopy, fetchedCopy, groupByMonth, iconOf, isHeld, noticeEnd, noticeIsOpen, peopleOn, personLabel, listenerGaps, rankAngles, rankComments, rankWeeks, resolveQuote, resolveQuotes, resolveSaying, resolveSayings, sameTheme, sha256,
+  summarizeYear, themeParts, visiblePeople, yearCopy, type Article, type CommentsData, type SayingSpec, type VoicesData, type YearlyData,
 } from '../src/lib/yearly.ts';
 
 const json = (name: string) => JSON.parse(readFileSync(new URL(`../src/data/${name}`, import.meta.url), 'utf8'));
@@ -19,6 +19,8 @@ const current: YearlyData = json('yearly-2026.json');
 /** 2026年12月24日に取得した版の控え。固定の値と、52週目を足す試験はこちらで行う。取り直しても更新しない。 */
 const data: YearlyData = json('../../tests/fixtures/yearly-2026-1224.json');
 const voices: VoicesData = json('yearly-2026-voices.json');
+const comments: CommentsData = json('yearly-2026-comments.json');
+const sayings: SayingSpec[] = json('yearly-2026-quotes.json');
 const articles: Article[] = readArticles();
 const clone = <T>(value: T): T => structuredClone(value);
 
@@ -70,6 +72,25 @@ test('the other angles rank by ratio and by the number of speakers', () => {
     ...[['02-18', 294], ['03-18', 298], ['04-15', 300], ['05-20', 304], ['05-27', 305], ['06-03', 306], ['06-17', 308], ['06-24', 309], ['11-11', 327], ['12-02', 330], ['12-09', 331]]
       .map(([date, session]) => [2, date, session, '4']),
   ]);
+});
+
+test('comments are replies plus quotes, and a missing week is never read as zero', () => {
+  // 12月24日版の44回。週を足しても、この44回の合計は変わらない。
+  const counted: CommentsData = { ...comments, weeks: comments.weeks.filter(({ date }) => data.weeks.some((week) => week.date === date)) };
+  const sum = (key: 'replies' | 'quotes') => counted.weeks.reduce((total, week) => total + week[key], 0);
+  assert.deepEqual([counted.weeks.length, sum('replies'), sum('quotes'), sum('replies') + sum('quotes')], [44, 106, 30, 136]);
+  const rows = (lowest?: number) => rankComments(data, counted, lowest).map(({ rank, week, text, replies, quotes }) => [rank, week.date.slice(5), week.session, text, replies, quotes]);
+  const five = [[1, '02-04', 292, '11', 10, 1], [1, '06-17', 308, '11', 9, 2], [3, '03-11', 297, '10', 8, 2], [4, '07-01', 310, '9', 8, 1], [4, '08-19', 317, '9', 9, 0]];
+  assert.deepEqual(rows(), five);
+  assert.deepEqual(rows(6), [...five, [6, '04-15', 300, '8', 8, 0]]);
+  assert.equal(commentsFetchedCopy(counted), '2026年12月24日 8:02〜8:04（日本時間）に取得した値です。4月15日だけは、2026年12月27日に取得した値です。');
+  assert.equal(commentsTotalCopy(counted), '44回の合計は、リプライ106件＋引用30件＝136件です。');
+  // 「取得」に例外の断りを付けるのは、違う日に取得した回があるときと、ほかの数字だけを取り直したとき。
+  const together: CommentsData = { ...counted, fetchedAt: data.fetchedAt, weeks: counted.weeks.map(({ fetchedOn, ...week }) => week) };
+  assert.deepEqual([commentsFetchedApart(data, counted), commentsFetchedApart(data, together)], [true, false]);
+  assert.equal(commentsFetchedApart({ ...data, fetchedAt: { from: '2027-01-02T08:02:35+09:00', to: '2027-01-02T08:04:37+09:00' } }, together), true);
+  assert.throws(() => rankComments(data, { ...counted, weeks: counted.weeks.slice(1) }), /2026-01-07: コメントの数がありません/);
+  assert.throws(() => rankComments(data, { ...counted, weeks: [...counted.weeks, { date: '2026-01-21', replies: 0, quotes: 0 }] }), /合わない行/);
 });
 
 test('ratios are rounded half up, tie before rounding, and never divide by zero', () => {
@@ -151,6 +172,38 @@ test('adopted quotes match the articles character by character', () => {
   assert.deepEqual([...speakers].sort(), [
     'iwsk_designer', 'katsuki_inoue', 'kgsi', 'kubo_shinsuke', 'masatosuzuki_', 't_aoironoall', 'tsuyoshi_osiire',
   ], '選んだ時点で記事に名前のあった登壇者が全員入る');
+});
+
+test('the sayings are whole sentences from the articles, and never repeat the other quotes', () => {
+  const resolved = resolveSayings(sayings, articles, voices);
+  assert.equal(resolved.length, 14);
+  for (const { spec } of resolved) {
+    const block = parseBlocks(articles.find(({ date }) => date === spec.article)!.body).find((item) => item.type === 'line' && item.speaker === spec.speaker && item.text.includes(spec.text)) as { text: string };
+    const [before, after] = block.text.split(spec.text);
+    assert.match(before, /^$|。$/, `${spec.article}: 文の途中から始まっています`);
+    assert.ok(/[。）]$/.test(spec.text) || after === '', `${spec.article}: 文の途中で終わっています`);
+    for (const other of [...voices.voices, ...voices.greetings].filter(({ article }) => article === spec.article)) {
+      for (const { text } of other.blocks) assert.ok(!text.includes(spec.text) && !spec.text.includes(text), `${spec.article}: 一言かあいさつと重なっています`);
+    }
+  }
+});
+
+test('a saying stops when the article, the speaker or the cited words differ', () => {
+  const [spec] = sayings;
+  const article = articles.find(({ date }) => date === spec.article)!;
+  const saying = resolveSaying(spec, articles);
+  assert.equal(saying.asked, 'tsuyoshi_osiire');
+  // 前に書き足されて番号がずれても見つける。
+  assert.deepEqual(resolveSaying(spec, [{ ...article, body: `:::aside\n補足。\n:::\n\n${article.body}` }]), saying);
+  for (const wrong of [{ text: `${spec.text}ね` }, { text: '' }, { speaker: '岩﨑勝利' }, { article: '2026-02-18' }, { context: '「言っていないこと」と聞かれて。' }]) {
+    assert.throws(() => resolveSaying({ ...spec, ...wrong }, articles), /名言/, JSON.stringify(wrong));
+  }
+  // 載せないと決めたブロックは、一部だけでも使えない。
+  const block = parseBlocks(article.body)[spec.block] as { text: string };
+  assert.throws(() => resolveSaying(spec, articles, [{ article: spec.article, sha256: sha256(block.text) }]), /載せないと決めた/);
+  // 外した方のことばは、話したものも、補足で引いたものも落ちる。
+  const left = resolveSayings(sayings, articles, { hidden: ['@Tsuyoshi_osiire'] }).map((item) => item.spec);
+  assert.ok(left.length < 14 && left.every((item) => item.speaker !== 'かねこつよし' && !item.context?.includes('「')));
 });
 
 test('articles are read the way the site reads them', () => {
@@ -250,6 +303,28 @@ test('held-back and excluded blocks can never be adopted', () => {
   assert.throws(() => resolveQuote({ article: 'x', from: 0, to: 0, blocks: [line('あ')] }, [nameless]), /ハンドル/);
 });
 
+test('the December line that was ruled out can never be adopted, not even in part', () => {
+  const article = articles.find(({ date }) => date === '2026-12-02')!;
+  const blocks = parseBlocks(article.body);
+  const at = blocks.findIndex((block) => block.type === 'line' && block.text.startsWith('なんかこれ、もうちょっと趣旨外れちゃうかもしれないですけど、'));
+  const { speaker, text } = blocks[at] as { speaker: string; text: string };
+  assert.equal(speaker, 'かねこつよし');
+  const sentences = text.match(/[^。]+(?:。|$)/g)!;
+  assert.equal(sentences.length, 3);
+  for (const part of [text, ...sentences, '来た時点であんまりやりたくないですね。', '俺のためです（笑）']) {
+    const spec: SayingSpec = { article: article.date, block: at, speaker, text: part };
+    // 止まるのは、載せない一覧にあるから。一覧が無ければ、記事と合うので通ってしまう。
+    assert.equal(resolveSaying(spec, articles).line.text, part);
+    assert.throws(() => resolveSaying(spec, articles, voices.excluded), /載せないと決めた/, part);
+    assert.throws(() => resolveSayings([...sayings, spec], articles, voices), /載せないと決めた/, part);
+    // 番号をずらして書いても同じ。
+    assert.throws(() => resolveSaying({ ...spec, block: 0 }, articles, voices.excluded), /載せないと決めた/, part);
+    // 一言・あいさつは、全文なら一覧で、一部なら記事との照合で止まる。
+    assert.throws(() => resolveQuote({ article: article.date, from: at, to: at, blocks: [{ type: 'line', speaker, text: part }] }, articles, voices.excluded),
+      part === text ? /載せないと決めた/ : /一致しません/, part);
+  }
+});
+
 test('hiding one handle removes the person everywhere but the timeline', () => {
   const hidden = ['@T_aoironoall'];
   const people = visiblePeople(data, hidden);
@@ -311,7 +386,6 @@ test('a 52nd week that was held changes the period, counts and copy', () => {
   const copy = yearCopy(next, next.people);
   assert.equal(copy.until, '12月30日');
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
-  assert.equal(copy.heldRange, '第289回から第333回');
   assert.equal(copy.description, '水曜朝の45回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。');
 });
 
@@ -323,7 +397,6 @@ test('a 52nd week that could not be confirmed only extends the period', () => {
   assert.deepEqual([year.weeks, year.held.length, year.last.session, year.live], [52, 44, 332, 1014]);
   const copy = yearCopy(next, next.people);
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
-  assert.equal(copy.heldRange, '第289回から第332回');
   assert.equal(copy.description, '水曜朝の44回を、ランキングと、テーマと、登壇した人と、記事のことばから振り返ります。');
 });
 

@@ -1,0 +1,29 @@
+---
+/** 名言集の1枚。記事のセリフから、ひとことだけを取り出したもの。補足はセリフと別の見た目にする。 */
+import Avatar from './Avatar.astro';
+import { monthDay, type HeldWeek, type QuoteBlock } from '../../lib/yearly';
+
+interface Props {
+  week: HeldWeek;
+  line: QuoteBlock;
+  icon?: string;
+  context?: string;
+  /** 記事の場所。 */
+  href: string;
+}
+
+const { week, line, icon, context, href } = Astro.props;
+---
+
+<figure class="saying" data-quote={week.date}>
+  {context && <p class="voice-note"><span>このページの補足</span>{context}</p>}
+  <blockquote><p>{line.text}</p></blockquote>
+  <figcaption>
+    <a class="face" href={`https://x.com/${line.handle}`} target="_blank" rel="noopener noreferrer">
+      <Avatar name={line.speaker!} icon={icon} />
+      <span class="face-name">{line.speaker}</span>
+    </a>
+    <p class="saying-source"><time datetime={week.date}>{monthDay(week.date)}</time>・第{week.session}回<span class="saying-theme">{week.theme}</span></p>
+    <p class="voice-more"><a href={href} aria-label={`${monthDay(week.date)}の回の記事を読む`}>この回の記事を読む</a></p>
+  </figcaption>
+</figure>
