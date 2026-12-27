@@ -166,7 +166,28 @@ export function fetchedCopy({ from, to }: YearlyData['fetchedAt']) {
   };
 }
 
-/** 表紙と共有画像は同じ回を選び、当日のテーマをそのまま使う。 */
+/** 共有画像の目次。実際に開催した日の題から、連続した語句をそのまま抜き出す。 */
+export function yearlyCardTopics(held: HeldWeek[]) {
+  const entries = [
+    ['2026-02-04', 'AIでものづくり'],
+    ['2026-02-11', 'デザインと政治'],
+    ['2026-03-11', 'Figma不要論'],
+    ['2026-03-18', '直感vsデータ'],
+    ['2026-05-20', '採用と評価軸'],
+    ['2026-06-10', 'デザイナー老人会'],
+    ['2026-07-08', '他部門との連携'],
+    ['2026-09-16', '5年後のキャリア'],
+    ['2026-11-25', '顧客理解'],
+    ['2026-12-23', 'フィードバック'],
+  ] as const;
+  return entries.map(([date, label]) => {
+    const week = held.find((item) => item.date === date);
+    if (!week?.theme.includes(label)) throw new Error(`共有画像の見出しが当日のテーマにありません: ${date} ${label}`);
+    return label;
+  });
+}
+
+/** 表紙から記事に直接リンクする4回。 */
 export function featuredWeeks(held: HeldWeek[]) {
   return ['2026-11-18', '2026-05-20', '2026-03-18', '2026-02-18'].map((date) => {
     const week = held.find((item) => item.date === date);
@@ -185,7 +206,7 @@ export function yearCopy(data: YearlyData, people: Person[]) {
     until,
     term: `${data.year}年${monthDay(data.period.from)}から${until}まで`,
     intro: `毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。${host ? `ホストは${personLabel(host)}。` : ''}`,
-    description: `「UIデザインまだ楽しい？」「AI時代の採用と評価軸」「直感vsデータ」。水曜の朝にXスペースで話した全${held.length}回を、テーマや登壇者から探せます。よく聴かれた回のランキングや、記事から選んだ名言も。`,
+    description: `インハウスデザイナー朝会の2026年を、全${held.length}回のテーマと登壇者から振り返ります。AIでものづくり、デザインと政治、Figma不要論、5年後のキャリアなど。よく聴かれた回のランキングや、記事から選んだ名言も。`,
     people: `ありがとうございました。${host ? 'ホストを含めて' : ''}${people.length}名。回数は、登壇者として記録された日の数です。`,
   };
 }

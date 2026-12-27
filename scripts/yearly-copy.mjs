@@ -47,6 +47,10 @@ export function pageCopy({ data, year, people, host, base, comments, quoted, sai
 
   const weekName = (week) => `${monthDay(week.date)} ${isHeld(week) ? `第${week.session}回` : STATUS_LABEL[week.status]}`;
   const title = `${siteName} ${data.year}年の振り返り｜水曜の朝、全${held.length}回`;
+  const topics = [
+    'AIでものづくり', 'デザインと政治', 'Figma不要論', '直感vsデータ', '採用と評価軸',
+    'デザイナー老人会', '他部門との連携', '5年後のキャリア', '顧客理解', 'フィードバック',
+  ];
   const picks = [
     ['2026-11-18', 'UIデザインまだ楽しい？'],
     ['2026-05-20', 'AI時代の採用と評価軸'],
@@ -58,16 +62,16 @@ export function pageCopy({ data, year, people, host, base, comments, quoted, sai
     /** <head> に出る、このページだけの文。題名、画像の代替文、説明の順。 */
     head: [
       title,
-      `${siteName} ${data.year}年の振り返り、全${held.length}回。朝日と、${picks.map(([, theme]) => `「${theme}」`).join('、')}の4つのテーマ。`,
-      `「UIデザインまだ楽しい？」「AI時代の採用と評価軸」「直感vsデータ」。水曜の朝にXスペースで話した全${held.length}回を、テーマや登壇者から探せます。よく聴かれた回のランキングや、記事から選んだ名言も。`,
+      `${siteName} ${data.year}年の振り返り、全${held.length}回。海から昇る朝日と、年間のテーマから選んだ${topics.length}題。${topics.join('、')}。`,
+      `インハウスデザイナー朝会の2026年を、全${held.length}回のテーマと登壇者から振り返ります。AIでものづくり、デザインと政治、Figma不要論、5年後のキャリアなど。よく聴かれた回のランキングや、記事から選んだ名言も。`,
     ],
 
     /** 共有画像に焼き込む文。 */
     card: {
-      title: String(data.year),
+      title: `${data.year}年の振り返り`,
       dateline: `全${held.length}回`,
       footer: siteName,
-      topics: picks.map(([, theme]) => theme),
+      topics,
     },
 
     /**

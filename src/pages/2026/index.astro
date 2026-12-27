@@ -16,7 +16,7 @@ import { aiNotice, siteName } from '../../lib/meta';
 import { path } from '../../lib/url';
 import {
   STATUS_LABEL, commentsFetchedApart, commentsFetchedCopy, commentsTotalCopy, featuredWeeks, fetchedCopy, formatCount, groupByMonth, iconOf, isHeld, listenerGaps, monthDay, monthId, monthOf, peopleOn, personLabel,
-  rankAngles, rankComments, rankWeeks, resolveQuotes, resolveSayings, sameTheme, summarizeYear, visiblePeople, weekId, yearCopy,
+  rankAngles, rankComments, rankWeeks, resolveQuotes, resolveSayings, sameTheme, summarizeYear, visiblePeople, weekId, yearCopy, yearlyCardTopics,
   type Article, type CommentsData, type HeldWeek, type VoicesData, type Week, type YearlyData,
 } from '../../lib/yearly';
 import { displayName } from '../../lib/yearly-search';
@@ -132,11 +132,12 @@ const fall = (process.env.YEARLY_CONFETTI || closingConfetti) === 'fall';
 const displayFont = 'https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800;900&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap';
 
 const pageTitle = `${siteName} ${data.year}年の振り返り｜水曜の朝、全${held.length}回`;
-const imageAlt = `${siteName} ${data.year}年の振り返り、全${held.length}回。朝日と、${features.map(({ theme }) => `「${theme}」`).join('、')}の4つのテーマ。`;
+const topics = yearlyCardTopics(held);
+const imageAlt = `${siteName} ${data.year}年の振り返り、全${held.length}回。海から昇る朝日と、年間のテーマから選んだ${topics.length}題。${topics.join('、')}。`;
 const hashtag = `https://x.com/search?q=${encodeURIComponent(`#${siteName}`)}`;
 ---
 
-<Base title={pageTitle} description={copy.description} imagePath="/2026/og-sunrise.png" imageAlt={imageAlt}>
+<Base title={pageTitle} description={copy.description} imagePath="/2026/og-index.png" imageAlt={imageAlt}>
   <link slot="head" href={displayFont} rel="stylesheet" />
   <div class="yearly">
     <header class="cover">

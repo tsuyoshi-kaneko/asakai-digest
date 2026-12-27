@@ -68,7 +68,7 @@ export function loadInputs(dist = 'dist') {
     noticeUntil,
     base,
     /** 共有画像を作るコード。画像に焼き込む文が、ここに直接書かれていないかを見る。 */
-    cardSource: ['src/lib/og.ts', 'src/lib/yearly-og.ts', 'src/pages/2026/og.png.ts', 'src/pages/2026/og-sunrise.png.ts'].map((file) => readFileSync(file, 'utf8')).join('\n'),
+    cardSource: ['src/lib/og.ts', 'src/lib/yearly-og.ts', 'src/pages/2026/og.png.ts', 'src/pages/2026/og-sunrise.png.ts', 'src/pages/2026/og-index.png.ts'].map((file) => readFileSync(file, 'utf8')).join('\n'),
     dist,
   };
 }
@@ -656,7 +656,7 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, comme
  * 共有画像。画像に焼き込んだ文は HTML の照合では見えないので、控えの文から同じ道具で作った画像と比べる。
  * 縁のぼかしの小さな差は数えず、字の形が違うときだけ止める。
  */
-export async function verifyCard({ data, dist }, image = join(dist, String(data.year), 'og-sunrise.png')) {
+export async function verifyCard({ data, dist }, image = join(dist, String(data.year), 'og-index.png')) {
   const { card } = pageCopy({ data, year: summarizeYear(data), people: [], base: '', quoted: [] });
   const pixels = (input) => sharp(input).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const [made, expected] = await Promise.all([pixels(image), renderYearlyCard(card).then(async (response) => pixels(Buffer.from(await response.arrayBuffer())))]);

@@ -13,7 +13,7 @@ interface YearlyCard {
 const face = create(readFileSync('src/assets/fonts/MPLUSRounded1c-ExtraBold-2026.ttf'));
 const dawn = ['sun', 'sea'].map((layer) => readFileSync(`src/assets/hero/yearly-${layer}.svg`, 'utf8')).join('');
 
-function line(text: string, x: number, baseline: number, size: number, width: number, tracking = 0) {
+function line(text: string, x: number, baseline: number, size: number, width: number, tracking = 0, centered = false) {
   if (face.isCollection) throw new Error('OGP には単体の書体が必要です');
   const units = face.unitsPerEm;
   const glyphs = face.glyphsForString(text.normalize('NFC'));
@@ -24,32 +24,45 @@ function line(text: string, x: number, baseline: number, size: number, width: nu
     pen += glyph.advanceWidth + tracking * units;
     return path;
   });
-  const scale = Math.min(size / units, width / (pen - tracking * units));
+  const advance = pen - tracking * units;
+  const scale = Math.min(size / units, width / advance);
+  if (centered) x -= advance * scale / 2;
   return `<g transform="translate(${x} ${baseline}) scale(${scale} ${-scale})">${paths.join('')}</g>`;
 }
 
-/** 日の出と、表紙から読める四つのテーマ。 */
+/** 2列5段の目次。左から右へ開催順で、各行の頭に小さな朝日を添える。 */
+function contents(topics: string[]) {
+  const colors = ['#ff8849', '#ffa62b', '#fa795a', '#fc9942', '#ff8349'];
+  if (topics.length !== colors.length * 2) throw new Error('共有画像には10題が必要です');
+  return topics.map((topic, index) => {
+    const row = Math.floor(index / 2);
+    const x = 66 + (index % 2) * 555;
+    const y = 303 + row * 69;
+    return `<g transform="translate(${x} ${y})">
+      ${row ? '<rect y="-53.5" width="510" height="2" rx="1" fill="#d8d3c7"/>' : ''}
+      <g transform="translate(0 -12)">
+        <path d="M0 0a15 15 0 0 1 30 0Z" fill="${colors[row]}"/>
+        <path d="M3 6h24m-17 6h10" stroke="${colors[row]}" stroke-width="3.5" stroke-linecap="round"/>
+      </g>
+      ${line(topic, 50, 0, 48, 449, -.01)}
+    </g>`;
+  }).join('');
+}
+
+/** 年間の振り返りを見出しにし、海と朝日は目次の上に収める。 */
 export async function renderYearlyCard({ title, dateline, footer, topics }: YearlyCard): Promise<Response> {
-  const [question, hiring, intuition, language] = topics;
-  // 主題は「UIデザイン」と後半の問いの間で改行。
-  const split = 6;
   const svg = `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg" fill="#1c304d">
     <defs><linearGradient id="morning" x2="0" y2="1">
-      <stop stop-color="#cbe8fc"/><stop offset="1" stop-color="#fff3d9"/>
+      <stop stop-color="#cbe8fc"/><stop offset="1" stop-color="#fff2d3"/>
     </linearGradient></defs>
     <rect width="1200" height="630" fill="url(#morning)"/>
-    <g transform="translate(638 119) scale(.775)">${dawn}</g>
-    ${line(footer, 66, 104, 44, 552)}
-    ${line(title, 622, 105, 57, 242)}
-    <rect x="934" y="51" width="198" height="70" rx="35"/>
-    <g fill="#fffbf2">${line(dateline, 968, 101, 42, 132)}</g>
-    ${line(question.slice(0, split), 63, 275, 112, 575, -.035)}
-    ${line(question.slice(split), 62, 410, 109, 584, -.015)}
-    <path d="M0 512Q0 472 40 472H1160Q1200 472 1200 512V630H0Z" fill="#fffdf6"/>
-    ${line(hiring, 65, 566, 43, 416, -.015)}
-    ${line(intuition, 536, 566, 43, 240, -.03)}
-    ${line(language, 836, 566, 43, 306, -.03)}
-    <path d="M509 518v61m293-61v61" stroke="#d5c8b7" stroke-width="3"/>
+    ${line(footer, 62, 98, 51, 612)}
+    ${line(title, 57, 191, 76, 614, -.026)}
+    <rect x="696" y="126" width="196" height="72" rx="36"/>
+    <g fill="#fffdf6">${line(dateline, 794, 179, 44, 160, 0, true)}</g>
+    <g transform="translate(910 39) scale(.386)">${dawn}</g>
+    <rect y="230" width="1200" height="450" rx="42" fill="#fffdf7"/>
+    ${contents(topics)}
   </svg>`;
   const png = await sharp(Buffer.from(svg)).removeAlpha().png().toBuffer();
   return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } });

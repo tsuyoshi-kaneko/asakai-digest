@@ -73,7 +73,7 @@ function verifyPage(file, root, route, article) {
     imagePath = `og/${route.slice('digests/'.length, -1)}.png`;
   }
   if (route === '2026/') {
-    imagePath = '2026/og-sunrise.png';
+    imagePath = '2026/og-index.png';
     assert.ok(property('og:image:alt').includes('2026年の振り返り'), `${file}: 特設の代替文`);
   }
   const image = new URL(imagePath, root).href;
@@ -124,6 +124,10 @@ async function main() {
   }
   for (const route of expected) assert.ok(pages.has(new URL(route, root).href), `未出力: ${route}`);
   for (const image of images) await verifyPng(localFile(dist, root, image), 1200, 630);
+  const yearlyImage = readFileSync(join(dist, '2026/og-index.png'));
+  for (const alias of ['og.png', 'og-sunrise.png']) {
+    assert.ok(yearlyImage.equals(readFileSync(join(dist, '2026', alias))), `特設の旧画像URLと出力が異なります: ${alias}`);
+  }
   await verifyPng(join(dist, 'favicon-32.png'), 32, 32);
   await verifyPng(join(dist, 'apple-touch-icon.png'), 180, 180, true);
   assert.ok(existsSync(join(dist, 'favicon.svg')));

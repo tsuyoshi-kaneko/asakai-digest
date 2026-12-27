@@ -10,7 +10,7 @@ import { parseBlocks } from '../src/lib/blocks.ts';
 import { displayName, hasConditions, matchesWeek, normalizeQuery, type Conditions } from '../src/lib/yearly-search.ts';
 import {
   commentsFetchedApart, commentsFetchedCopy, commentsTotalCopy, fetchedCopy, groupByMonth, iconOf, isHeld, noticeEnd, noticeIsOpen, peopleOn, personLabel, listenerGaps, rankAngles, rankComments, rankWeeks, resolveQuote, resolveQuotes, resolveSaying, resolveSayings, sameTheme, sha256,
-  summarizeYear, themeParts, visiblePeople, yearCopy, type Article, type CommentsData, type SayingSpec, type VoicesData, type YearlyData,
+  summarizeYear, themeParts, visiblePeople, yearCopy, yearlyCardTopics, type Article, type CommentsData, type SayingSpec, type VoicesData, type YearlyData,
 } from '../src/lib/yearly.ts';
 
 const json = (name: string) => JSON.parse(readFileSync(new URL(`../src/data/${name}`, import.meta.url), 'utf8'));
@@ -41,6 +41,19 @@ test('the year adds up to the fetched totals', () => {
   assert.deepEqual([year.first.session, year.last.session], [289, 332]);
   assert.deepEqual(['？', 'デザイナー', 'AI'].map(year.themesWith), [32, 13, 10]);
   assert.equal(groupByMonth(data.weeks).length, 12);
+});
+
+test('the share image uses ten different excerpts from the scheduled dates', () => {
+  const { held } = summarizeYear(data);
+  const labels = yearlyCardTopics(held);
+  assert.equal(new Set(labels).size, 10);
+  const dates = ['02-04', '02-11', '03-11', '03-18', '05-20', '06-10', '07-08', '09-16', '11-25', '12-23'];
+  dates.forEach((date, i) => {
+    const week = held.find((item) => item.date === `2026-${date}`)!;
+    assert.ok(week.theme.includes(labels[i]), date);
+    assert.throws(() => yearlyCardTopics(held.filter((item) => item !== week)), /共有画像/);
+  });
+  assert.throws(() => yearlyCardTopics(held.map((week) => week.date === '2026-02-04' ? { ...week, theme: '別のテーマ' } : week)), /共有画像/);
 });
 
 test('the rankings match the fetched values, and ties share a rank', () => {
@@ -394,7 +407,7 @@ test('a 52nd week that was held changes the period, counts and copy', () => {
   const copy = yearCopy(next, next.people);
   assert.equal(copy.until, '12月30日');
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
-  assert.equal(copy.description, '「UIデザインまだ楽しい？」「AI時代の採用と評価軸」「直感vsデータ」。水曜の朝にXスペースで話した全45回を、テーマや登壇者から探せます。よく聴かれた回のランキングや、記事から選んだ名言も。');
+  assert.equal(copy.description, 'インハウスデザイナー朝会の2026年を、全45回のテーマと登壇者から振り返ります。AIでものづくり、デザインと政治、Figma不要論、5年後のキャリアなど。よく聴かれた回のランキングや、記事から選んだ名言も。');
 });
 
 test('a 52nd week that could not be confirmed only extends the period', () => {
@@ -405,7 +418,7 @@ test('a 52nd week that could not be confirmed only extends the period', () => {
   assert.deepEqual([year.weeks, year.held.length, year.last.session, year.live], [52, 44, 332, 1014]);
   const copy = yearCopy(next, next.people);
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
-  assert.equal(copy.description, '「UIデザインまだ楽しい？」「AI時代の採用と評価軸」「直感vsデータ」。水曜の朝にXスペースで話した全44回を、テーマや登壇者から探せます。よく聴かれた回のランキングや、記事から選んだ名言も。');
+  assert.equal(copy.description, 'インハウスデザイナー朝会の2026年を、全44回のテーマと登壇者から振り返ります。AIでものづくり、デザインと政治、Figma不要論、5年後のキャリアなど。よく聴かれた回のランキングや、記事から選んだ名言も。');
 });
 
 test('the home notice closes at the end of January 2027 in Japan', () => {

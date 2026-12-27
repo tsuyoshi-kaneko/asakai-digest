@@ -286,7 +286,13 @@ for (const [name, changed, warns] of [
 
 // 共有画像に焼き込む文。1か所でも違えば見つける。
 const { card } = pageCopy({ data: inputs.data, year: summarizeYear(inputs.data), people: [], base: '', quoted: [] });
-for (const [key, words] of [['title', '2025'], ['topics', [...card.topics].reverse()], ['dateline', card.dateline.replace(/\d+回$/, '999回')], ['footer', UNUSED], ['footer', `${card.footer}。`]]) {
+for (const [key, words] of [
+  ['title', '2025年の振り返り'],
+  ['topics', [...card.topics].reverse()],
+  ['topics', [...card.topics.slice(0, -1), card.topics[0]]],
+  ['dateline', card.dateline.replace(/\d+回$/, '999回')],
+  ['footer', UNUSED], ['footer', `${card.footer}。`],
+]) {
   const image = Buffer.from(await (await renderYearlyCard({ ...card, [key]: words })).arrayBuffer());
   await assert.rejects(verifyCard(inputs, image), /共有画像/, `共有画像の ${key} の違いを見つけられません`);
   console.log(`検出: 共有画像の ${key} を「${words}」にする`);
