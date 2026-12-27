@@ -137,7 +137,6 @@ export const TAGS: TagDefinition[] = [
     definition: 'デザイナーを採る、採られること。ポートフォリオ、面接、求める人物像。',
     apply: '採用の基準や進め方が論点の回。',
     avoid: '入ったあとのチームの話なら 組織。',
-    reserved: true,
   },
   // テクノロジー
   {
