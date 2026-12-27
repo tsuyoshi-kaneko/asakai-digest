@@ -14,6 +14,7 @@ body:has(.yearly) .wrap {
 }
 
 .yearly {
+  container: year-page / inline-size;
   --navy: #1f2a4a;
   --cream: #fff8ec;
   --paper-white: #fffdf9;
@@ -240,7 +241,7 @@ body:has(.yearly) .wrap {
 }
 
 .total {
-  --h: clamp(150px, 27svh, 290px);
+  --h: clamp(132px, 21svh, 240px);
 }
 
 .first {
@@ -302,8 +303,9 @@ body:has(.yearly) .wrap {
 
 .cover-site {
   display: block;
-  font-size: min(clamp(1.625rem, 1.2rem + 1.6vw, 2.5rem), 7vw);
+  font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.5rem);
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .cover-title {
@@ -351,6 +353,8 @@ body:has(.yearly) .wrap {
 /* 回の範囲と、朝会の紹介。ボタンの下、朝日の帯より上の無地に置く。 */
 .cover-foot {
   margin-top: var(--s-6);
+  padding-inline-start: var(--s-4);
+  border-inline-start: 3px solid var(--paper-white);
 }
 
 .cover-range {
@@ -359,7 +363,7 @@ body:has(.yearly) .wrap {
   gap: 0 var(--s-3);
   margin: 0;
   font-family: var(--display);
-  font-size: var(--fs-title);
+  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem);
   font-weight: 800;
   line-height: 1.5;
 }
@@ -373,12 +377,36 @@ body:has(.yearly) .wrap {
   overflow-wrap: anywhere; /* ハンドルは長い1語なので、文字を拡大したときに折れるように */
 }
 
+@container year-page (min-width: 64rem) {
+  .cover-main {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: var(--s-7);
+  }
+
+  .cover-main h1 {
+    grid-column: 1 / -1;
+    margin-bottom: var(--s-4);
+  }
+
+  .cover-term, .cover-lead, .cover-action {
+    grid-column: 1;
+  }
+
+  .cover-foot {
+    grid-area: 2 / 2 / span 3;
+    align-self: end;
+    margin: 0;
+    padding-inline-start: var(--s-5);
+  }
+}
+
 /* ---- 一年の合計。1枚に数字を1つ。めくるごとに、朝日が左から昇っていく。 ---- */
 .total {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto;
-  min-height: calc(100svh + var(--round));
+  min-height: calc(84svh + var(--round));
 }
 
 .total p,
@@ -402,7 +430,7 @@ body:has(.yearly) .wrap {
   display: inline-block;
 }
 
-.total-value {
+.total .total-value {
   margin-top: var(--s-3);
   font-family: var(--display);
   font-size: var(--big);
@@ -446,6 +474,10 @@ body:has(.yearly) .wrap {
 
 .total-value a:hover {
   box-shadow: 0 2px 0 currentcolor;
+}
+
+.total-value a:focus-visible {
+  outline-offset: 4px;
 }
 
 .total.is-listens { --bg: var(--mist); --big: min(30vw, 25rem, 46svh); }
@@ -521,7 +553,9 @@ body:has(.yearly) .wrap {
 }
 
 .first-keep {
-  white-space: nowrap;
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* その回に話した人。リンクのすぐ下に、小さく添える。 */
@@ -529,10 +563,12 @@ body:has(.yearly) .wrap {
   --face: 24px;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--s-1) var(--s-4);
-  margin-top: calc(-1 * var(--s-3));
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
   font-size: var(--fs-meta);
+  line-height: 1.5;
 }
 
 .ranking > .first > .first-people:last-child {
@@ -541,7 +577,7 @@ body:has(.yearly) .wrap {
 
 /* 同じ順位の回が続くとき。 */
 .first-people + .first-answer {
-  margin-top: var(--s-5);
+  margin-top: var(--s-4);
 }
 
 .first-people p {
@@ -552,7 +588,7 @@ body:has(.yearly) .wrap {
 .first-people ul {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-1) var(--s-4);
+  gap: var(--s-2) var(--s-4);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -578,8 +614,8 @@ body:has(.yearly) .wrap {
   grid-auto-flow: column;
   place-content: center;
   align-items: baseline;
-  width: 2.9em;
-  height: 2.9em;
+  width: 2.45em;
+  height: 2.45em;
   border-radius: 50%;
   background: var(--paper-white);
   font-size: min(1.25em, 9vw);
@@ -602,6 +638,8 @@ body:has(.yearly) .wrap {
 
 .first-title {
   min-width: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .first-answer {
@@ -617,14 +655,14 @@ body:has(.yearly) .wrap {
 }
 
 .first-when {
-  font-size: var(--fs-body);
+  font-size: var(--fs-small);
   font-weight: 700;
 }
 
 .first-answer > .first-theme {
   grid-column: 1 / -1;
   font-family: var(--display);
-  font-size: min(clamp(2.25rem, 1.2rem + 3.8vw, 4.75rem), 10.6vw);
+  font-size: clamp(2.25rem, 1.2rem + 3.8vw, 4.75rem);
   font-weight: 800;
   font-feature-settings: "palt" 1;
   line-height: 1.3;
@@ -636,9 +674,12 @@ body:has(.yearly) .wrap {
 
 .first-go {
   width: fit-content;
-  padding: var(--s-3) var(--s-5);
-  border: 2px solid currentcolor;
+  max-width: 100%;
+  min-height: 44px;
+  padding: var(--s-2) var(--s-5);
+  border: 1px solid currentcolor;
   border-radius: 999px;
+  font-size: var(--fs-note);
   font-weight: 700;
 }
 
@@ -655,6 +696,11 @@ body:has(.yearly) .wrap {
 .first-answer > .first-value {
   grid-column: 2;
   grid-row: 3;
+}
+
+.first-people .y-avatar,
+.saying .y-avatar {
+  box-shadow: 0 0 0 2px var(--paper-white);
 }
 
 .first-value {
@@ -807,6 +853,7 @@ body:has(.yearly) .wrap {
 }
 
 .ranks {
+  container: yearly-ranks / inline-size;
   list-style: none;
   margin: var(--s-6) 0 0;
   padding: 0;
@@ -817,7 +864,7 @@ body:has(.yearly) .wrap {
   grid-template-columns: 5.5rem minmax(0, 1fr) auto;
   column-gap: var(--s-5);
   align-items: center;
-  padding: var(--s-4) 0 var(--s-5);
+  padding: var(--s-4) 0;
   text-decoration: none;
 }
 
@@ -876,7 +923,7 @@ body:has(.yearly) .wrap {
 /* 1位の値を端までとした、値の長さ。文字の下の、何も無いところに引く。 */
 .rank-bar {
   grid-column: 1 / -1;
-  height: 10px;
+  height: 7px;
   margin-top: var(--s-3);
   border-radius: 5px;
   overflow: hidden;
@@ -896,12 +943,13 @@ body:has(.yearly) .wrap {
 
 /* ---- ちがう角度で見ると。大きな1位のカードと、白い紙の一覧。 ---- */
 #angles {
+  container: yearly-angles / inline-size;
   --bg: var(--mist);
 }
 
 .angle {
   display: grid;
-  grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
   gap: var(--s-5);
   align-items: start;
   margin-top: var(--s-7);
@@ -913,8 +961,6 @@ body:has(.yearly) .wrap {
 
 .angle .first {
   --big: min(24vw, 11rem);
-  position: sticky;
-  top: calc(var(--header) + var(--s-5));
   gap: var(--s-5);
   padding: var(--s-7);
   border-radius: 40px;
@@ -928,6 +974,11 @@ body:has(.yearly) .wrap {
 
 .angle .first h3 {
   margin: 0;
+  font-size: clamp(1.375rem, 1.125rem + 1vw, 1.875rem);
+}
+
+.angle .first-no {
+  font-size: 1em;
 }
 
 .angle .first-answer {
@@ -945,7 +996,7 @@ body:has(.yearly) .wrap {
 }
 
 .angle .first-answer > .first-theme {
-  font-size: min(clamp(2rem, 1.2rem + 2.2vw, 3rem), 9vw);
+  font-size: clamp(2rem, 1.2rem + 2.2vw, 3rem);
 }
 
 .angle .first-value {
@@ -977,6 +1028,78 @@ body:has(.yearly) .wrap {
 
 .angle-list .rank-no {
   font-size: 1.625rem;
+}
+
+/* 同率1位は同じ大きさの見開きにし、日付・得点・出典の高さをそろえる。 */
+@container yearly-angles (min-width: 58rem) {
+  .angle:not(.is-comments) .first {
+    position: sticky;
+    top: calc(var(--header) + var(--s-5));
+  }
+
+  .angle.is-comments {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+
+  .is-comments .first {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(6, auto);
+    grid-auto-flow: column;
+    gap: var(--s-3) clamp(2rem, 5vw, 5rem);
+  }
+
+  .is-comments .first h3 {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin-bottom: var(--s-4);
+  }
+
+  .is-comments .first-answer {
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    margin: 0;
+  }
+
+  .is-comments .first-people {
+    align-self: start;
+    margin-top: var(--s-2);
+  }
+
+  .is-comments .ranks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-6);
+  }
+
+  .is-comments .ranks li {
+    display: grid;
+    grid-row: span 6;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  .is-comments .ranks a {
+    grid-row: 1 / -1;
+    grid-template: subgrid / auto minmax(0, 1fr);
+    align-items: baseline;
+    padding-block: var(--s-3);
+  }
+
+  .is-comments .rank-no, .is-comments .rank-value {
+    grid-row: 1;
+    grid-column: 1;
+    margin-bottom: var(--s-3);
+  }
+
+  .is-comments .rank-value {
+    grid-column: 2;
+  }
+
+  .is-comments .ranks :is(.rank-when, .rank-theme, .rank-detail, .rank-go) {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ---- テーマのことば ---- */
@@ -1022,7 +1145,7 @@ body:has(.yearly) .wrap {
   font-size: var(--fs-title);
 }
 
-/* ---- 名言集。ひとことずつの小さな札。ランキングより静かに。 ---- */
+/* ---- 名言集。空色の上にひらいた紙面。各回を細い罫線で区切る。 ---- */
 #quotes {
   --bg: var(--sky);
 }
@@ -1033,29 +1156,37 @@ body:has(.yearly) .wrap {
 
 .sayings {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+  column-gap: clamp(2rem, 4vw, 4rem);
   margin-top: var(--s-6);
+  padding: var(--s-2) clamp(1.25rem, 3vw, 2.5rem);
+  border-radius: 28px;
+  background: var(--paper-white);
 }
 
 .saying {
   display: flex;
   flex-direction: column;
+  container: saying / inline-size;
   min-width: 0;
   margin: 0;
-  padding: var(--s-6) var(--s-6) var(--s-4);
-  border-radius: 28px;
-  background: var(--paper-white);
+  padding: var(--s-6) 0 var(--s-4);
+  border-bottom: 1px solid var(--line);
 }
 
 .saying .voice-note {
   text-wrap: pretty;
   word-break: auto-phrase;
   margin: 0 0 var(--s-4);
+  padding-left: var(--s-3);
+  border-left: 3px solid var(--apricot);
+  line-height: 1.65;
 }
 
 .saying .voice-note span {
   display: block;
+  margin-bottom: var(--s-1);
+  font-weight: 700;
 }
 
 .saying blockquote {
@@ -1073,8 +1204,15 @@ body:has(.yearly) .wrap {
 
 .saying figcaption {
   margin-top: auto;
-  padding-top: var(--s-3);
-  border-top: 1px solid var(--line);
+}
+
+.saying .face {
+  --face: 26px;
+  grid-column: 1 / -1;
+  width: fit-content;
+  max-width: 100%;
+  font-size: var(--fs-note);
+  overflow-wrap: anywhere;
 }
 
 .saying .face-name {
@@ -1082,7 +1220,7 @@ body:has(.yearly) .wrap {
 }
 
 .saying-source {
-  margin: var(--s-1) 0 0;
+  margin: 0;
   font-size: var(--fs-meta);
   color: var(--muted);
 }
@@ -1094,6 +1232,19 @@ body:has(.yearly) .wrap {
 
 .saying .voice-more {
   margin: 0;
+}
+
+.saying .voice-more a {
+  font-size: var(--fs-meta);
+}
+
+@container saying (min-width: 24rem) {
+  .saying figcaption {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: var(--s-4);
+  }
 }
 
 /* ---- 回を探す ---- */
@@ -1406,6 +1557,7 @@ body:has(.yearly) .wrap {
 
 .week-when {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--s-3);
   color: var(--muted);
 }
@@ -1599,7 +1751,8 @@ body:has(.yearly) .wrap {
   place-items: center;
   width: 100%;
   height: 100%;
-  font-size: var(--fs-meta);
+  font-size: min(var(--fs-meta), calc(var(--face) * 0.75));
+  line-height: 1;
   color: #4d5672;
 }
 
@@ -1911,7 +2064,7 @@ body:has(.yearly) .wrap {
 @keyframes settle {
   from {
     opacity: 0.8;
-    translate: 0 40px;
+    translate: 0 8px;
   }
 }
 
@@ -1925,14 +2078,6 @@ body:has(.yearly) .wrap {
 @media (max-width: 1000px) {
   .people {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .angle {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .angle .first {
-    position: static;
   }
 }
 
@@ -2015,19 +2160,26 @@ body:has(.yearly) .wrap {
   }
 
   .sayings {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-4);
     margin-inline: calc(-1 * var(--s-3));
   }
 
   .saying {
-    padding: var(--s-5) var(--s-5) var(--s-3);
+    padding: var(--s-5) 0 var(--s-3);
   }
 
   .angle .first {
     margin-inline: calc(-1 * var(--s-3));
     padding: var(--s-6) var(--s-5);
     border-radius: 32px;
+  }
+
+  .angle .first h3 {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .angle .first-title {
+    flex: 1 1 9em;
   }
 
   .angle-list {
@@ -2144,12 +2296,42 @@ body:has(.yearly) .wrap {
 }
 
 /* 文字を拡大したときや、とても狭い画面。 */
-@media (max-width: 21.1875em) {
+@container year-page (max-width: 21.1875rem) {
   .find,
-  .rank-tabs {
+  .rank-tabs,
+  .week-link,
+  .data-notes dl > div {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .person {
+    --face: 40px;
+    grid-template-columns: var(--face) minmax(0, 1fr);
+  }
+
+  .person-count {
+    grid-column: 2;
+  }
+
+  .people summary {
+    margin-left: calc(40px + var(--s-3));
+  }
+
+  .month-nav {
+    grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr));
+  }
+
+  .voice-when {
+    flex-wrap: wrap;
+  }
+
+  .yearly :is(.voice, .greeting, .closing-inner, .data-notes) {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* 一覧の実際の幅を文字サイズと比べる。文字だけの拡大にも追従する。 */
+@container yearly-ranks (max-width: 17rem) {
   .ranks li a,
   .angle-list .ranks li a {
     grid-template-columns: minmax(0, 1fr);
