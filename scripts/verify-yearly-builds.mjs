@@ -263,8 +263,14 @@ const stops = [
     replace(PAGE, '<span class="ai-notice-label">AI要約</span>', '<details><summary>AI要約</summary>');
     replace(PAGE, '{aiNotice}</span>\n', '{aiNotice}</span></details>\n');
   }],
-  ['共有画像のフッターを、未採用のセリフにする', /共通の部分: 記事のセリフ/, () => replace('src/pages/2026/og.png.ts', 'footer: siteName', `footer: '${UNUSED}'`)],
-  ['共有画像のフッターを、控えと違う文にする', /共有画像: 画像の文字/, () => replace('src/pages/2026/og.png.ts', 'footer: siteName', "footer: 'ダイジェスト'")],
+  ['共有画像の旧URLに未採用の文を足す', /共通の部分: 記事のセリフ/, () => replace('src/pages/2026/og.png.ts', 'export const GET', `const memo = '${UNUSED}';\nexport const GET`)],
+  ['共有画像のPNGの末尾に余分なデータがある', /共有画像: 採用原稿/, () => {
+    const file = 'public/2026/og-replay.png';
+    write(file, Buffer.concat([readFileSync(join(root, file)), Buffer.from('extra')]));
+  }],
+  ['リプレイの上位3回が変わる', /共有画像とリプレイ上位3回/, () => editData((data) => {
+    data.weeks.find((week) => week.date === '2026-05-27').replay = 200;
+  })],
   ['未採用の短いセリフを、</Base> の直後に書く', /文書の外: P/, () => replace(PAGE, /\n<\/Base>\n/, `\n</Base>\n<p>${UNUSED}</p>\n`)],
   ['未採用の短いセリフを、ことばの見出しの前に直接書く', /地の文 #words/, () => replace(PAGE, '<h2 id="words-title">', `<p>${UNUSED}</p><h2 id="words-title">`)],
   ['未採用の短いセリフを、属性に直接書く', /属性 title/, () => replace(PAGE, 'id="find-form"', `id="find-form" title="${UNUSED}"`)],

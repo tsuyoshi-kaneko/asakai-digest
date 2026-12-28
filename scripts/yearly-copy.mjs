@@ -9,6 +9,9 @@
 import { STATUS_LABEL, formatCount, isHeld, monthDay, monthOf, personLabel } from '../src/lib/yearly.ts';
 import { aiNotice, siteName } from '../src/lib/meta.ts';
 
+/** 確認済みの「リプレイ1位は？」原稿。再エンコードを含む差し替えを検出する。 */
+export const yearlyCardSha256 = '8d3b91592f3b7cf77c1e89acb14f27c5355a62af9c607242771c13bace4cdcf2';
+
 const day = (iso) => `${Number(iso.slice(0, 4))}年${monthDay(iso.slice(0, 10))}`;
 const hourOf = (iso) => Number(iso.slice(11, 13));
 const clock = (iso) => `${hourOf(iso)}:${iso.slice(14, 16)}`;
@@ -47,10 +50,7 @@ export function pageCopy({ data, year, people, host, base, comments, quoted, sai
 
   const weekName = (week) => `${monthDay(week.date)} ${isHeld(week) ? `第${week.session}回` : STATUS_LABEL[week.status]}`;
   const title = `${siteName} ${data.year}年の振り返り｜水曜の朝、全${held.length}回`;
-  const topics = [
-    'AIでものづくり', 'デザインと政治', 'Figma不要論', '直感vsデータ', '採用と評価軸',
-    'デザイナー老人会', '他部門との連携', '5年後のキャリア', '顧客理解', 'フィードバック',
-  ];
+  const topics = 'デザイナー採用、Figma不要論、Design is Dead';
   const picks = [
     ['2026-11-18', 'UIデザインまだ楽しい？'],
     ['2026-05-20', 'AI時代の採用と評価軸'],
@@ -62,17 +62,9 @@ export function pageCopy({ data, year, people, host, base, comments, quoted, sai
     /** <head> に出る、このページだけの文。題名、画像の代替文、説明の順。 */
     head: [
       title,
-      `${siteName} ${data.year}年の振り返り、全${held.length}回。海から昇る朝日と、年間のテーマから選んだ${topics.length}題。${topics.join('、')}。`,
-      `インハウスデザイナー朝会の2026年を、全${held.length}回のテーマと登壇者から振り返ります。AIでものづくり、デザインと政治、Figma不要論、5年後のキャリアなど。よく聴かれた回のランキングや、記事から選んだ名言も。`,
+      `${siteName} ${data.year}年の振り返り。リプレイ1位は？ ${topics}。海から昇る朝日。`,
+      `インハウスデザイナー朝会の2026年、全${held.length}回を振り返ります。${topics}。リプレイ1位は？ 各回のテーマや登壇者、ランキング、記事から選んだ名言も紹介します。`,
     ],
-
-    /** 共有画像に焼き込む文。 */
-    card: {
-      title: `${data.year}年の振り返り`,
-      dateline: `全${held.length}回`,
-      footer: siteName,
-      topics,
-    },
 
     /**
      * サイト共通の部分（ヘッダー、フッター、共通の JS・CSS、共有画像を作るコード）に出る文と要素。

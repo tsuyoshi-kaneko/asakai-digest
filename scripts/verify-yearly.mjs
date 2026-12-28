@@ -15,6 +15,7 @@
  * テンプレートや記事を変えてビルドしたときに正しく止まる・通ることは verify-yearly-builds.mjs で試す。
  */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,10 +28,8 @@ import {
 } from '../src/lib/yearly.ts';
 import { parseBlocks } from '../src/lib/blocks.ts';
 import { readArticles } from './articles.mjs';
-import sharp from 'sharp';
-import { renderYearlyCard } from '../src/lib/yearly-og.ts';
 import { decodeEscapes, yearlyAssets } from './yearly-assets.mjs';
-import { pageCopy } from './yearly-copy.mjs';
+import { pageCopy, yearlyCardSha256 } from './yearly-copy.mjs';
 import { longNumbers, rawData, scriptStrings, strangeNumbers, styleRules, userIds } from './yearly-scan.mjs';
 import { letters, spokenIn } from './yearly-spoken.mjs';
 
@@ -68,7 +67,7 @@ export function loadInputs(dist = 'dist') {
     noticeUntil,
     base,
     /** 共有画像を作るコード。画像に焼き込む文が、ここに直接書かれていないかを見る。 */
-    cardSource: ['src/lib/og.ts', 'src/lib/yearly-og.ts', 'src/pages/2026/og.png.ts', 'src/pages/2026/og-sunrise.png.ts', 'src/pages/2026/og-index.png.ts'].map((file) => readFileSync(file, 'utf8')).join('\n'),
+    cardSource: ['src/lib/og.ts', 'src/pages/2026/og.png.ts', 'src/pages/2026/og-sunrise.png.ts', 'src/pages/2026/og-index.png.ts'].map((file) => readFileSync(file, 'utf8')).join('\n'),
     dist,
   };
 }
@@ -652,24 +651,15 @@ export function verifyYearly({ html, yearHtml, homeHtml, data, voicesData, comme
   return { summary, warnings: [...new Set(warnings)] };
 }
 
-/**
- * 共有画像。画像に焼き込んだ文は HTML の照合では見えないので、控えの文から同じ道具で作った画像と比べる。
- * 縁のぼかしの小さな差は数えず、字の形が違うときだけ止める。
- */
-export async function verifyCard({ data, dist }, image = join(dist, String(data.year), 'og-index.png')) {
-  const { card } = pageCopy({ data, year: summarizeYear(data), people: [], base: '', quoted: [] });
-  const pixels = (input) => sharp(input).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const [made, expected] = await Promise.all([pixels(image), renderYearlyCard(card).then(async (response) => pixels(Buffer.from(await response.arrayBuffer())))]);
-  assert.deepEqual([made.info.width, made.info.height], [expected.info.width, expected.info.height], '共有画像: 大きさ');
-  let different = 0;
-  for (let i = 0; i < made.data.length; i += 3) if (Math.abs(made.data[i] - expected.data[i]) > 64) different += 1;
-  assert.ok(different <= 20, `共有画像: 画像の文字が控え（scripts/yearly-copy.mjs の card）と違います（${different}画素）`);
+/** 共有画像の文字と絵は採用済みの固定原稿なので、PNG全体を照合する。 */
+export function verifyCard({ data, dist }, image = readFileSync(join(dist, String(data.year), 'og-replay.png'))) {
+  assert.equal(createHash('sha256').update(image).digest('hex'), yearlyCardSha256, '共有画像: 採用原稿と異なるPNGです');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const inputs = loadInputs();
   const { summary, warnings } = verifyYearly(inputs);
-  await verifyCard(inputs);
+  verifyCard(inputs);
   for (const warning of warnings) console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : '確認: '}${warning}（公開は止めません）`);
   console.log(summary);
   if (process.argv.includes('--strict') && warnings.length > 0) process.exitCode = 1;

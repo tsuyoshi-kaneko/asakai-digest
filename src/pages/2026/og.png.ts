@@ -1,14 +1,5 @@
-import data from '../../data/yearly-2026.json';
-import { renderYearlyCard } from '../../lib/yearly-og';
-import { siteName } from '../../lib/meta';
-import { summarizeYear, yearlyCardTopics, type YearlyData } from '../../lib/yearly';
+import { readFileSync } from 'node:fs';
 
-const { held } = summarizeYear(data as YearlyData);
-
+// 以前の共有URLにも、標準のPNGを再圧縮せず返す。
 export const GET = () =>
-  renderYearlyCard({
-    title: `${data.year}年の振り返り`,
-    dateline: `全${held.length}回`,
-    footer: siteName,
-    topics: yearlyCardTopics(held),
-  });
+  new Response(new Uint8Array(readFileSync('public/2026/og-replay.png')), { headers: { 'Content-Type': 'image/png' } });

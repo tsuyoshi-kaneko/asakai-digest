@@ -8,10 +8,9 @@
  */
 import assert from 'node:assert/strict';
 import { DOMParser } from 'linkedom';
-import { renderYearlyCard } from '../src/lib/yearly-og.ts';
-import { noticeIsOpen, summarizeYear, visiblePeople } from '../src/lib/yearly.ts';
+import { readFileSync } from 'node:fs';
+import { noticeIsOpen, visiblePeople } from '../src/lib/yearly.ts';
 import { loadInputs, verifyCard, verifyYearly } from './verify-yearly.mjs';
-import { pageCopy } from './yearly-copy.mjs';
 import { unusedSpokenLine } from './yearly-spoken.mjs';
 
 const inputs = loadInputs();
@@ -118,6 +117,8 @@ const cases = [
   ['未採用の短いセリフを属性に混ぜる', /属性 data-memo/, attribute('#week-2026-03-11', 'data-memo', UNUSED)],
   ['未採用の短いセリフを符号化して属性に混ぜる', /属性 data-memo/, attribute('#words', 'data-memo', encodeURIComponent(UNUSED))],
   ['未採用の短いセリフを説明文（meta）に混ぜる', /属性 content/, attribute('meta[name="description"]', 'content', UNUSED)],
+  ['OGの代替文でリプレイの答えを明かす', /属性 content/, attribute('meta[property="og:image:alt"]', 'content', 'リプレイ1位はFigma不要論です。')],
+  ['Xの代替文を旧版に戻す', /属性 content/, attribute('meta[name="twitter:image:alt"]', 'content', '年間のテーマから選んだ10題。')],
   ['未採用の短いセリフを script に混ぜる', /SCRIPT: 控えに無い文/, script(`const a="${UNUSED}"`)],
   ['未採用の短いセリフを外部の JS に文字コードで混ぜる', /extra\.js: 控えに無い文/, asset(`const a="${[...UNUSED].map((c) => `\\u${c.charCodeAt(0).toString(16)}`).join('')}"`)],
   ['未採用の短いセリフを HTML コメントに残す', /コメント/, { html: inputs.html.replace('</main>', () => `<!-- ${UNUSED} --></main>`) }],
@@ -245,7 +246,7 @@ const cases = [
 // 書き換えの道具を通しただけなら、検査は通る（落ちるのが道具のせいでないことの確認）。
 const untouched = change('body', () => {});
 verifyYearly({ ...inputs, ...untouched });
-await verifyCard(inputs);
+verifyCard(inputs);
 
 // 記事が増えても、特設が変わらなければ通る。特設の地の文・名前・テーマと同じことばを書いた記事でも。
 const everyWord = [
@@ -284,19 +285,12 @@ for (const [name, changed, warns] of [
   console.log(`通過: ${name}`);
 }
 
-// 共有画像に焼き込む文。1か所でも違えば見つける。
-const { card } = pageCopy({ data: inputs.data, year: summarizeYear(inputs.data), people: [], base: '', quoted: [] });
-for (const [key, words] of [
-  ['title', '2025年の振り返り'],
-  ['topics', [...card.topics].reverse()],
-  ['topics', [...card.topics.slice(0, -1), card.topics[0]]],
-  ['dateline', card.dateline.replace(/\d+回$/, '999回')],
-  ['footer', UNUSED], ['footer', `${card.footer}。`],
-]) {
-  const image = Buffer.from(await (await renderYearlyCard({ ...card, [key]: words })).arrayBuffer());
-  await assert.rejects(verifyCard(inputs, image), /共有画像/, `共有画像の ${key} の違いを見つけられません`);
-  console.log(`検出: 共有画像の ${key} を「${words}」にする`);
-}
+// 同じサイズの別画像でも、原稿の1バイトだけの変更でも止める。
+const changedCard = readFileSync('dist/2026/og-replay.png');
+changedCard[Math.floor(changedCard.length / 2)] ^= 1;
+assert.throws(() => verifyCard(inputs, changedCard), /共有画像: 採用原稿/);
+assert.throws(() => verifyCard(inputs, readFileSync('dist/og.png')), /共有画像: 採用原稿/);
+console.log('検出: 共有画像の1バイト変更・共通カードへの差し替え');
 
 let tried = 0;
 for (const [name, reason, changed] of cases) {

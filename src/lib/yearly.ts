@@ -166,23 +166,22 @@ export function fetchedCopy({ from, to }: YearlyData['fetchedAt']) {
   };
 }
 
-/** 共有画像の目次。実際に開催した日の題から、連続した語句をそのまま抜き出す。 */
-export function yearlyCardTopics(held: HeldWeek[]) {
+/** 共有画像はリプレイ上位3回を開催順で掲載。再集計で候補が変わったら原稿も見直す。 */
+export function yearlyCardTopics(data: YearlyData) {
   const entries = [
-    ['2026-02-04', 'AIでものづくり'],
-    ['2026-02-11', 'デザインと政治'],
+    ['2026-01-28', 'デザイナー採用'],
     ['2026-03-11', 'Figma不要論'],
-    ['2026-03-18', '直感vsデータ'],
-    ['2026-05-20', '採用と評価軸'],
-    ['2026-06-10', 'デザイナー老人会'],
-    ['2026-07-08', '他部門との連携'],
-    ['2026-09-16', '5年後のキャリア'],
-    ['2026-11-25', '顧客理解'],
-    ['2026-12-23', 'フィードバック'],
+    ['2026-06-17', 'Design is Dead'],
   ] as const;
-  return entries.map(([date, label]) => {
-    const week = held.find((item) => item.date === date);
-    if (!week?.theme.includes(label)) throw new Error(`共有画像の見出しが当日のテーマにありません: ${date} ${label}`);
+  const top = rankWeeks(data, 'replay', 3).sort((a, b) => a.week.date.localeCompare(b.week.date));
+  if (top.length !== entries.length || top.filter(({ rank }) => rank === 1).length !== 1) {
+    throw new Error('共有画像の候補とリプレイの同順位を確認してください');
+  }
+  return entries.map(([date, label], i) => {
+    const { week } = top[i];
+    if (week.date !== date || !week.theme.includes(label)) {
+      throw new Error(`共有画像とリプレイ上位3回が一致しません: ${date} ${label}`);
+    }
     return label;
   });
 }
@@ -199,6 +198,7 @@ export function featuredWeeks(held: HeldWeek[]) {
 /** 対象期間・回数・載せている人で変わる文。people は外す設定を通したもの。 */
 export function yearCopy(data: YearlyData, people: Person[]) {
   const { held } = summarizeYear(data);
+  const topics = yearlyCardTopics(data);
   const until = monthDay(data.period.to);
   // ホストは並び順ではなく役割で決める。外した方がホストなら、紹介もしない。
   const host = people.find((person) => person.roles.some(({ role }) => role === 'ホスト'));
@@ -206,7 +206,8 @@ export function yearCopy(data: YearlyData, people: Person[]) {
     until,
     term: `${data.year}年${monthDay(data.period.from)}から${until}まで`,
     intro: `毎週水曜の朝9時（日本時間）、Xのスペースで開いている朝会です。${host ? `ホストは${personLabel(host)}。` : ''}`,
-    description: `インハウスデザイナー朝会の2026年を、全${held.length}回のテーマと登壇者から振り返ります。AIでものづくり、デザインと政治、Figma不要論、5年後のキャリアなど。よく聴かれた回のランキングや、記事から選んだ名言も。`,
+    topics,
+    description: `インハウスデザイナー朝会の2026年、全${held.length}回を振り返ります。${topics.join('、')}。リプレイ1位は？ 各回のテーマや登壇者、ランキング、記事から選んだ名言も紹介します。`,
     people: `ありがとうございました。${host ? 'ホストを含めて' : ''}${people.length}名。回数は、登壇者として記録された日の数です。`,
   };
 }

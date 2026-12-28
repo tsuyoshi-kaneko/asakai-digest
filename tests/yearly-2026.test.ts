@@ -43,17 +43,26 @@ test('the year adds up to the fetched totals', () => {
   assert.equal(groupByMonth(data.weeks).length, 12);
 });
 
-test('the share image uses ten different excerpts from the scheduled dates', () => {
-  const { held } = summarizeYear(data);
-  const labels = yearlyCardTopics(held);
-  assert.equal(new Set(labels).size, 10);
-  const dates = ['02-04', '02-11', '03-11', '03-18', '05-20', '06-10', '07-08', '09-16', '11-25', '12-23'];
-  dates.forEach((date, i) => {
-    const week = held.find((item) => item.date === `2026-${date}`)!;
-    assert.ok(week.theme.includes(labels[i]), date);
-    assert.throws(() => yearlyCardTopics(held.filter((item) => item !== week)), /共有画像/);
-  });
-  assert.throws(() => yearlyCardTopics(held.map((week) => week.date === '2026-02-04' ? { ...week, theme: '別のテーマ' } : week)), /共有画像/);
+test('the share image lists the top three replay topics in date order', () => {
+  const labels = ['デザイナー採用', 'Figma不要論', 'Design is Dead'];
+  assert.deepEqual(yearlyCardTopics(current), labels);
+  assert.deepEqual(yearlyCardTopics(data), labels);
+  for (const date of ['2026-01-28', '2026-03-11', '2026-06-17']) {
+    const changed = clone(data);
+    changed.weeks.find((week) => week.date === date)!.theme = '別のテーマ';
+    assert.throws(() => yearlyCardTopics(changed), /共有画像/);
+  }
+});
+
+test('refreshing replay counts must keep the same candidates and a single winner', () => {
+  const refreshed = clone(data);
+  const june = refreshed.weeks.find((week) => week.date === '2026-06-17')!;
+  june.replay = 200;
+  assert.deepEqual(yearlyCardTopics(refreshed), yearlyCardTopics(data));
+  june.replay = 157;
+  assert.throws(() => yearlyCardTopics(refreshed), /共有画像/);
+  june.replay = 1;
+  assert.throws(() => yearlyCardTopics(refreshed), /共有画像/);
 });
 
 test('the rankings match the fetched values, and ties share a rank', () => {
@@ -407,7 +416,7 @@ test('a 52nd week that was held changes the period, counts and copy', () => {
   const copy = yearCopy(next, next.people);
   assert.equal(copy.until, '12月30日');
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
-  assert.equal(copy.description, 'インハウスデザイナー朝会の2026年を、全45回のテーマと登壇者から振り返ります。AIでものづくり、デザインと政治、Figma不要論、5年後のキャリアなど。よく聴かれた回のランキングや、記事から選んだ名言も。');
+  assert.equal(copy.description, 'インハウスデザイナー朝会の2026年、全45回を振り返ります。デザイナー採用、Figma不要論、Design is Dead。リプレイ1位は？ 各回のテーマや登壇者、ランキング、記事から選んだ名言も紹介します。');
 });
 
 test('a 52nd week that could not be confirmed only extends the period', () => {
@@ -418,7 +427,7 @@ test('a 52nd week that could not be confirmed only extends the period', () => {
   assert.deepEqual([year.weeks, year.held.length, year.last.session, year.live], [52, 44, 332, 1014]);
   const copy = yearCopy(next, next.people);
   assert.equal(copy.term, '2026年1月7日から12月30日まで');
-  assert.equal(copy.description, 'インハウスデザイナー朝会の2026年を、全44回のテーマと登壇者から振り返ります。AIでものづくり、デザインと政治、Figma不要論、5年後のキャリアなど。よく聴かれた回のランキングや、記事から選んだ名言も。');
+  assert.equal(copy.description, 'インハウスデザイナー朝会の2026年、全44回を振り返ります。デザイナー採用、Figma不要論、Design is Dead。リプレイ1位は？ 各回のテーマや登壇者、ランキング、記事から選んだ名言も紹介します。');
 });
 
 test('the home notice closes at the end of January 2027 in Japan', () => {
